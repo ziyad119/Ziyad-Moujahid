@@ -7,6 +7,14 @@
 
   $("#year").textContent = new Date().getFullYear();
 
+  // Bouton de connexion : « Mon espace » si une session Supabase existe déjà sur cet appareil
+  try {
+    const ref = new URL(window.ZM_CONFIG.supabaseUrl).hostname.split(".")[0];
+    const raw = localStorage.getItem(`sb-${ref}-auth-token`);
+    const sess = raw && JSON.parse(raw);
+    if (sess && sess.refresh_token) { const l = $("#navLogin"); if (l) l.textContent = "Mon espace"; }
+  } catch {}
+
   // Navigation : bordure au scroll + menu mobile
   const nav = $(".nav"), toggle = $(".nav__toggle"), menu = $("#menu");
   addEventListener("scroll", () => nav.classList.toggle("scrolled", scrollY > 10), { passive: true });

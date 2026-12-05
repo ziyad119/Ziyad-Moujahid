@@ -182,3 +182,31 @@ input[type=range]{width:100%;accent-color:var(--acc)}
 .pricing__note{text-align:center;color:var(--mut);font-size:.88rem;margin-top:2rem}
 @media (max-width:980px){.pricing{grid-template-columns:1fr;max-width:520px;margin-inline:auto}}
 .testmode{grid-column:1/-1;padding:.8rem 1rem;border-radius:12px;border:1px dashed #ffc94d;color:#ffc94d;background:rgba(255,201,77,.07);font-size:.92rem;text-align:center}
+
+/* ---------- Connexion & application ---------- */
+.nav__login{white-space:nowrap}
+.nav__dl{border:0;background:none;color:var(--mut);font:500 .95rem var(--fb);cursor:pointer;padding:.4rem 0;white-space:nowrap;display:inline-flex;align-items:center;gap:.4rem}
+.nav__dl::before{content:"";width:16px;height:16px;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3v12m0 0-5-5m5 5 5-5M5 21h14'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3v12m0 0-5-5m5 5 5-5M5 21h14'/%3E%3C/svg%3E") center/contain no-repeat}
+.nav__dl:hover{color:var(--tx)}
+@media (max-width:1100px) and (min-width:721px){.nav__menu{gap:1.1rem;font-size:.9rem}}
+
+.appband{background:linear-gradient(135deg,rgba(124,92,255,.14),rgba(200,255,61,.06));border-block:1px solid var(--line)}
+.appband__in{display:grid;grid-template-columns:1.1fr .9fr;gap:4rem;align-items:center}
+.appband .hero__cta{margin-top:2rem}
+.appband__small{margin-top:1.2rem;color:var(--mut);font-size:.88rem}
+.phone{justify-self:center;width:270px;height:540px;border-radius:44px;padding:12px;background:#05060a;border:1px solid #2a3140;box-shadow:0 50px 100px -40px rgba(0,0,0,.9),inset 0 0 0 2px #151a23}
+.phone__screen{height:100%;border-radius:34px;background:var(--bg);padding:2.6rem 1rem 1rem;display:grid;gap:.8rem;align-content:start;overflow:hidden}
+.phone__bar{display:flex;align-items:center;gap:.6rem;font-family:var(--fh);margin-bottom:.4rem}
+.phone__bar .logo__mark{width:30px;height:30px;font-size:.75rem;border-radius:8px}
+.phone__card{padding:1rem;border-radius:16px;background:var(--card);border:1px solid var(--line);display:grid;gap:.35rem}
+.phone__card small{color:var(--mut);font-size:.75rem}
+.phone__card b{font-family:var(--fh);font-size:1.05rem}
+
+.install-modal{position:fixed;inset:0;z-index:100;display:grid;place-items:center;padding:1rem;background:rgba(5,6,10,.72);backdrop-filter:blur(6px)}
+.install-modal__card{width:min(420px,100%);padding:2rem;border-radius:var(--r);background:var(--card);border:1px solid var(--line);display:grid;gap:1rem;justify-items:start}
+.install-modal__card img{border-radius:16px}
+.install-modal__card h2{font-size:1.5rem;max-width:none}
+.install-modal__steps{display:grid;gap:.7rem;padding-left:1.2rem;color:var(--mut)}
+.install-modal__steps b{color:var(--tx)}
+@media (max-width:980px){.appband__in{grid-template-columns:1fr;gap:3rem}}
+@media (max-width:720px){.phone{display:none}.nav__login{align-self:stretch;justify-content:center}}

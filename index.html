@@ -10,6 +10,12 @@
   <meta property="og:type" content="website">
   <meta name="theme-color" content="#0b0d12">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Ziyad M.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -30,7 +36,8 @@
         <a href="#estimateur">Estimateur</a>
         <a href="#tarifs">Tarifs</a>
         <a href="#faq">FAQ</a>
-        <a href="compte.html" class="nav__account">Espace client</a>
+        <button type="button" class="nav__dl js-install" hidden>Télécharger l'app</button>
+        <a href="compte.html" class="btn btn--sm btn--ghost nav__login" id="navLogin">Se connecter</a>
         <a href="#contact" class="btn btn--sm">Démarrer un projet</a>
       </nav>
     </div>
@@ -150,6 +157,30 @@
       </div>
     </section>
 
+    <!-- APPLICATION -->
+    <section class="section appband" id="application">
+      <div class="wrap appband__in">
+        <div>
+          <p class="eyebrow">Application</p>
+          <h2>Votre espace client, dans votre poche.</h2>
+          <p class="muted">Installez l'application sur votre téléphone ou votre ordinateur : accès en un geste, plein écran, et consultation même sans connexion.</p>
+          <div class="hero__cta">
+            <button type="button" class="btn js-install">Télécharger l'application</button>
+            <a href="compte.html" class="btn btn--ghost">Se connecter</a>
+          </div>
+          <p class="appband__small">Gratuit · iPhone, Android, Windows et Mac · Aucune boutique d'applications nécessaire</p>
+        </div>
+        <div class="phone" aria-hidden="true">
+          <div class="phone__screen">
+            <div class="phone__bar"><span class="logo__mark">ZM</span><b>Mon espace</b></div>
+            <div class="phone__card"><small>Abonnement</small><b>Premium</b><span class="chip">Actif</span></div>
+            <div class="phone__card"><small>Demandes ce mois-ci</small><b>3 / ∞</b><i class="bar"><i style="width:30%"></i></i></div>
+            <div class="phone__card"><small>Dernière demande</small><b>Nouvelle photo d'accueil</b></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- FAQ -->
     <section id="faq" class="section section--alt">
       <div class="wrap narrow">
@@ -203,6 +234,7 @@
   </footer>
 
   <script src="assets/config.js"></script>
+  <script src="assets/install.js" defer></script>
   <script src="assets/pricing.js" defer></script>
   <script src="assets/main.js" defer></script>
 </body>

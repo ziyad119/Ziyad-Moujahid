@@ -8,6 +8,12 @@
   <meta name="robots" content="noindex">
   <meta name="theme-color" content="#0b0d12">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Ziyad M.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -22,6 +28,7 @@
       <a href="index.html" class="logo" aria-label="Retour à l'accueil"><span class="logo__mark">ZM</span><span class="logo__txt">Ziyad Moujahid</span></a>
       <div class="acc__navright">
         <a href="index.html#tarifs" class="acc__link">Tarifs</a>
+        <button type="button" class="nav__dl js-install" hidden>Télécharger l'app</button>
         <button type="button" class="btn btn--sm btn--ghost" id="logoutBtn" hidden>Se déconnecter</button>
       </div>
     </div>
@@ -197,5 +204,6 @@
   <script src="assets/config.js"></script>
   <script src="assets/pricing.js"></script>
   <script src="assets/account.js"></script>
+  <script src="assets/install.js"></script>
 </body>
 </html>
