@@ -10,7 +10,7 @@ Site vitrine statique (HTML/CSS/JS, sans dépendance ni build).
 
 ## À personnaliser
 - **Plausible** : `data-domain` dans `index.html` = domaine déclaré dans Plausible.
-- **Formulaire** : sur Netlify, il fonctionne tout seul (Netlify Forms). Ailleurs (GitHub Pages), renseigner `CONTACT_EMAIL` dans `assets/main.js`.
+- **Formulaire de contact** : les messages arrivent dans Supabase › Table Editor › `zm_contact_messages` (écriture seule pour le public, anti-spam 3 messages / 10 min).
 
 ## Voir en local
 Ouvrir `index.html` dans un navigateur.

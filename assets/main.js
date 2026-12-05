@@ -4,8 +4,6 @@
   const $$ = (s, c = document) => [...c.querySelectorAll(s)];
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  // Adresse de réception utilisée hors Netlify (GitHub Pages) : à renseigner.
-  const CONTACT_EMAIL = "";
 
   $("#year").textContent = new Date().getFullYear();
 
@@ -60,37 +58,43 @@
   opts.forEach(o => o.addEventListener("change", compute));
   compute();
 
-  // Formulaire de contact
+  // Formulaire de contact -> table Supabase zm_contact_messages (écriture seule)
   const form = $("#contactForm"), status = $("#formStatus");
   const setStatus = (msg, err = false) => { status.textContent = msg; status.classList.toggle("err", err); };
-  const onNetlify = /netlify\.app$/.test(location.hostname) || document.documentElement.dataset.host === "netlify";
+  const C = window.ZM_CONFIG || {};
 
   form.addEventListener("submit", async e => {
     e.preventDefault();
     if (!form.checkValidity()) { form.reportValidity(); return; }
-    const data = new FormData(form);
-    if (data.get("bot-field")) return;
-
-    if (onNetlify) {
-      try {
-        setStatus("Envoi en cours…");
-        const r = await fetch("/", {
-          method: "POST",
-          headers: { "Content-Type": "application/x-www-form-urlencoded" },
-          body: new URLSearchParams(data).toString()
-        });
-        if (!r.ok) throw new Error(r.status);
-        form.reset(); compute();
-        setStatus("Merci ! Votre demande a bien été envoyée.");
-        window.plausible?.("Contact");
-      } catch { setStatus("Oups, l'envoi a échoué. Réessayez dans un instant.", true); }
-      return;
-    }
-
-    if (!CONTACT_EMAIL) { setStatus("Le formulaire n'est pas encore relié à une adresse email.", true); return; }
-    const body = `Nom : ${data.get("name")}\nEmail : ${data.get("email")}\nEntreprise : ${data.get("company") || "-"}\nEstimation : ${data.get("estimate")}\n\n${data.get("message")}`;
-    location.href = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent("Nouveau projet — " + data.get("name"))}&body=${encodeURIComponent(body)}`;
-    window.plausible?.("Contact");
-    setStatus("Votre logiciel de messagerie va s'ouvrir avec le message prêt à envoyer.");
+    const d = new FormData(form);
+    if (d.get("bot-field")) return;
+    const btn = form.querySelector("button[type=submit]");
+    const payload = {
+      name: String(d.get("name")).trim().slice(0, 100),
+      email: String(d.get("email")).trim().toLowerCase().slice(0, 200),
+      company: String(d.get("company") || "").trim().slice(0, 150) || null,
+      message: String(d.get("message")).trim().slice(0, 4000),
+      estimate: String(d.get("estimate") || "").slice(0, 300) || null
+    };
+    if (payload.message.length < 5) { setStatus("Décrivez votre projet en quelques mots.", true); return; }
+    btn.disabled = true; setStatus("Envoi en cours…");
+    try {
+      const r = await fetch(`${C.supabaseUrl}/rest/v1/zm_contact_messages`, {
+        method: "POST",
+        headers: { apikey: C.supabaseKey, "Content-Type": "application/json", Prefer: "return=minimal" },
+        body: JSON.stringify(payload)
+      });
+      if (!r.ok) {
+        const j = await r.json().catch(() => ({}));
+        throw new Error(/trop de messages/i.test(j.message || "") ? j.message : "server");
+      }
+      form.reset(); compute();
+      setStatus("Merci ! Votre demande a bien été envoyée. Réponse rapide par email.");
+      window.plausible?.("Contact");
+    } catch (err) {
+      setStatus(err.message && err.message !== "server" && !/fetch/i.test(err.message)
+        ? err.message
+        : "L'envoi a échoué (connexion bloquée ou indisponible). Réessayez dans un instant.", true);
+    } finally { btn.disabled = false; }
   });
 })();
