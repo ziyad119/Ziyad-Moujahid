@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Espace client — Ziyad Moujahid</title>
+  <meta name="description" content="Connectez-vous à votre espace client : abonnement, demandes de modification et paramètres du compte.">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#0b0d12">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/style.css">
+  <link rel="stylesheet" href="assets/account.css">
+  <script defer data-domain="ziyad119.github.io" src="https://plausible.io/js/script.js"></script>
+</head>
+<body class="acc">
+  <a class="skip" href="#main">Aller au contenu</a>
+  <header class="nav scrolled">
+    <div class="wrap nav__in">
+      <a href="index.html" class="logo" aria-label="Retour à l'accueil"><span class="logo__mark">ZM</span><span class="logo__txt">Ziyad Moujahid</span></a>
+      <div class="acc__navright">
+        <a href="index.html#tarifs" class="acc__link">Tarifs</a>
+        <button type="button" class="btn btn--sm btn--ghost" id="logoutBtn" hidden>Se déconnecter</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- Chargement -->
+    <section class="acc__loading" id="viewLoading" aria-live="polite"><span class="spinner"></span> Chargement de votre espace…</section>
+
+    <!-- ===================== AUTHENTIFICATION ===================== -->
+    <section class="auth" id="viewAuth" hidden>
+      <div class="auth__side">
+        <p class="eyebrow"><span class="dot"></span> Espace client</p>
+        <h1>Votre projet, votre abonnement, au même endroit.</h1>
+        <ul class="auth__perks">
+          <li>Suivez vos demandes de modification en temps réel</li>
+          <li>Changez de plan ou résiliez en un clic</li>
+          <li>Paiement sécurisé par Stripe, sans engagement</li>
+        </ul>
+      </div>
+
+      <div class="auth__card">
+        <div class="tabs" role="tablist" id="authTabs">
+          <button role="tab" type="button" data-tab="login" aria-selected="true">Connexion</button>
+          <button role="tab" type="button" data-tab="signup" aria-selected="false">Créer un compte</button>
+        </div>
+
+        <div class="alert" id="authAlert" role="alert" hidden></div>
+
+        <!-- Connexion -->
+        <form class="pane" data-pane="login" id="loginForm" novalidate>
+          <h2>Bon retour</h2>
+          <label>Email<input type="email" name="email" autocomplete="email" required></label>
+          <label>Mot de passe
+            <span class="pw"><input type="password" name="password" autocomplete="current-password" required minlength="8"><button type="button" class="pw__eye" aria-label="Afficher le mot de passe">Afficher</button></span>
+          </label>
+          <button type="button" class="linkbtn" data-goto="forgot">Mot de passe oublié ?</button>
+          <button class="btn btn--full" type="submit">Se connecter</button>
+        </form>
+
+        <!-- Inscription -->
+        <form class="pane" data-pane="signup" id="signupForm" novalidate hidden>
+          <h2>Créer votre compte</h2>
+          <p class="pane__sub" id="signupPlanNote" hidden></p>
+          <label>Nom complet<input name="full_name" autocomplete="name" required minlength="2" maxlength="80"></label>
+          <label>Email<input type="email" name="email" autocomplete="email" required></label>
+          <label>Mot de passe
+            <span class="pw"><input type="password" name="password" autocomplete="new-password" required minlength="8" id="signupPw"><button type="button" class="pw__eye" aria-label="Afficher le mot de passe">Afficher</button></span>
+          </label>
+          <div class="strength" aria-live="polite"><i id="pwBar"></i></div>
+          <ul class="rules" id="pwRules">
+            <li data-r="len">8 caractères minimum</li>
+            <li data-r="case">Une majuscule et une minuscule</li>
+            <li data-r="num">Un chiffre</li>
+            <li data-r="sym">Un caractère spécial</li>
+          </ul>
+          <label class="check"><input type="checkbox" name="terms" required> J'accepte les conditions d'utilisation et la politique de confidentialité.</label>
+          <button class="btn btn--full" type="submit">Créer mon compte</button>
+        </form>
+
+        <!-- Vérification de l'email (code) -->
+        <form class="pane" data-pane="verify" id="verifyForm" novalidate hidden>
+          <h2>Vérifiez votre email</h2>
+          <p class="pane__sub">Nous avons envoyé un code à <b class="js-email"></b>. Saisissez-le ci-dessous.</p>
+          <label>Code de vérification<input class="code" name="token" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6,8}" maxlength="8" required placeholder="••••••"></label>
+          <button class="btn btn--full" type="submit">Valider</button>
+          <button type="button" class="linkbtn js-resend" data-kind="signup">Renvoyer le code</button>
+        </form>
+
+        <!-- Mot de passe oublié : 1. email -->
+        <form class="pane" data-pane="forgot" id="forgotForm" novalidate hidden>
+          <h2>Mot de passe oublié</h2>
+          <p class="pane__sub">Saisissez votre email : vous allez recevoir un code de réinitialisation.</p>
+          <label>Email<input type="email" name="email" autocomplete="email" required></label>
+          <button class="btn btn--full" type="submit">Recevoir un code</button>
+          <button type="button" class="linkbtn" data-goto="login">← Retour à la connexion</button>
+        </form>
+
+        <!-- Mot de passe oublié : 2. code + nouveau mot de passe -->
+        <form class="pane" data-pane="reset" id="resetForm" novalidate hidden>
+          <h2>Nouveau mot de passe</h2>
+          <p class="pane__sub">Code envoyé à <b class="js-email"></b>. Il est valable pendant une durée limitée.</p>
+          <label>Code reçu par email<input class="code" name="token" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6,8}" maxlength="8" required placeholder="••••••"></label>
+          <label>Nouveau mot de passe
+            <span class="pw"><input type="password" name="password" autocomplete="new-password" required minlength="8"><button type="button" class="pw__eye" aria-label="Afficher le mot de passe">Afficher</button></span>
+          </label>
+          <label>Confirmer le mot de passe<input type="password" name="password2" autocomplete="new-password" required minlength="8"></label>
+          <button class="btn btn--full" type="submit">Changer mon mot de passe</button>
+          <button type="button" class="linkbtn js-resend" data-kind="recovery">Renvoyer le code</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- ===================== TABLEAU DE BORD ===================== -->
+    <section class="dash wrap" id="viewDash" hidden>
+      <header class="dash__head">
+        <div>
+          <p class="eyebrow">Tableau de bord</p>
+          <h1>Bonjour <span id="dName"></span></h1>
+        </div>
+        <div class="alert alert--ok" id="dashAlert" role="status" hidden></div>
+      </header>
+
+      <div class="dash__grid">
+        <article class="panel panel--plan">
+          <div class="panel__top"><h2>Mon abonnement</h2><span class="badge" id="dStatus"></span></div>
+          <p class="big" id="dPlan">—</p>
+          <p class="muted-s" id="dRenew"></p>
+          <div class="panel__actions">
+            <a href="#plans" class="btn btn--sm" id="dUpgrade">Changer de plan</a>
+            <a href="#" class="btn btn--sm btn--ghost" id="dPortal" target="_blank" rel="noopener" hidden>Gérer / résilier</a>
+          </div>
+        </article>
+
+        <article class="panel">
+          <div class="panel__top"><h2>Demandes ce mois-ci</h2></div>
+          <p class="big"><span id="dUsed">0</span><small> / <span id="dLimit">0</span></small></p>
+          <div class="meter"><i id="dMeter"></i></div>
+          <p class="muted-s" id="dUsageNote"></p>
+        </article>
+
+        <article class="panel">
+          <div class="panel__top"><h2>Mon compte</h2></div>
+          <p class="muted-s">Email</p><p id="dEmail" class="mono"></p>
+          <p class="muted-s">Client depuis</p><p id="dSince"></p>
+        </article>
+      </div>
+
+      <section class="panel panel--wide" id="requests">
+        <div class="panel__top"><h2>Nouvelle demande de modification</h2></div>
+        <form id="reqForm" class="reqform" novalidate>
+          <label>Objet<input name="title" required minlength="3" maxlength="120" placeholder="Ex. : changer la photo de la page d'accueil"></label>
+          <label>Détails<textarea name="details" rows="3" maxlength="4000" placeholder="Décrivez précisément ce que vous souhaitez."></textarea></label>
+          <button class="btn" type="submit">Envoyer la demande</button>
+        </form>
+        <div class="alert" id="reqAlert" role="alert" hidden></div>
+        <h3 class="sub">Historique</h3>
+        <div class="scroll">
+          <table class="tbl"><thead><tr><th>Date</th><th>Objet</th><th>Statut</th></tr></thead><tbody id="reqList"></tbody></table>
+        </div>
+        <p class="empty" id="reqEmpty">Aucune demande pour l'instant.</p>
+      </section>
+
+      <section class="panel panel--wide" id="plans">
+        <div class="panel__top"><h2>Plans disponibles</h2></div>
+        <div class="pricing pricing--dash" id="pricing" data-manual="1"></div>
+      </section>
+
+      <section class="panel panel--wide">
+        <div class="panel__top"><h2>Paramètres</h2></div>
+        <div class="settings">
+          <form id="nameForm" novalidate>
+            <label>Nom complet<input name="full_name" required minlength="2" maxlength="80"></label>
+            <button class="btn btn--sm btn--ghost" type="submit">Enregistrer</button>
+          </form>
+          <form id="pwForm" novalidate>
+            <label>Nouveau mot de passe<input type="password" name="password" autocomplete="new-password" required minlength="8"></label>
+            <button class="btn btn--sm btn--ghost" type="submit">Changer le mot de passe</button>
+          </form>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <div class="wrap foot__in">
+      <span>© <span id="year"></span> Ziyad Moujahid — Studio digital</span>
+      <span>Paiements sécurisés par Stripe · Comptes protégés par Supabase</span>
+    </div>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.47.10/dist/umd/supabase.min.js"></script>
+  <script src="assets/config.js"></script>
+  <script src="assets/pricing.js"></script>
+  <script src="assets/account.js"></script>
+</body>
+</html>
