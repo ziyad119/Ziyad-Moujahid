@@ -4,7 +4,10 @@ window.ZM_renderPricing = function (root, opts = {}) {
   const { plans } = window.ZM_CONFIG;
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const current = opts.currentPlan || null;
-  root.innerHTML = plans.map(p => {
+  const testBanner = window.ZM_CONFIG.stripeMode === "test"
+    ? `<p class="testmode" role="note"><b>Mode test</b> — aucun vrai paiement. Carte de test : 4242 4242 4242 4242, date future, CVC au choix.</p>`
+    : "";
+  root.innerHTML = testBanner + plans.map(p => {
     const isCurrent = current === p.id;
     const cta = isCurrent
       ? `<span class="btn btn--full btn--ghost is-current">Votre plan actuel</span>`

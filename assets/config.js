@@ -4,14 +4,20 @@ window.ZM_CONFIG = {
   // Clé publiable : conçue pour être visible côté navigateur (la sécurité repose sur RLS).
   supabaseKey: "sb_publishable_Elb13tYTO960zLYv2cHkNw_70Bnk-FG",
 
-  // Liens de paiement Stripe (un par plan). Laisser vide tant qu'ils ne sont pas créés.
-  paymentLinks: {
-    essentiel: "",
-    pro: "",
-    premium: ""
+  // Mode de paiement : "test" (fausse carte 4242 4242 4242 4242) ou "live" (vrais paiements).
+  stripeMode: "test",
+  // Liens de paiement Stripe (un par plan) et portail client (gérer / résilier).
+  stripe: {
+    test: {
+      paymentLinks: {
+        essentiel: "https://buy.stripe.com/test_3cIfZhdpx9rM0JmajO5sA00",
+        pro: "https://buy.stripe.com/test_7sYeVd1GP0Vg4ZC2Rm5sA01",
+        premium: "https://buy.stripe.com/test_28EaEXbhp7jE1Nq2Rm5sA02"
+      },
+      billingPortal: "https://billing.stripe.com/p/login/test_3cIfZhdpx9rM0JmajO5sA00"
+    },
+    live: { paymentLinks: { essentiel: "", pro: "", premium: "" }, billingPortal: "" }
   },
-  // Lien du portail client Stripe (gérer / résilier l'abonnement).
-  billingPortal: "",
 
   plans: [
     { id: "essentiel", name: "Essentiel", price: 5, tagline: "Pour démarrer en ligne",
@@ -25,3 +31,6 @@ window.ZM_CONFIG = {
       limits: [] }
   ]
 };
+// Raccourcis utilisés par le site (selon le mode choisi).
+window.ZM_CONFIG.paymentLinks = window.ZM_CONFIG.stripe[window.ZM_CONFIG.stripeMode].paymentLinks;
+window.ZM_CONFIG.billingPortal = window.ZM_CONFIG.stripe[window.ZM_CONFIG.stripeMode].billingPortal;

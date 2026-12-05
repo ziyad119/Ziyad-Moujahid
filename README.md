@@ -30,6 +30,6 @@ Ouvrir `index.html` dans un navigateur.
    - *Confirm signup* : ajouter `Votre code : {{ .Token }}`
    - *Reset password* : ajouter `Votre code : {{ .Token }}`
 2. **Envoi d'emails réel** — Supabase › Authentication › SMTP : brancher Resend (`smtp.resend.com`, port 465, utilisateur `resend`, mot de passe = clé API Resend) avec un domaine vérifié.
-3. **Stripe** — créer 3 abonnements mensuels (5 €, 10 €, 20 €) et un *Payment Link* pour chacun, avec la métadonnée `plan` = `essentiel` / `pro` / `premium`. Coller les liens dans `assets/config.js`.
-4. **Webhook Stripe** — endpoint `https://ebbmsxrewrceqrvrewkd.supabase.co/functions/v1/zm-stripe-webhook`, événements : `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.payment_failed`. Enregistrer son secret `whsec_…` dans Supabase › Edge Functions › Secrets sous le nom `STRIPE_WEBHOOK_SECRET`.
-5. **Portail client Stripe** (gérer / résilier) — l'activer dans Stripe et coller son lien dans `billingPortal`.
+3. **Stripe (test)** — ✅ fait : 3 abonnements, 3 liens de paiement, portail client et webhook. Pour passer en vrais paiements : créer les mêmes éléments en production, remplir `stripe.live` dans `assets/config.js` et mettre `stripeMode: "live"`.
+4. **Webhook Stripe** — endpoint `https://ebbmsxrewrceqrvrewkd.supabase.co/functions/v1/zm-stripe-webhook`, événements : `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.payment_failed`. ✅ fait en test (secret stocké dans `zm_private.config`).
+5. **Portail client Stripe** — ✅ fait en test (changer de plan, carte, factures, résiliation en fin de période).
