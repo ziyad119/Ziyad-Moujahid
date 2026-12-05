@@ -1,6 +1,6 @@
 // Service worker : site utilisable hors connexion (pages déjà visitées).
 // Ne met JAMAIS en cache Supabase, Stripe ou les statistiques.
-const VERSION = "zm-v1";
+const VERSION = "zm-v2";
 const CORE = [
   "./", "./index.html", "./compte.html", "./manifest.webmanifest",
   "./assets/style.css", "./assets/account.css", "./assets/main.js", "./assets/account.js",

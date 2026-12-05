@@ -210,3 +210,4 @@ input[type=range]{width:100%;accent-color:var(--acc)}
 .install-modal__steps b{color:var(--tx)}
 @media (max-width:980px){.appband__in{grid-template-columns:1fr;gap:3rem}}
 @media (max-width:720px){.phone{display:none}.nav__login{align-self:stretch;justify-content:center}}
+img.logo__mark{background:none;padding:0;border-radius:10px;box-shadow:0 4px 14px -4px rgba(124,92,255,.6)}
