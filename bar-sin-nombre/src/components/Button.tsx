@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import type { ReactNode } from 'react'
 import { ArrowUpRight } from 'lucide-react'
+import { prefetchProps } from '../lib/prefetch'
 
 type Common = { children: ReactNode; variant?: 'primary' | 'ghost' | 'light'; className?: string; icon?: boolean }
 type Props = Common & ({ to: string; href?: never } | { href: string; to?: never })
@@ -25,12 +26,13 @@ export function Button({ children, variant = 'primary', className = '', icon = t
       )}
     </>
   )
-  if ('to' in rest && rest.to) return <Link to={rest.to} className={cls}>{inner}</Link>
+  if ('to' in rest && rest.to) return <Link to={rest.to} className={cls} {...prefetchProps(rest.to)}>{inner}</Link>
   const href = (rest as { href: string }).href
   const external = href.startsWith('http')
   return (
     <a href={href} className={cls} {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>
       {inner}
+      {external && <span className="sr-only"> (se abre en una pestaña nueva)</span>}
     </a>
   )
 }

@@ -34,9 +34,8 @@ export default function Privacy() {
         <section>
           <h2>6. Cookies</h2>
           <p>
-            Este sitio no utiliza cookies de analítica ni de publicidad. Solo usa almacenamiento técnico de sesión para recordar
-            que has cerrado un aviso. El mapa integrado de Google Maps, al cargarse, puede instalar cookies propias de Google,
-            reguladas por su política.
+            Este sitio no utiliza cookies propias ni de analítica o publicidad, ni guarda datos en tu navegador. El mapa de Google Maps no se carga hasta que pulsas «Mostrar mapa»; a partir de ese momento Google puede
+            instalar sus propias cookies, reguladas por su política.
           </p>
         </section>
       </LegalLayout>

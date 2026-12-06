@@ -1,10 +1,11 @@
-import { AnimatePresence, motion } from 'framer-motion'
+import { AnimatePresence, m } from 'framer-motion'
 import { Plus } from 'lucide-react'
 import { useId, useState } from 'react'
 
 type Item = { q: string; a: string }
 
-export function FaqList({ items }: { items: Item[] }) {
+export function FaqList({ items, level = 3 }: { items: Item[]; level?: 2 | 3 }) {
+  const H = level === 2 ? 'h2' : 'h3'
   const [open, setOpen] = useState<number | null>(0)
   const base = useId()
   return (
@@ -14,8 +15,9 @@ export function FaqList({ items }: { items: Item[] }) {
         const id = `${base}-${i}`
         return (
           <li key={it.q}>
-            <h3>
+            <H>
               <button
+                id={`${id}-q`}
                 type="button"
                 aria-expanded={isOpen}
                 aria-controls={id}
@@ -27,12 +29,13 @@ export function FaqList({ items }: { items: Item[] }) {
                   <Plus className="size-4" aria-hidden />
                 </span>
               </button>
-            </h3>
+            </H>
             <AnimatePresence initial={false}>
               {isOpen && (
-                <motion.div
+                <m.div
                   id={id}
                   role="region"
+                  aria-labelledby={`${id}-q`}
                   initial={{ height: 0, opacity: 0 }}
                   animate={{ height: 'auto', opacity: 1 }}
                   exit={{ height: 0, opacity: 0 }}
@@ -40,7 +43,7 @@ export function FaqList({ items }: { items: Item[] }) {
                   className="overflow-hidden"
                 >
                   <p className="max-w-2xl pb-7 leading-relaxed text-sand/75">{it.a}</p>
-                </motion.div>
+                </m.div>
               )}
             </AnimatePresence>
           </li>

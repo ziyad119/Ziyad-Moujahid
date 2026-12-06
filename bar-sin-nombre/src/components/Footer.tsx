@@ -76,8 +76,8 @@ export function Footer() {
           </div>
         </div>
 
-        <div aria-hidden className="select-none overflow-hidden">
-          <p className="display -mb-[0.18em] text-center text-[clamp(4rem,17vw,15rem)] text-cream/[0.04]">Sin Nombre</p>
+        <div aria-hidden className="overflow-hidden select-none">
+          <div data-text="Sin Nombre" className="wordmark display -mb-[0.18em] text-center text-[clamp(4rem,17vw,15rem)] text-cream/[0.04]" />
         </div>
 
         <div className="flex flex-col gap-4 border-t border-line py-8 text-sm text-muted sm:flex-row sm:items-center sm:justify-between">

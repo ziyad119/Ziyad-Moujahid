@@ -20,7 +20,7 @@ export default function Faq() {
       />
       <section className="container-x">
         <Reveal className="mx-auto max-w-4xl">
-          <FaqList items={faqs} />
+          <FaqList items={faqs} level={2} />
         </Reveal>
       </section>
       <CtaBand title="¿Más preguntas? Llámanos." />

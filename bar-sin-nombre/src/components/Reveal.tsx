@@ -1,20 +1,44 @@
-import { motion, useReducedMotion } from 'framer-motion'
-import type { ReactNode } from 'react'
+import { useEffect, useRef, type CSSProperties, type ElementType, type ReactNode } from 'react'
 
-type Props = { children: ReactNode; delay?: number; y?: number; className?: string; as?: 'div' | 'li' | 'section' }
+/**
+ * Aparición al hacer scroll sin JavaScript de animación:
+ * CSS hace la transición y un único IntersectionObserver compartido añade `.is-in`.
+ * Sin JS (o si el JS falla) el contenido es visible: solo se oculta bajo `html.js`.
+ */
+let io: IntersectionObserver | null = null
+function observer() {
+  if (io || typeof window === 'undefined' || !('IntersectionObserver' in window)) return io
+  io = new IntersectionObserver(
+    (entries) =>
+      entries.forEach((e) => {
+        if (!e.isIntersecting) return
+        e.target.classList.add('is-in')
+        io?.unobserve(e.target)
+      }),
+    { rootMargin: '0px 0px -8% 0px' },
+  )
+  return io
+}
 
-export function Reveal({ children, delay = 0, y = 28, className, as = 'div' }: Props) {
-  const reduce = useReducedMotion()
-  const M = motion[as]
+type Props = { children: ReactNode; delay?: number; y?: number; className?: string; as?: ElementType }
+
+export function Reveal({ children, delay = 0, y = 28, className = '', as: Tag = 'div' }: Props) {
+  const ref = useRef<HTMLElement>(null)
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const obs = observer()
+    if (!obs) {
+      el.classList.add('is-in')
+      return
+    }
+    obs.observe(el)
+    return () => obs.unobserve(el)
+  }, [])
+  const style = { '--d': `${delay}s`, '--ry': `${y}px` } as CSSProperties
   return (
-    <M
-      className={className}
-      initial={reduce ? false : { opacity: 0, y }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: '-60px' }}
-      transition={{ duration: 0.9, delay, ease: [0.16, 1, 0.3, 1] }}
-    >
+    <Tag ref={ref} className={`reveal ${className}`} style={style}>
       {children}
-    </M>
+    </Tag>
   )
 }

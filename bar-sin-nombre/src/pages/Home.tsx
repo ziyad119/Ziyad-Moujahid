@@ -1,6 +1,6 @@
-import { AnimatePresence, motion, useReducedMotion, useScroll, useTransform } from 'framer-motion'
+import { AnimatePresence, m } from 'framer-motion'
 import { ArrowRight, ArrowUpRight, Clock, Flame, HandCoins, Sun, UtensilsCrossed } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { useRef, useState, type CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
 import { Button } from '../components/Button'
 import { Counter } from '../components/Counter'
@@ -13,17 +13,19 @@ import { Stars } from '../components/Stars'
 import { faqs } from '../data/faq'
 import { signatureDishes } from '../data/menu'
 import { photos, site } from '../data/site'
+import { useParallax } from '../lib/motion'
 
 const ease = [0.16, 1, 0.3, 1] as const
 
+const d = (s: number) => ({ '--d': `${s}s` }) as CSSProperties
+
 function Hero() {
   const ref = useRef<HTMLElement>(null)
-  const reduce = useReducedMotion()
-  const { scrollYProgress } = useScroll({ target: ref, offset: ['start start', 'end start'] })
-  const yBig = useTransform(scrollYProgress, [0, 1], [0, reduce ? 0 : 120])
-  const ySmall = useTransform(scrollYProgress, [0, 1], [0, reduce ? 0 : -80])
+  const big = useRef<HTMLDivElement>(null)
+  const small = useRef<HTMLDivElement>(null)
+  useParallax(ref, big, 110)
+  useParallax(ref, small, -70)
 
-  const words = ['No', 'tenemos', 'nombre.']
   return (
     <section ref={ref} className="grain relative isolate overflow-hidden pt-32 pb-20 sm:pt-40 lg:min-h-[100svh] lg:pb-28">
       <div aria-hidden className="absolute -top-48 -left-40 -z-10 size-[42rem] rounded-full bg-saffron/[0.13] blur-[140px]" />
@@ -31,122 +33,69 @@ function Hero() {
 
       <div className="container-x grid items-center gap-16 lg:grid-cols-[1.15fr_1fr] lg:gap-10">
         <div>
-          <motion.div
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8, ease }}
-            className="inline-flex items-center gap-3 rounded-full border border-line bg-cream/[0.03] py-1.5 pr-4 pl-1.5 text-sm text-sand/80 backdrop-blur"
-          >
+          <p className="enter inline-flex items-center gap-3 rounded-full border border-line bg-cream/[0.03] py-1.5 pr-4 pl-1.5 text-sm text-sand/80 backdrop-blur" style={d(0)}>
             <span className="rounded-full bg-cream/[0.08] px-2.5 py-1 text-xs text-cream">Café · Bar</span>
             {site.city}, {site.province}
-          </motion.div>
+          </p>
 
           <h1 className="display mt-8 text-[clamp(3.3rem,9.5vw,8.4rem)]">
-            <span className="sr-only">No tenemos nombre. Tenemos fama.</span>
-            <span aria-hidden className="block">
-              {words.map((w, i) => (
-                <span key={w} className="inline-block overflow-hidden pb-[0.1em] align-bottom">
-                  <motion.span
-                    className="inline-block"
-                    initial={{ y: '110%' }}
-                    animate={{ y: 0 }}
-                    transition={{ duration: 1.1, delay: 0.1 + i * 0.08, ease }}
-                  >
-                    {w}&nbsp;
-                  </motion.span>
-                </span>
-              ))}
+            <span className="block">
+              <span className="rise" style={d(0.05)}>No</span> <span className="rise" style={d(0.12)}>tenemos</span>{' '}
+              <span className="rise" style={d(0.19)}>nombre.</span>
             </span>
-            <span aria-hidden className="block overflow-hidden pb-[0.12em]">
-              <motion.em
-                className="inline-block bg-gradient-to-r from-saffron via-saffron-2 to-terra bg-clip-text font-serif text-transparent italic"
-                initial={{ y: '110%' }}
-                animate={{ y: 0 }}
-                transition={{ duration: 1.1, delay: 0.38, ease }}
-              >
-                Tenemos fama.
-              </motion.em>
-            </span>
+            <em className="rise bg-gradient-to-r from-saffron via-saffron-2 to-terra bg-clip-text pr-[0.05em] pb-[0.08em] font-serif text-transparent italic" style={d(0.3)}>
+              Tenemos fama.
+            </em>
           </h1>
 
-          <motion.p
-            className="mt-8 max-w-xl text-lg leading-relaxed text-sand/80 sm:text-xl"
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 1, delay: 0.55, ease }}
-          >
-            Cocina casera, tapas y raciones para compartir en {site.city}. Desde el café de las seis de la
-            mañana hasta la última ronda.
-          </motion.p>
+          <p className="enter mt-8 max-w-xl text-lg leading-relaxed text-pretty text-sand/80 sm:text-xl" style={d(0.4)}>
+            Cocina casera, tapas y raciones para compartir en {site.city}. Desde el café de primera hora hasta la
+            última ronda.
+          </p>
 
-          <motion.div
-            className="mt-10 flex flex-col gap-3 sm:flex-row"
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 1, delay: 0.68, ease }}
-          >
+          <div className="enter mt-10 flex flex-col gap-3 sm:flex-row" style={d(0.5)}>
             <Button to="/reservas">Reservar mesa</Button>
             <Button to="/carta" variant="ghost">Ver la carta</Button>
-          </motion.div>
+          </div>
 
-          <motion.a
-            href={site.reviewsUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="group mt-12 inline-flex items-center gap-4"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 1, delay: 0.85 }}
-          >
+          <a href={site.reviewsUrl} target="_blank" rel="noopener noreferrer" className="enter group mt-12 inline-flex items-center gap-4" style={d(0.6)}>
             <span className="font-serif text-4xl">{site.rating.toString().replace('.', ',')}</span>
             <span className="flex flex-col gap-1">
               <Stars value={site.rating} />
               <span className="text-sm text-muted transition-colors group-hover:text-cream">
                 {site.reviews} reseñas en Google <ArrowUpRight className="inline size-3.5" aria-hidden />
+                <span className="sr-only"> (se abre en una pestaña nueva)</span>
               </span>
             </span>
-          </motion.a>
+          </a>
         </div>
 
         <div className="relative mx-auto w-full max-w-md lg:max-w-none">
-          <motion.div
-            style={{ y: yBig }}
-            initial={{ opacity: 0, scale: 0.94, clipPath: 'inset(12% 12% 12% 12% round 2rem)' }}
-            animate={{ opacity: 1, scale: 1, clipPath: 'inset(0% 0% 0% 0% round 2rem)' }}
-            transition={{ duration: 1.4, delay: 0.2, ease }}
-            className="relative aspect-[4/5] overflow-hidden rounded-[2rem] shadow-[0_40px_120px_-30px_rgb(0_0_0/0.9)] lg:ml-10"
-          >
-            <Img photo={photos.flamenquin} priority sizes="(min-width:1024px) 40vw, 90vw" className="scale-105" />
-            <div className="absolute inset-0 bg-gradient-to-t from-ink/80 via-transparent to-transparent" />
-            <div className="absolute right-5 bottom-5 left-5 flex items-end justify-between">
-              <div>
-                <p className="text-xs tracking-[0.2em] text-saffron uppercase">El favorito</p>
-                <p className="mt-1 font-serif text-2xl">Flamenquín casero</p>
+          <div ref={big} className="will-change-transform lg:ml-10">
+            <div className="unclip relative aspect-[4/5] overflow-hidden rounded-[2rem] shadow-[0_40px_120px_-30px_rgb(0_0_0/0.9)]" style={d(0.1)}>
+              <Img photo={photos.flamenquin} priority sizes="(min-width:1024px) 40vw, 90vw" />
+              <div className="absolute inset-0 bg-gradient-to-t from-ink/80 via-transparent to-transparent" />
+              <div className="absolute right-5 bottom-5 left-5 flex items-end justify-between">
+                <div>
+                  <p className="text-xs tracking-[0.2em] text-saffron uppercase">El favorito</p>
+                  <p className="mt-1 font-serif text-2xl">Flamenquín casero</p>
+                </div>
+                <p className="font-serif text-2xl">10,50 €</p>
               </div>
-              <p className="font-serif text-2xl">10,50 €</p>
             </div>
-          </motion.div>
+          </div>
 
-          <motion.div
-            style={{ y: ySmall }}
-            initial={{ opacity: 0, x: -30, rotate: -8 }}
-            animate={{ opacity: 1, x: 0, rotate: -6 }}
-            transition={{ duration: 1.2, delay: 0.7, ease }}
-            className="absolute -top-8 -left-3 w-[38%] overflow-hidden rounded-2xl border-4 border-ink shadow-2xl sm:-left-8 lg:-left-2"
-          >
-            <div className="aspect-square">
-              <Img photo={photos.croquetas} sizes="20vw" />
+          <div ref={small} className="absolute -top-8 -left-3 w-[38%] will-change-transform sm:-left-8 lg:-left-2">
+            <div className="pop -rotate-6 overflow-hidden rounded-2xl border-4 border-ink shadow-2xl" style={{ ...d(0.7), '--rot': '-12deg' } as CSSProperties}>
+              <div className="aspect-square">
+                <Img photo={photos.croquetas} sizes="(min-width:1024px) 16vw, 38vw" />
+              </div>
             </div>
-          </motion.div>
+          </div>
 
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 1, delay: 1, ease }}
-            className="absolute top-1/2 -right-2 rounded-2xl border border-cream/15 bg-ink/50 px-4 py-3 backdrop-blur-xl sm:-right-6"
-          >
-            <p className="flex items-center gap-2 text-sm"><Sun className="size-4 text-saffron" aria-hidden /> Abrimos a las {site.opensAt}</p>
-          </motion.div>
+          <p className="pop absolute top-1/2 -right-2 flex items-center gap-2 rounded-2xl border border-cream/15 bg-ink/50 px-4 py-3 text-sm backdrop-blur-xl sm:-right-6" style={d(0.9)}>
+            <Sun className="size-4 text-saffron" aria-hidden /> Desayunos desde las {site.opensAt}
+          </p>
         </div>
       </div>
     </section>
@@ -200,15 +149,9 @@ function House() {
   return (
     <section className="container-x grid items-center gap-14 lg:grid-cols-2 lg:gap-24">
       <Reveal className="relative">
-        <motion.div
-          initial={{ clipPath: 'inset(100% 0 0 0 round 2rem)' }}
-          whileInView={{ clipPath: 'inset(0% 0 0 0 round 2rem)' }}
-          viewport={{ once: true, margin: '-80px' }}
-          transition={{ duration: 1.3, ease }}
-          className="aspect-[4/5] overflow-hidden rounded-[2rem]"
-        >
+        <div className="clip-in aspect-[4/5] overflow-hidden rounded-[2rem]">
           <Img photo={photos.interior} />
-        </motion.div>
+        </div>
         <div className="absolute -right-3 -bottom-6 rounded-2xl bg-saffron px-5 py-4 text-ink shadow-xl sm:-right-8">
           <p className="font-serif text-3xl leading-none">Terraza</p>
           <p className="mt-1 text-sm">climatizada todo el año</p>
@@ -283,7 +226,7 @@ function Signature() {
         <div className="relative hidden lg:block">
           <div className="sticky top-28 aspect-[4/5] overflow-hidden rounded-[2rem] border border-line">
             <AnimatePresence mode="popLayout" initial={false}>
-              <motion.div
+              <m.div
                 key={current.src}
                 className="absolute inset-0"
                 initial={{ opacity: 0, scale: 1.08 }}
@@ -292,7 +235,7 @@ function Signature() {
                 transition={{ duration: 0.7, ease }}
               >
                 <Img photo={current} sizes="35vw" />
-              </motion.div>
+              </m.div>
             </AnimatePresence>
             <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-ink/90 to-transparent p-6">
               <p className="text-sm text-sand/80">{current.caption}</p>
@@ -321,7 +264,7 @@ function Reasons() {
         {reasons.map((r, i) => (
           <Reveal key={r.title} delay={(i % 2) * 0.08} className="group border-t border-line pt-8">
             <div className="flex items-start gap-6">
-              <span className="font-serif text-5xl text-cream/15 transition-colors duration-500 group-hover:text-saffron">0{i + 1}</span>
+              <span aria-hidden data-text={`0${i + 1}`} className="wordmark w-[1.3em] shrink-0 font-serif text-5xl text-cream/25 transition-colors duration-500 group-hover:text-saffron" />
               <div>
                 <r.icon className="size-6 text-saffron" aria-hidden strokeWidth={1.5} />
                 <h3 className="mt-4 font-serif text-2xl tracking-tight">{r.title}</h3>
