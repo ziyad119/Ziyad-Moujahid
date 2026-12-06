@@ -108,9 +108,15 @@ function MapFacade() {
           <div className="relative">
             <MapPin className="mx-auto size-8 text-saffron" aria-hidden />
             <p className="mt-3 text-sm text-sand/75">Al cargar el mapa, Google puede instalar sus propias cookies.</p>
-            <button type="button" onClick={() => setLoad(true)} className="mt-4 rounded-full border border-line bg-ink/60 px-5 py-2.5 text-sm transition-colors hover:border-saffron hover:text-saffron">
-              Mostrar mapa
-            </button>
+            {import.meta.env.MODE === 'artifact' ? (
+              <a href={site.mapsUrl} target="_blank" rel="noopener noreferrer" className="mt-4 inline-block rounded-full border border-line bg-ink/60 px-5 py-2.5 text-sm transition-colors hover:border-saffron hover:text-saffron">
+                Abrir en Google Maps
+              </a>
+            ) : (
+              <button type="button" onClick={() => setLoad(true)} className="mt-4 rounded-full border border-line bg-ink/60 px-5 py-2.5 text-sm transition-colors hover:border-saffron hover:text-saffron">
+                Mostrar mapa
+              </button>
+            )}
           </div>
         </div>
       )}

@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build --manifest && vite build --ssr src/entry-server.tsx --outDir dist-ssr && node scripts/prerender.mjs",
+    "build:artifact": "tsc -b && vite build --mode artifact --outDir dist-artifact && node -e \"for (const f of require('fs').readdirSync('dist-artifact/img')) if (f.endsWith('.avif')) require('fs').rmSync('dist-artifact/img/' + f)\"",
     "preview": "node scripts/serve.mjs",
     "typecheck": "tsc -b"
   },

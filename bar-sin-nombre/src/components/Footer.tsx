@@ -39,9 +39,9 @@ export function Footer() {
               <a href={whatsappLink('Hola, quería información sobre el Bar Sin Nombre.')} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 rounded-full border border-line px-4 py-2 text-sm transition-colors hover:bg-cream/5">
                 <MessageCircle className="size-4" aria-hidden /> WhatsApp
               </a>
-              <button type="button" onClick={share} className="inline-flex items-center gap-2 rounded-full border border-line px-4 py-2 text-sm transition-colors hover:bg-cream/5">
+              {import.meta.env.MODE !== 'artifact' && <button type="button" onClick={share} className="inline-flex items-center gap-2 rounded-full border border-line px-4 py-2 text-sm transition-colors hover:bg-cream/5">
                 <Share2 className="size-4" aria-hidden /> {shared ?? 'Compartir'}
-              </button>
+              </button>}
             </div>
           </div>
 

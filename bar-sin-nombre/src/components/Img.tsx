@@ -12,7 +12,7 @@ const set = (p: Photo, ext: string) =>
 export function Img({ photo, className = '', sizes = '(min-width: 1024px) 50vw, 100vw', priority }: Props) {
   return (
     <picture>
-      <source type="image/avif" srcSet={set(photo, 'avif')} sizes={sizes} />
+      {import.meta.env.MODE !== 'artifact' && <source type="image/avif" srcSet={set(photo, 'avif')} sizes={sizes} />}
       <img
         src={`${photo.src}-960.webp`}
         srcSet={set(photo, 'webp')}

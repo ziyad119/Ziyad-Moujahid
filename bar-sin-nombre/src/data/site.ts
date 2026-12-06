@@ -40,7 +40,7 @@ export const whatsappLink = (text: string) =>
 
 export type Photo = { src: string; alt: string; caption: string; w: number; h: number }
 
-const p = (name: string) => `/img/${name}`
+const p = (name: string) => `${import.meta.env.BASE_URL}img/${name}`
 export const photos: Record<string, Photo> = {
   flamenquin: {
     src: p('flamenquin'),
