@@ -6,11 +6,6 @@ import { Seo } from '../components/Seo'
 import { faqs } from '../data/faq'
 
 export default function Faq() {
-  const schema = {
-    '@context': 'https://schema.org',
-    '@type': 'FAQPage',
-    mainEntity: faqs.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
-  }
   return (
     <>
       <Seo
@@ -18,7 +13,6 @@ export default function Faq() {
         title="Preguntas frecuentes"
         description="Reservas, horarios, precios, alérgenos, terraza y accesibilidad: todo lo que necesitas saber antes de venir al Bar Sin Nombre."
       />
-      <script type="application/ld+json">{JSON.stringify(schema)}</script>
       <PageHeader
         eyebrow="Preguntas frecuentes"
         title={<>Todo claro <em className="text-saffron">antes de venir</em>.</>}

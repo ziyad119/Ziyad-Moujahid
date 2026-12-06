@@ -38,7 +38,8 @@ La carpeta `dist/` es estática. Ya incluye la redirección SPA para que todas l
 
 Todo el contenido está en `src/data/`:
 
-- `site.ts`: teléfonos, WhatsApp, valoración, enlaces de Maps y **el dominio** (`url`). Cambia también el dominio en `public/robots.txt`, `public/sitemap.xml` y `index.html`.
+- `site.ts`: teléfonos, WhatsApp, valoración, enlaces de Maps y **el dominio** (`url`).
+- Modo propuesta: la web lleva `noindex`, `robots.txt` bloquea a los buscadores y el aviso «Propuesta de diseño» es permanente. Al publicar la versión oficial, quita el `noindex` de `index.html`, permite la indexación en `robots.txt`, añade un `sitemap.xml` y elimina `DemoBanner`.
 - `menu.ts`: carta y precios (transcritos de la carta más reciente). Los pescados sin precio visible muestran «Consultar».
 - `faq.ts`: preguntas frecuentes.
 - Fotos en `public/img/` (WebP, 480 y 960 px). Las actuales son fotos de clientes publicadas en Google Maps: **sustituirlas por fotos propias del bar**.
