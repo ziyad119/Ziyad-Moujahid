@@ -39,12 +39,6 @@
 </head>
 <body class="is-loading">
 
-  <!-- Formulaire statique : permet à Netlify Forms de détecter le formulaire au déploiement -->
-  <form name="reservation" netlify netlify-honeypot="bot-field" hidden>
-    <input name="ref"><input name="services"><input name="date"><input name="heure"><input name="duree">
-    <input name="prix"><input name="nom"><input name="telephone"><input name="premiere_visite">
-    <textarea name="message"></textarea><input name="langue"><input name="bot-field">
-  </form>
 
   <!-- ============ LOADER ============ -->
   <div class="loader" aria-hidden="true">
@@ -291,15 +285,21 @@
         <header class="section__head">
           <p class="kicker reveal" data-i18n="booking.kicker">06 — Réservation</p>
           <h2 class="h2 reveal" data-i18n-html="booking.title">Votre moment, <em>en 30 secondes.</em></h2>
-          <p class="section__sub reveal" data-i18n="booking.sub">Choisissez vos prestations et votre créneau. L'équipe vous confirme le rendez-vous par WhatsApp.</p>
+          <p class="section__sub reveal" data-i18n="booking.sub">Réservation gratuite et sans paiement en ligne. Le salon reçoit votre demande instantanément et vous confirme le rendez-vous.</p>
         </header>
+
+        <ol class="howto reveal">
+          <li><span>1</span><div><b data-i18n="how.1t">Choisissez</b><small data-i18n="how.1d">vos prestations, le jour et l'heure</small></div></li>
+          <li><span>2</span><div><b data-i18n="how.2t">Laissez votre numéro</b><small data-i18n="how.2d">c'est la seule information obligatoire avec votre prénom</small></div></li>
+          <li><span>3</span><div><b data-i18n="how.3t">Le salon vous confirme</b><small data-i18n="how.3d">par appel ou WhatsApp, en général dans l'heure</small></div></li>
+        </ol>
 
         <div class="wizard reveal">
           <ol class="wizard__steps">
             <li class="is-active"><span>1</span><b data-i18n="wiz.s1">Prestations</b></li>
             <li><span>2</span><b data-i18n="wiz.s2">Date & heure</b></li>
-            <li><span>3</span><b data-i18n="wiz.s3">Coordonnées</b></li>
-            <li><span>4</span><b data-i18n="wiz.s4">Confirmation</b></li>
+            <li><span>3</span><b data-i18n="wiz.s3">Votre numéro</b></li>
+            <li><span>4</span><b data-i18n="wiz.s4">Vérification</b></li>
           </ol>
 
           <div class="wizard__body">
@@ -307,43 +307,70 @@
               <!-- STEP 1 -->
               <fieldset class="step is-active" data-step="1">
                 <legend data-i18n="wiz.l1">Que souhaitez-vous faire&nbsp;?</legend>
+                <p class="step__hint" data-i18n="wiz.h1">Touchez une ou plusieurs prestations. Vous hésitez ? Choisissez « Diagnostic couleur offert ».</p>
                 <div class="pick"></div>
               </fieldset>
 
               <!-- STEP 2 -->
               <fieldset class="step" data-step="2">
                 <legend data-i18n="wiz.l2">Quand venez-vous nous voir&nbsp;?</legend>
+                <p class="step__hint" data-i18n="wiz.h2">1. Choisissez le jour — 2. Choisissez l'heure d'arrivée.</p>
                 <div class="days" role="listbox"></div>
-                <p class="slots__title" data-i18n="wiz.slots">Créneaux disponibles</p>
+                <p class="slots__title" data-i18n="wiz.slots">Heure d'arrivée</p>
                 <div class="slots"></div>
               </fieldset>
 
               <!-- STEP 3 -->
               <fieldset class="step" data-step="3">
-                <legend data-i18n="wiz.l3">À qui avons-nous le plaisir&nbsp;?</legend>
+                <legend data-i18n="wiz.l3">Comment vous joindre&nbsp;?</legend>
+                <p class="step__hint" data-i18n="wiz.h3">Le salon vous appelle ou vous écrit sur WhatsApp à ce numéro pour confirmer.</p>
                 <div class="fields">
-                  <label class="field"><input name="nom" required autocomplete="name" placeholder=" "><span data-i18n="f.name">Prénom & nom</span></label>
-                  <label class="field"><input name="telephone" required type="tel" inputmode="tel" autocomplete="tel" placeholder=" "><span data-i18n="f.phone">Téléphone WhatsApp</span></label>
-                  <label class="field field--full"><textarea name="message" rows="3" placeholder=" "></textarea><span data-i18n="f.msg">Un détail à nous dire ? (longueur, photo d'inspiration…)</span></label>
+                  <div class="field field--full field--phone">
+                    <label class="field__label" for="f-phone"><span data-i18n="f.phone">Votre numéro de téléphone</span> <em class="req" data-i18n="f.required">obligatoire</em></label>
+                    <div class="phone">
+                      <span class="phone__cc" aria-hidden="true">🇲🇦</span>
+                      <input id="f-phone" name="telephone" required type="tel" inputmode="tel" autocomplete="tel" dir="ltr" placeholder="06 12 34 56 78">
+                      <span class="phone__ok" aria-hidden="true">✓</span>
+                    </div>
+                    <small class="field__help" data-i18n="f.phoneHelp">Numéro marocain (06 / 07 / 05) ou international avec +.</small>
+                  </div>
+                  <div class="field field--full">
+                    <label class="field__label" for="f-name"><span data-i18n="f.name">Votre prénom</span> <em class="req" data-i18n="f.required">obligatoire</em></label>
+                    <input id="f-name" name="nom" required autocomplete="given-name" class="input" data-i18n-ph="f.namePh" placeholder="Ex : Salma">
+                  </div>
+                  <div class="field field--full">
+                    <label class="field__label" for="f-msg"><span data-i18n="f.msg">Un détail à nous dire&nbsp;?</span> <em class="opt" data-i18n="f.optional">facultatif</em></label>
+                    <textarea id="f-msg" name="message" rows="3" class="input" data-i18n-ph="f.msgPh" placeholder="Longueur des cheveux, couleur actuelle, envie…"></textarea>
+                  </div>
                   <label class="check field--full"><input type="checkbox" name="premiere_visite"><span data-i18n="f.first">C'est ma première visite chez Elegance</span></label>
-                  <input type="text" name="bot-field" class="hp" tabindex="-1" autocomplete="off">
+                  <input type="text" name="bot-field" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
                 </div>
               </fieldset>
 
               <!-- STEP 4 -->
               <fieldset class="step" data-step="4">
-                <legend data-i18n="wiz.l4">Tout est correct&nbsp;?</legend>
+                <legend data-i18n="wiz.l4">Vérifiez votre demande</legend>
+                <p class="step__hint" data-i18n="wiz.h4">Si tout est correct, appuyez sur « Envoyer ma demande ».</p>
                 <div class="recap"></div>
               </fieldset>
 
               <!-- SUCCESS -->
               <div class="step step--done" data-step="5">
                 <svg class="check-anim" viewBox="0 0 80 80"><circle cx="40" cy="40" r="36"/><path d="M24 41l11 11 22-24"/></svg>
-                <h3 data-i18n="done.title">Demande envoyée&nbsp;!</h3>
+                <h3 data-i18n="done.title">C'est envoyé&nbsp;!</h3>
                 <p class="done__ref"></p>
-                <p data-i18n="done.text">Pour une confirmation immédiate, envoyez-nous le récapitulatif sur WhatsApp — l'équipe vous répond au plus vite.</p>
-                <a class="btn btn--wa js-wa-confirm" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.6-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.9s.7-2.1 1-2.4c.3-.3.6-.3.8-.3h.6c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .5l-.4.6-.4.4c-.1.2-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.4 2.4 1.5.3.1.5.1.6-.1l.9-1.1c.2-.3.4-.2.6-.1l2 .9c.3.1.5.2.5.3.1.2.1.7-.1 1.2Z"/></svg><span data-i18n="done.wa">Confirmer sur WhatsApp</span></a>
+                <p class="done__text"></p>
+                <a class="btn btn--wa js-wa-confirm" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.6-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.9s.7-2.1 1-2.4c.3-.3.6-.3.8-.3h.6c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .5l-.4.6-.4.4c-.1.2-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.4 2.4 1.5.3.1.5.1.6-.1l.9-1.1c.2-.3.4-.2.6-.1l2 .9c.3.1.5.2.5.3.1.2.1.7-.1 1.2Z"/></svg><span data-i18n="done.wa">Écrire au salon sur WhatsApp</span></a>
                 <button type="button" class="link-arrow js-restart" data-i18n="done.again">Faire une autre réservation</button>
+              </div>
+
+              <!-- ÉCHEC D'ENVOI -->
+              <div class="step step--done step--fail" data-step="6">
+                <div class="fail-icon" aria-hidden="true">!</div>
+                <h3 data-i18n="fail.title">L'envoi n'a pas abouti</h3>
+                <p data-i18n="fail.text">Votre connexion semble interrompue. Envoyez la même demande par WhatsApp en un clic — rien n'est perdu.</p>
+                <a class="btn btn--wa js-wa-fallback" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.6-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.9s.7-2.1 1-2.4c.3-.3.6-.3.8-.3h.6c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .5l-.4.6-.4.4c-.1.2-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.4 2.4 1.5.3.1.5.1.6-.1l.9-1.1c.2-.3.4-.2.6-.1l2 .9c.3.1.5.2.5.3.1.2.1.7-.1 1.2Z"/></svg><span data-i18n="fail.wa">Envoyer par WhatsApp</span></a>
+                <button type="button" class="link-arrow js-retry" data-i18n="fail.retry">Réessayer</button>
               </div>
             </form>
 
@@ -357,7 +384,7 @@
               </div>
               <div class="wizard__nav">
                 <button type="button" class="btn btn--ghost-dark js-prev" aria-label="Retour"><svg viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
-                <button type="button" class="btn btn--gold js-next" data-i18n="wiz.next">Continuer</button>
+                <button type="button" class="btn btn--gold js-next">Continuer</button>
               </div>
               <p class="wizard__error" role="alert"></p>
             </aside>
@@ -425,6 +452,7 @@
     <button class="lightbox__nav lightbox__next" aria-label="Suivante">›</button>
   </div>
 
+  <script src="js/config.js"></script>
   <script src="js/data.js"></script>
   <script src="js/i18n.js"></script>
   <script src="js/main.js"></script>

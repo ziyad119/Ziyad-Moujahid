@@ -9,13 +9,12 @@
   const root = document.documentElement;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const finePointer = matchMedia('(hover: hover) and (pointer: fine)').matches;
-  const STORE = 'ec_bookings';
 
   let lang = localStorage.getItem('ec_lang') || 'fr';
   const t = (k) => (I18N[lang] && I18N[lang][k] !== undefined ? I18N[lang][k] : I18N.fr[k] ?? k);
   const L = (o) => o[lang] || o.fr;            // libellé multilingue d'un objet
   const svc = (id) => S.services.find((s) => s.id === id);
-  const fmtPrice = (n) => `${n.toLocaleString('fr-FR')} ${lang === 'ar' ? 'درهم' : S.currency}`;
+  const fmtPrice = (n) => (n === 0 ? t('free') : `${n.toLocaleString('fr-FR')} ${lang === 'ar' ? 'درهم' : S.currency}`);
   const fmtDur = (m) => {
     const h = Math.floor(m / 60), mm = m % 60;
     return h ? `${h} ${t('h')}${mm ? ' ' + String(mm).padStart(2, '0') : ''}` : `${mm} ${t('min')}`;
@@ -30,6 +29,7 @@
     root.dir = l === 'ar' ? 'rtl' : 'ltr';
     $$('[data-i18n]').forEach((el) => { el.textContent = t(el.dataset.i18n); });
     $$('[data-i18n-html]').forEach((el) => { el.innerHTML = t(el.dataset.i18nHtml); });
+    $$('[data-i18n-ph]').forEach((el) => { el.placeholder = t(el.dataset.i18nPh); });
     renderMenu(); renderFinder(); renderPick(); renderDays(); renderSlots(); renderSummary(); updateOpen(); updateNavButtons();
   }
   $('.lang').addEventListener('click', () => applyLang(lang === 'fr' ? 'ar' : 'fr'));
@@ -193,7 +193,7 @@
       return `<article class="menu__item" style="--i:${i}">
         <h3 class="menu__name">${name}${s.star ? `<span class="menu__tag">${t('signature')}</span>` : ''}</h3>
         <p class="menu__desc">${desc} · ${fmtDur(s.dur)}</p>
-        <div class="menu__meta"><span class="menu__price"><small>${t('from')}</small>${fmtPrice(s.price)}</span>
+        <div class="menu__meta"><span class="menu__price">${s.price ? `<small>${t('from')}</small>` : ''}${fmtPrice(s.price)}</span>
         <button type="button" class="menu__add ${selected.has(s.id) ? 'is-added' : ''}" data-id="${s.id}">${selected.has(s.id) ? '✓ ' + t('book.added') : '+ ' + t('book.add')}</button></div>
       </article>`;
     }).join('');
@@ -300,9 +300,12 @@
   setInterval(updateOpen, 60000);
 
   /* ------------------------------------------------------------- booking wizard */
+  const C = window.EC_CONFIG || {};
   const wizard = $('.wizard'), form = $('.wizard__form');
-  const state = { step: 1, date: null, time: null };
+  const state = { step: 1, date: null, time: null, sending: false };
   const errBox = $('.wizard__error');
+  const shake = () => wizard.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-6px)' }, { transform: 'translateX(6px)' }, { transform: 'translateX(0)' }], { duration: 300 });
+  const esc = (v) => String(v).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
   function toggleService(id, forceOn) {
     if (forceOn) selected.add(id); else if (selected.has(id)) selected.delete(id); else selected.add(id);
@@ -336,7 +339,7 @@
   }
   function renderSlots() {
     const box = $('.slots');
-    if (!state.date) { box.innerHTML = ''; return; }
+    if (!state.date) { box.innerHTML = `<p class="slots__empty">${t('wiz.pickDay')}</p>`; return; }
     const [y, m, d] = state.date.split('-').map(Number);
     const dur = Math.max(30, Math.min(totals().dur, 180));
     const now = new Date(), list = [];
@@ -367,21 +370,42 @@
     $('.summary__when').textContent = dateLabel();
     const tt = totals();
     $('.s-duration').textContent = tt.dur ? fmtDur(tt.dur) : '—';
-    $('.s-price').textContent = tt.price ? fmtPrice(tt.price) : '—';
+    $('.s-price').textContent = selected.size ? fmtPrice(tt.price) : '—';
   }
 
-  const normPhone = (v) => v.replace(/[\s.\-()]/g, '');
+  /* --- téléphone : obligatoire, formaté et vérifié en direct --- */
+  const normPhone = (v) => v.replace(/[^\d+]/g, '');
   const validPhone = (v) => /^(\+212|00212|0)[5-7]\d{8}$/.test(normPhone(v)) || /^\+\d{8,15}$/.test(normPhone(v));
+  const prettyPhone = (v) => {
+    const n = normPhone(v);
+    if (/^0\d*$/.test(n) && n.length <= 10) return n.replace(/^(\d{2})(\d{0,2})(\d{0,2})(\d{0,2})(\d{0,2}).*/, (_, a, b, c, d, e) => [a, b, c, d, e].filter(Boolean).join(' '));
+    return v;
+  };
+  const phoneInput = form.elements.telephone, nameInput = form.elements.nom;
+  phoneInput.addEventListener('input', () => {
+    phoneInput.value = prettyPhone(phoneInput.value);
+    const ok = validPhone(phoneInput.value);
+    phoneInput.closest('.field').classList.toggle('is-valid', ok);
+    if (ok) phoneInput.closest('.field').classList.remove('is-error');
+  });
+  // dès que la cliente corrige un champ, on retire le rouge et le message d'erreur
+  form.addEventListener('input', () => {
+    if (state.step !== 3) return;
+    const fp = phoneInput.closest('.field'), fn = nameInput.closest('.field');
+    if (fp.classList.contains('is-error') && validPhone(phoneInput.value)) fp.classList.remove('is-error');
+    if (fn.classList.contains('is-error') && nameInput.value.trim()) fn.classList.remove('is-error');
+    if (!$('.step[data-step="3"] .is-error', form)) errBox.textContent = '';
+  });
 
   function validate(step) {
     if (step === 1 && !selected.size) return t('err.service');
     if (step === 2 && (!state.date || !state.time)) return t('err.slot');
     if (step === 3) {
-      const n = form.elements.nom, p = form.elements.telephone;
-      n.parentElement.classList.toggle('is-error', !n.value.trim());
-      p.parentElement.classList.toggle('is-error', !validPhone(p.value));
-      if (!n.value.trim()) return t('err.name');
-      if (!validPhone(p.value)) return t('err.phone');
+      const okP = validPhone(phoneInput.value), okN = !!nameInput.value.trim();
+      phoneInput.closest('.field').classList.toggle('is-error', !okP);
+      nameInput.closest('.field').classList.toggle('is-error', !okN);
+      if (!okP) { phoneInput.focus(); return t('err.phone'); }
+      if (!okN) { nameInput.focus(); return t('err.name'); }
     }
     return '';
   }
@@ -389,82 +413,102 @@
     state.step = n;
     $$('.step', form).forEach((s) => s.classList.toggle('is-active', +s.dataset.step === n));
     $$('.wizard__steps li').forEach((li, i) => { li.classList.toggle('is-active', i + 1 === n); li.classList.toggle('is-done', i + 1 < n); });
-    wizard.classList.toggle('is-done', n === 5);
+    wizard.classList.toggle('is-done', n >= 5);
+    if (n === 2) renderSlots();
     if (n === 4) renderRecap();
+    if (n === 3 && finePointer) setTimeout(() => phoneInput.focus({ preventScroll: true }), 350);
     updateNavButtons();
     errBox.textContent = '';
   }
   function updateNavButtons() {
     const prev = $('.js-prev'), next = $('.js-next');
     prev.hidden = state.step === 1;
-    next.textContent = state.step === 4 ? t('wiz.send') : t('wiz.next');
+    if (!state.sending) next.textContent = t(['wiz.n1', 'wiz.n2', 'wiz.n3', 'wiz.send'][Math.min(state.step, 4) - 1]);
   }
   function renderRecap() {
     const f = form.elements;
-    const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const edit = (step) => `<button type="button" class="recap__edit" data-goto="${step}">✎</button>`;
     $('.recap').innerHTML = `
-      <div class="recap__block"><small>${t('recap.services')}</small><p>${[...selected].map((id) => L(svc(id))[0]).join(' · ')}</p></div>
-      <div class="recap__block"><small>${t('recap.when')}</small><p>${dateLabel()} — ${fmtDur(totals().dur)}</p></div>
-      <div class="recap__block"><small>${t('recap.who')}</small><p>${esc(f.nom.value.trim())} · <span dir="ltr">${esc(f.telephone.value.trim())}</span></p>${f.message.value.trim() ? `<p style="font-weight:400;color:var(--muted)">${esc(f.message.value.trim())}</p>` : ''}</div>
+      <div class="recap__block recap__block--phone"><small>${t('recap.phone')}</small><p dir="ltr">${esc(prettyPhone(f.telephone.value.trim()))}</p>${edit(3)}</div>
+      <div class="recap__block"><small>${t('recap.services')}</small><p>${[...selected].map((id) => esc(L(svc(id))[0])).join(' · ')}</p>${edit(1)}</div>
+      <div class="recap__block"><small>${t('recap.when')}</small><p>${dateLabel()} — ${fmtDur(totals().dur)}</p>${edit(2)}</div>
+      <div class="recap__block"><small>${t('recap.who')}</small><p>${esc(f.nom.value.trim())}</p>${f.message.value.trim() ? `<p class="recap__msg">${esc(f.message.value.trim())}</p>` : ''}${edit(3)}</div>
       <p class="recap__note">${t('recap.note')}</p>`;
   }
+  $('.recap').addEventListener('click', (e) => { const b = e.target.closest('[data-goto]'); if (b) showStep(+b.dataset.goto); });
 
-  $('.js-prev').addEventListener('click', () => showStep(Math.max(1, state.step - 1)));
+  $('.js-prev').addEventListener('click', () => showStep(Math.max(1, Math.min(4, state.step - 1))));
   $('.js-next').addEventListener('click', async () => {
+    if (state.sending) return;
     const err = validate(state.step);
-    if (err) { errBox.textContent = err; wizard.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-6px)' }, { transform: 'translateX(6px)' }, { transform: 'translateX(0)' }], { duration: 300 }); return; }
+    if (err) { errBox.textContent = err; shake(); return; }
     if (state.step < 4) { showStep(state.step + 1); if (innerWidth < 1080) form.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
     await submitBooking();
   });
+  // Entrée dans un champ = étape suivante
+  form.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.tagName === 'INPUT') { e.preventDefault(); $('.js-next').click(); } });
+
+  function waMessage(ref) {
+    const f = form.elements;
+    return [
+      t('wa.hello'), '',
+      ...[...selected].map((id) => `• ${L(svc(id))[0]}`), '',
+      `📅 ${t('wa.date')} : ${dateLabel()}`,
+      `👤 ${t('wa.name')} : ${f.nom.value.trim()}`,
+      `📞 ${t('wa.phone')} : ${prettyPhone(f.telephone.value.trim())}`,
+      f.premiere_visite.checked ? `✨ ${t('wa.first')}` : '',
+      f.message.value.trim() ? `📝 ${t('wa.note')} : ${f.message.value.trim()}` : '',
+      ref ? `\n${t('done.ref')} : ${ref}` : ''
+    ].filter((x, i, a) => x !== '' || a[i - 1] !== '').join('\n');
+  }
+  const waLink = (ref) => `https://wa.me/${S.whatsapp}?text=${encodeURIComponent(waMessage(ref))}`;
 
   async function submitBooking() {
-    const btn = $('.js-next'); btn.disabled = true; btn.textContent = t('wiz.sending');
-    const f = form.elements, tt = totals();
-    const ref = 'EC-' + Date.now().toString(36).slice(-5).toUpperCase();
-    const booking = {
-      ref, status: 'new', createdAt: new Date().toISOString(),
-      services: [...selected].map((id) => svc(id).fr[0]),
-      serviceIds: [...selected],
+    const btn = $('.js-next'), f = form.elements, tt = totals();
+    state.sending = true; btn.disabled = true; btn.textContent = t('wiz.sending');
+    const payload = {
+      services: [...selected].map((id) => svc(id).fr[0]), serviceIds: [...selected],
       date: state.date, heure: state.time, duree: tt.dur, prix: tt.price,
       nom: f.nom.value.trim(), telephone: normPhone(f.telephone.value), message: f.message.value.trim(),
       premiere_visite: f.premiere_visite.checked, langue: lang
     };
+    let res = null;
+    if (f['bot-field'].value) res = { ok: true, ref: 'EC-00000' }; // robot : on ne transmet rien
+    else {
+      try {
+        const ctrl = new AbortController(); const tm = setTimeout(() => ctrl.abort(), 12000);
+        const r = await fetch(`${C.supabaseUrl}/rest/v1/rpc/ec_create_reservation`, {
+          method: 'POST', signal: ctrl.signal,
+          headers: { apikey: C.supabaseKey, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ p: payload })
+        });
+        clearTimeout(tm);
+        res = await r.json();
+      } catch (_) { res = null; }
+    }
+    state.sending = false; btn.disabled = false; updateNavButtons();
 
-    // 1) Netlify Forms — chaque demande arrive dans le tableau de bord Netlify + notification e-mail
-    const body = new URLSearchParams({
-      'form-name': 'reservation', 'bot-field': f['bot-field'].value,
-      ref, services: booking.services.join(', '), date: booking.date, heure: booking.heure,
-      duree: fmtDur(tt.dur), prix: fmtPrice(tt.price), nom: booking.nom, telephone: booking.telephone,
-      premiere_visite: booking.premiere_visite ? 'oui' : 'non', message: booking.message, langue: lang
-    });
-    try {
-      const ctrl = new AbortController(); setTimeout(() => ctrl.abort(), 6000);
-      await fetch('/', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body, signal: ctrl.signal });
-    } catch (_) { /* hors-ligne ou hébergement sans Netlify : WhatsApp prend le relais */ }
-
-    // 2) Copie locale (alimente l'espace gérant /admin.html en démonstration)
-    const all = JSON.parse(localStorage.getItem(STORE) || '[]'); all.unshift(booking); localStorage.setItem(STORE, JSON.stringify(all));
-
-    // 3) Message WhatsApp pré-rempli
-    const lines = [
-      t('wa.hello'), '',
-      ...booking.serviceIds.map((id) => `• ${L(svc(id))[0]}`), '',
-      `📅 ${t('wa.date')} : ${dateLabel()}`,
-      `👤 ${t('wa.name')} : ${booking.nom}`,
-      `📞 ${t('wa.phone')} : ${booking.telephone}`,
-      booking.premiere_visite ? `✨ ${t('wa.first')}` : '',
-      booking.message ? `📝 ${t('wa.note')} : ${booking.message}` : '',
-      '', `${t('done.ref')} : ${ref}`
-    ].filter((x, i, a) => x !== '' || a[i - 1] !== '');
-    $('.js-wa-confirm').href = `https://wa.me/${S.whatsapp}?text=${encodeURIComponent(lines.join('\n'))}`;
-    $('.done__ref').textContent = `${t('done.ref')} · ${ref}`;
-    btn.disabled = false;
-    showStep(5);
-    confetti();
+    if (res && res.ok) {
+      $('.done__ref').textContent = `${t('done.ref')} · ${res.ref}`;
+      $('.done__text').innerHTML = esc(t('done.text')).replace('{phone}', `<b dir="ltr">${esc(prettyPhone(f.telephone.value))}</b>`);
+      $('.js-wa-confirm').href = waLink(res.ref);
+      showStep(5); confetti();
+    } else if (res && (res.error === 'phone' || res.error === 'name')) {
+      showStep(3); errBox.textContent = t('err.' + res.error); shake();
+    } else if (res && (res.error === 'date' || res.error === 'time')) {
+      showStep(2); errBox.textContent = t('err.slot'); shake();
+    } else if (res && res.error === 'rate') {
+      errBox.textContent = t('err.rate'); shake();
+    } else {
+      $('.js-wa-fallback').href = waLink('');
+      showStep(6);
+    }
   }
+  $('.js-retry').addEventListener('click', () => { showStep(4); submitBooking(); });
 
   function restart() {
     selected.clear(); state.date = state.time = null; form.reset();
+    $$('.field', form).forEach((x) => x.classList.remove('is-valid', 'is-error'));
     renderPick(); renderDays(); renderSlots(); renderSummary(); renderMenu(); showStep(1);
   }
   $('.js-restart').addEventListener('click', restart);

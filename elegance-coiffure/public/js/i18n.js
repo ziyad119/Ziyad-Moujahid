@@ -71,11 +71,11 @@ window.I18N = {
     'f.name': 'الاسم الكامل', 'f.phone': 'رقم الواتساب', 'f.msg': 'ملاحظة؟ (طول الشعر، صورة للإلهام…)', 'f.first': 'هذه أول زيارة لي لإليغانس',
     'done.title': 'تم إرسال الطلب!', 'done.text': 'لتأكيد فوري، أرسلي لنا الملخص عبر واتساب — سيرد عليك الفريق في أقرب وقت.', 'done.wa': 'التأكيد عبر واتساب', 'done.again': 'حجز آخر', 'done.ref': 'المرجع',
     'sum.title': 'اختيارك', 'sum.empty': 'لم تختاري أي خدمة بعد', 'sum.duration': 'المدة التقريبية', 'sum.from': 'ابتداءً من',
-    'contact.kicker': '07 — موقعنا', 'contact.title': 'مرحباً بك <em>في الصالون.</em>', 'contact.address': 'العنوان', 'contact.phone': 'الهاتف وواتساب', 'contact.hours': 'أوقات العمل', 'contact.hoursVal': 'كل يوم · 10:00 – 22:00', 'contact.go': 'الاتجاهات',
+    'contact.kicker': '07 — موقعنا', 'contact.title': 'مرحباً بك <em>في الصالون.</em>', 'contact.address': 'العنوان', 'contact.phone': 'الهاتف وواتساب', 'contact.hours': 'أوقات العمل', 'contact.hoursVal': 'كل يوم · \u206610:00 – 22:00\u2069', 'contact.go': 'الاتجاهات',
     'final.title': 'مستعدة <em>للونك</em> الجديد؟',
     'footer.tag': 'خبير الألوان وتسريحات الوجه — طنجة.', 'footer.made': 'تصميم وتطوير',
     'open.now': 'مفتوح الآن · حتى 22:00', 'open.soon': 'يفتح اليوم على 10:00', 'open.closed': 'مغلق · يفتح غداً على 10:00',
-    'err.service': 'اختاري خدمة واحدة على الأقل.', 'err.slot': 'اختاري اليوم والوقت.', 'err.name': 'المرجو إدخال الاسم.', 'err.phone': 'رقم غير صحيح (مثال: 06 12 34 56 78).',
+    'err.service': 'اختاري خدمة واحدة على الأقل.', 'err.slot': 'اختاري اليوم والوقت.', 'err.name': 'المرجو إدخال الاسم.', 'err.phone': 'رقم غير صحيح (مثال: \u206606 12 34 56 78\u2069).',
     'book.add': 'احجزي', 'book.added': 'تمت الإضافة', 'from': 'من', 'min': 'د', 'h': 'س', 'signature': 'مميز',
     'recap.services': 'الخدمات', 'recap.when': 'الموعد', 'recap.who': 'الزبونة', 'recap.note': 'يتم تأكيد السعر النهائي في الصالون بعد التشخيص.',
     'today': 'اليوم', 'tomorrow': 'غداً', 'noSlots': 'لا توجد أوقات متاحة هذا اليوم — اختاري تاريخاً آخر.',
@@ -86,3 +86,53 @@ window.I18N = {
     'f.sess1': 'جلسة واحدة', 'f.sessN': '{n} جلسات', 'f.noteEasy': 'لونك الحالي يسمح بالنتيجة في جلسة واحدة بلطف.', 'f.noteHard': 'للحفاظ على صحة الشعر، نفتح اللون على مراحل متباعدة بـ 3 إلى 4 أسابيع مع عناية حماية.'
   }
 };
+
+/* ---- Réservation simplifiée (v2) ---- */
+Object.assign(window.I18N.fr, {
+  'booking.sub': 'Réservation gratuite et sans paiement en ligne. Le salon reçoit votre demande instantanément et vous confirme le rendez-vous.',
+  'how.1t': 'Choisissez', 'how.1d': "vos prestations, le jour et l'heure",
+  'how.2t': 'Laissez votre numéro', 'how.2d': "c'est la seule information obligatoire avec votre prénom",
+  'how.3t': 'Le salon vous confirme', 'how.3d': "par appel ou WhatsApp, en général dans l'heure",
+  'wiz.s3': 'Votre numéro', 'wiz.s4': 'Vérification',
+  'wiz.l3': 'Comment vous joindre ?', 'wiz.l4': 'Vérifiez votre demande',
+  'wiz.h1': 'Touchez une ou plusieurs prestations. Vous hésitez ? Choisissez « Diagnostic couleur offert ».',
+  'wiz.h2': "1. Choisissez le jour — 2. Choisissez l'heure d'arrivée.",
+  'wiz.h3': 'Le salon vous appelle ou vous écrit sur WhatsApp à ce numéro pour confirmer.',
+  'wiz.h4': 'Si tout est correct, appuyez sur « Envoyer ma demande ».',
+  'wiz.slots': "Heure d'arrivée", 'wiz.pickDay': "Choisissez d'abord un jour ci-dessus.",
+  'wiz.n1': 'Choisir ma date', 'wiz.n2': 'Continuer', 'wiz.n3': 'Vérifier ma demande', 'wiz.send': 'Envoyer ma demande',
+  'f.phone': 'Votre numéro de téléphone', 'f.required': 'obligatoire', 'f.optional': 'facultatif',
+  'f.phoneHelp': 'Numéro marocain (06 / 07 / 05) ou international avec +.',
+  'f.name': 'Votre prénom', 'f.namePh': 'Ex : Salma', 'f.msg': 'Un détail à nous dire ?', 'f.msgPh': 'Longueur des cheveux, couleur actuelle, envie…',
+  'done.title': "C'est envoyé !", 'done.text': 'Le salon a bien reçu votre demande. Vous serez contactée au {phone} pour confirmer le rendez-vous.',
+  'done.wa': 'Écrire au salon sur WhatsApp',
+  'fail.title': "L'envoi n'a pas abouti", 'fail.text': 'Votre connexion semble interrompue. Envoyez la même demande par WhatsApp en un clic — rien n\'est perdu.',
+  'fail.wa': 'Envoyer par WhatsApp', 'fail.retry': 'Réessayer',
+  'err.phone': 'Entrez un numéro valide, par exemple 06 12 34 56 78.', 'err.name': 'Entrez votre prénom.',
+  'err.rate': 'Trop de demandes depuis ce numéro. Contactez-nous sur WhatsApp.', 'err.slot': "Choisissez un jour puis une heure d'arrivée.",
+  'free': 'Offert', 'recap.phone': 'Numéro à rappeler'
+});
+Object.assign(window.I18N.ar, {
+  'booking.sub': 'حجز مجاني وبدون دفع عبر الإنترنت. يتوصل الصالون بطلبك فوراً ويؤكد لك الموعد.',
+  'how.1t': 'اختاري', 'how.1d': 'الخدمات، اليوم والساعة',
+  'how.2t': 'اتركي رقمك', 'how.2d': 'هي المعلومة الإجبارية الوحيدة مع اسمك',
+  'how.3t': 'الصالون يؤكد لك', 'how.3d': 'بمكالمة أو واتساب، غالباً خلال ساعة',
+  'wiz.s3': 'رقمك', 'wiz.s4': 'المراجعة',
+  'wiz.l3': 'كيف نتواصل معك؟', 'wiz.l4': 'راجعي طلبك',
+  'wiz.h1': 'اختاري خدمة أو أكثر. مترددة؟ اختاري «استشارة لون مجانية».',
+  'wiz.h2': '1. اختاري اليوم — 2. اختاري ساعة الوصول.',
+  'wiz.h3': 'سيتصل بك الصالون أو يراسلك على واتساب في هذا الرقم للتأكيد.',
+  'wiz.h4': 'إذا كان كل شيء صحيحاً، اضغطي على «إرسال الطلب».',
+  'wiz.slots': 'ساعة الوصول', 'wiz.pickDay': 'اختاري اليوم أولاً.',
+  'wiz.n1': 'اختيار التاريخ', 'wiz.n2': 'متابعة', 'wiz.n3': 'مراجعة الطلب', 'wiz.send': 'إرسال الطلب',
+  'f.phone': 'رقم هاتفك', 'f.required': 'إجباري', 'f.optional': 'اختياري',
+  'f.phoneHelp': 'رقم مغربي (\u206606 / 07 / 05\u2069) أو دولي يبدأ بـ \u2066+\u2069.',
+  'f.name': 'اسمك', 'f.namePh': 'مثال: سلمى', 'f.msg': 'ملاحظة؟', 'f.msgPh': 'طول الشعر، اللون الحالي، ما تريدينه…',
+  'done.title': 'تم الإرسال!', 'done.text': 'توصل الصالون بطلبك. سنتصل بك على الرقم {phone} لتأكيد الموعد.',
+  'done.wa': 'مراسلة الصالون على واتساب',
+  'fail.title': 'لم يتم الإرسال', 'fail.text': 'يبدو أن الاتصال منقطع. أرسلي نفس الطلب عبر واتساب بنقرة واحدة.',
+  'fail.wa': 'الإرسال عبر واتساب', 'fail.retry': 'إعادة المحاولة',
+  'err.phone': 'أدخلي رقماً صحيحاً، مثال: \u206606 12 34 56 78\u2069.', 'err.name': 'أدخلي اسمك.',
+  'err.rate': 'طلبات كثيرة من هذا الرقم. تواصلي معنا عبر واتساب.', 'err.slot': 'اختاري اليوم ثم ساعة الوصول.',
+  'free': 'مجاني', 'recap.phone': 'الرقم للتواصل'
+});

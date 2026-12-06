@@ -23,6 +23,9 @@ window.SALON = {
 
   // dur = durée en minutes · price = prix "à partir de" en DH · star = signature du salon
   services: [
+    { id: 'diagnostic', cat: 'color', price: 0, dur: 15,
+      fr: ['Diagnostic couleur offert', 'Vous hésitez ? On en parle ensemble au salon'],
+      ar: ['استشارة لون مجانية', 'مترددة؟ نتحدث معاً في الصالون'] },
     { id: 'balayage',   cat: 'color', price: 600, dur: 180, star: true,
       fr: ['Balayage', 'Éclaircissement fondu, effet soleil naturel'],
       ar: ['بالاياج', 'تفتيح متدرج بلمسة شمس طبيعية'] },

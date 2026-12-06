@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#140d12">
+  <title>Réservations — Elegance Coiffure</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;1,500&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/admin.css">
+</head>
+<body>
+
+  <!-- ============ CONNEXION ============ -->
+  <div class="login" id="login">
+    <form class="login__card" autocomplete="off">
+      <img src="assets/favicon.svg" alt="" width="58" height="58">
+      <h1>Espace gérant</h1>
+      <p>Elegance Coiffure — réservations en direct</p>
+      <label class="login__field">
+        <span>Code d'accès</span>
+        <input id="code" type="password" autocapitalize="characters" spellcheck="false" placeholder="SIMO-0000-XXX" required>
+      </label>
+      <label class="login__remember"><input type="checkbox" id="remember" checked> Rester connecté sur cet appareil</label>
+      <button class="btn btn--gold btn--block" type="submit">Entrer</button>
+      <p class="login__err" role="alert"></p>
+    </form>
+  </div>
+
+  <!-- ============ APP ============ -->
+  <header class="top">
+    <div class="top__brand"><img src="assets/favicon.svg" alt="" width="36" height="36"><div><span>Espace gérant</span><b>Elegance Coiffure</b></div></div>
+    <div class="top__right">
+      <span class="live" id="live"><i></i><span>Connexion…</span></span>
+      <button class="icon-btn" id="btn-notif" title="Activer les notifications" aria-label="Notifications">🔔</button>
+      <button class="icon-btn" id="btn-sound" title="Son des nouvelles réservations" aria-label="Son">🔊</button>
+      <div class="menu-wrap">
+        <button class="icon-btn" id="btn-menu" aria-label="Menu">⋯</button>
+        <div class="dropdown" id="dropdown" hidden>
+          <button id="btn-csv">⇣ Exporter en CSV (Excel)</button>
+          <button id="btn-code">🔑 Changer le code d'accès</button>
+          <button id="btn-logout">↩ Se déconnecter</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="kpis">
+      <div class="kpi kpi--dark"><small>Aujourd'hui</small><strong id="k-today">0</strong><em>rendez-vous</em></div>
+      <div class="kpi kpi--alert"><small>À traiter</small><strong id="k-new">0</strong><em>nouvelles demandes</em></div>
+      <div class="kpi"><small>Confirmées</small><strong id="k-ok">0</strong><em>à venir</em></div>
+      <div class="kpi"><small>CA confirmé</small><strong id="k-ca">0</strong><em>DH (à partir de)</em></div>
+    </section>
+
+    <div class="toolbar">
+      <div class="search"><span>⌕</span><input type="search" id="q" placeholder="Rechercher : numéro, prénom, prestation, référence…"></div>
+      <div class="seg" id="seg-status">
+        <button class="is-on" data-v="active">En cours</button><button data-v="new">À traiter</button><button data-v="ok">Confirmées</button><button data-v="ko">Annulées</button><button data-v="all">Tout</button>
+      </div>
+      <div class="seg" id="seg-when">
+        <button class="is-on" data-v="upcoming">À venir</button><button data-v="today">Aujourd'hui</button><button data-v="past">Passées</button><button data-v="any">Toutes dates</button>
+      </div>
+      <button class="btn btn--gold btn--add" id="btn-add"><b>＋</b> Ajouter</button>
+    </div>
+
+    <div class="list" id="list"></div>
+  </main>
+
+  <button class="fab-add" id="fab-add" aria-label="Ajouter une réservation">＋</button>
+
+  <!-- ============ MODALE AJOUTER ============ -->
+  <div class="modal" id="modal" hidden>
+    <div class="modal__backdrop" data-close></div>
+    <form class="modal__card" id="add-form" novalidate>
+      <header class="modal__head">
+        <div><small>Nouvelle réservation</small><h2>Ajouter un rendez-vous</h2></div>
+        <button type="button" class="icon-btn" data-close aria-label="Fermer">✕</button>
+      </header>
+      <div class="modal__body">
+        <label class="f f--phone">
+          <span>Numéro de téléphone <em class="req">obligatoire</em></span>
+          <input name="telephone" type="tel" inputmode="tel" placeholder="06 12 34 56 78" required>
+          <small class="f__err">Numéro invalide — ex : 06 12 34 56 78 ou +33 6…</small>
+        </label>
+        <label class="f">
+          <span>Nom de la cliente <em class="opt">facultatif</em></span>
+          <input name="nom" placeholder="Ex : Salma">
+        </label>
+        <div class="f">
+          <span>Prestations <em class="opt">facultatif</em></span>
+          <div class="chips" id="add-services"></div>
+        </div>
+        <div class="f-row">
+          <label class="f"><span>Date</span><input name="date" type="date" required></label>
+          <label class="f"><span>Heure</span><select name="heure" id="add-time"></select></label>
+        </div>
+        <div class="f">
+          <span>Statut</span>
+          <div class="seg seg--full" id="add-status"><button type="button" class="is-on" data-v="ok">Confirmée</button><button type="button" data-v="new">À traiter</button></div>
+        </div>
+        <label class="f"><span>Note <em class="opt">facultatif</em></span><textarea name="message" rows="2" placeholder="Couleur actuelle, demande particulière…"></textarea></label>
+      </div>
+      <footer class="modal__foot">
+        <div class="modal__total" id="add-total">—</div>
+        <button type="button" class="btn" data-close>Annuler</button>
+        <button type="submit" class="btn btn--dark" id="add-submit">Enregistrer</button>
+      </footer>
+    </form>
+  </div>
+
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+
+  <script src="js/config.js"></script>
+  <script src="js/data.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js" defer></script>
+  <script src="js/admin.js" defer></script>
+</body>
+</html>
