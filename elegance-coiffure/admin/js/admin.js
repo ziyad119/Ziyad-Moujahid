@@ -6,13 +6,21 @@
   const C = window.EC_CONFIG, S = window.SALON;
   const $ = (s, c = document) => c.querySelector(s);
   const $$ = (s, c = document) => [...c.querySelectorAll(s)];
-  const KEY = 'ec_admin_code';
+  const KEY = 'ec_admin_session', KEY_EMAIL = 'ec_admin_email';
   const ADDRESS = '68, Rue Omar Alhas, Tanger';
+  // stockage protégé : si le navigateur bloque le stockage, l'espace gérant fonctionne quand même (session non mémorisée)
+  const st = (area) => ({
+    get: (k) => { try { return window[area].getItem(k); } catch (_) { return null; } },
+    set: (k, v) => { try { window[area].setItem(k, v); } catch (_) { /* stockage bloqué */ } },
+    del: (k) => { try { window[area].removeItem(k); } catch (_) { /* stockage bloqué */ } }
+  });
+  const LS = st('localStorage'), SS = st('sessionStorage');
+  LS.del('ec_admin_code'); SS.del('ec_admin_code');   // ancien système (code d'accès)
 
-  let code = localStorage.getItem(KEY) || sessionStorage.getItem(KEY) || '';
-  let items = [], known = new Set(), firstLoad = true, channel = null, rtOk = false, pollTimer = null, audio = null;
+  let token = LS.get(KEY) || SS.get(KEY) || '';
+  let items = [], known = new Set(), firstLoad = true, channel = null, rtOk = false, pollTimer = null, audio = null, started = false;
   let fStatus = 'active', fWhen = 'upcoming', q = '';
-  let soundOn = localStorage.getItem('ec_sound') !== '0';
+  let soundOn = LS.get('ec_sound') !== '0';
 
   /* ---------------------------------------------------------------- utils */
   const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -53,12 +61,49 @@
     if (!r.ok) throw new Error('HTTP ' + r.status);
     return r.json();
   }
+  // appel « gérant » : ajoute le jeton ; si la session a expiré on revient à l'écran de connexion
+  async function adminRpc(fn, body = {}) {
+    const res = await rpc(fn, { p_token: token, ...body });
+    if (res && res.ok === false && res.error === 'auth') { sessionExpired(); throw new Error('auth'); }
+    return res;
+  }
+
+  /* ---------------------------------------------------------------- application installable */
+  const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  if (standalone()) document.documentElement.classList.add('is-standalone');
+  const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const sheet = $('#install-sheet');
+  let deferredPrompt = null;
+  addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredPrompt = e; });
+  addEventListener('appinstalled', () => { deferredPrompt = null; document.documentElement.classList.add('is-standalone'); closeSheet(); });
+  function openSheet() {
+    sheet.classList.toggle('is-ios', isIOS);
+    sheet.hidden = false;
+    $('[data-close].btn', sheet).focus({ preventScroll: true });
+  }
+  function closeSheet() { sheet.hidden = true; }
+  $$('.js-install').forEach((b) => b.addEventListener('click', async () => {
+    $('#dropdown').hidden = true;
+    if (deferredPrompt) {
+      const p = deferredPrompt; deferredPrompt = null;
+      try { p.prompt(); await p.userChoice; } catch (_) { openSheet(); }
+      return;
+    }
+    openSheet();
+  }));
+  $$('[data-close]', sheet).forEach((el) => el.addEventListener('click', closeSheet));
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+    // clic sur une notification → la carte de la réservation est mise en avant
+    navigator.serviceWorker.addEventListener('message', (e) => { if (e.data && e.data.type === 'focus' && e.data.id) focusCard(e.data.id); });
+  }
 
   /* ---------------------------------------------------------------- toasts, son, notifications */
   function toast(title, text, opts = {}) {
     const el = document.createElement('div');
     el.className = 'toast' + (opts.plain ? ' toast--plain' : '');
-    el.innerHTML = `<i>${opts.icon || '✦'}</i><div><b>${esc(title)}</b>${text ? `<small>${esc(text)}</small>` : ''}</div>`;
+    el.innerHTML = `<i>${opts.icon || '✦'}</i><div><b>${esc(title)}</b>${text ? `<small>${esc(text)}</small>` : ''}${
+      opts.action ? `<a class="toast__btn" href="${esc(opts.action.href)}" target="_blank" rel="noopener">${esc(opts.action.label)}</a>` : ''}</div>`;
     const close = () => { el.classList.add('is-out'); setTimeout(() => el.remove(), 400); };
     el.addEventListener('click', () => { close(); opts.onClick && opts.onClick(); });
     $('#toasts').prepend(el);
@@ -77,15 +122,22 @@
       });
     } catch (_) { /* audio indisponible */ }
   }
-  function osNotify(it) {
+  async function osNotify(it) {
     if (!('Notification' in window) || Notification.permission !== 'granted') return;
+    const title = 'Nouvelle réservation ✨';
+    const opt = {
+      body: `${prettyPhone(it.telephone)}${it.nom ? ' · ' + it.nom : ''}\n${(it.services || []).join(', ')}\n${dayLabel(it.date)}${it.heure ? ' à ' + it.heure : ''}`,
+      icon: 'assets/icons/icon-192.png', badge: 'assets/icons/icon-192.png', tag: String(it.id), data: { id: it.id }
+    };
+    // Android / application installée : seules les notifications du service worker sont autorisées
     try {
-      const n = new Notification('Nouvelle réservation ✨', {
-        body: `${prettyPhone(it.telephone)}${it.nom ? ' · ' + it.nom : ''}\n${(it.services || []).join(', ')}\n${dayLabel(it.date)}${it.heure ? ' à ' + it.heure : ''}`,
-        icon: 'assets/favicon.svg', tag: it.id
-      });
+      const reg = 'serviceWorker' in navigator ? await navigator.serviceWorker.getRegistration() : null;
+      if (reg && reg.showNotification) { await reg.showNotification(title, opt); return; }
+    } catch (_) { /* on tente la méthode classique */ }
+    try {
+      const n = new Notification(title, opt);
       n.onclick = () => { window.focus(); focusCard(it.id); n.close(); };
-    } catch (_) { /* certains mobiles exigent un service worker */ }
+    } catch (_) { /* notifications indisponibles : le son et le toast restent */ }
   }
   function updateNotifBtn() {
     const b = $('#btn-notif');
@@ -94,13 +146,17 @@
     b.title = on ? 'Notifications activées' : 'Activer les notifications du navigateur';
   }
   $('#btn-notif').addEventListener('click', async () => {
-    if (!('Notification' in window)) return toast('Notifications non disponibles', 'Ce navigateur ne les gère pas. Le son et les alertes à l\'écran restent actifs.', { plain: true, icon: 'ℹ' });
+    if (!('Notification' in window)) {
+      return isIOS && !standalone()
+        ? toast('Sur iPhone : installez d\'abord l\'app', 'Menu ⋯ → « Installer l\'app », ouvrez-la depuis l\'icône, puis touchez 🔔.', { plain: true, icon: '📲', duration: 9000, onClick: openSheet })
+        : toast('Notifications non disponibles', 'Ce navigateur ne les gère pas. Le son et les alertes à l\'écran restent actifs.', { plain: true, icon: 'ℹ' });
+    }
     const p = await Notification.requestPermission();
     updateNotifBtn();
     toast(p === 'granted' ? 'Notifications activées' : 'Notifications refusées', p === 'granted' ? 'Vous serez alerté même si l\'onglet est en arrière-plan.' : 'Vous pouvez les autoriser dans les réglages du navigateur.', { plain: true, icon: '🔔' });
   });
   const updateSoundBtn = () => { $('#btn-sound').textContent = soundOn ? '🔊' : '🔇'; $('#btn-sound').classList.toggle('is-off', !soundOn); };
-  $('#btn-sound').addEventListener('click', () => { soundOn = !soundOn; localStorage.setItem('ec_sound', soundOn ? '1' : '0'); updateSoundBtn(); if (soundOn) chime(); });
+  $('#btn-sound').addEventListener('click', () => { soundOn = !soundOn; LS.set('ec_sound', soundOn ? '1' : '0'); updateSoundBtn(); if (soundOn) chime(); });
 
   function setLive(state) {
     const el = $('#live');
@@ -109,60 +165,183 @@
   }
 
   /* ---------------------------------------------------------------- connexion */
-  const loginForm = $('.login__card');
-  loginForm.addEventListener('submit', async (e) => {
+  const isEmail = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(v || '').trim());
+  const shake = (el) => { el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); };
+  const views = { login: $('#v-login'), forgot: $('#v-forgot'), reset: $('#v-reset') };
+  function showView(name, msg) {
+    Object.entries(views).forEach(([k, v]) => { v.hidden = k !== name; });
+    const v = views[name];
+    $$('.login__err', v).forEach((x) => { x.textContent = ''; });
+    if (msg) $('.login__err', v).textContent = msg;
+    if (name === 'forgot') { $('#f-email').value = $('#l-email').value.trim() || LS.get(KEY_EMAIL) || ''; $('.login__sent', v).hidden = true; }
+    const first = $('input:not([type=checkbox])', v);
+    if (first && matchMedia('(pointer: fine)').matches) setTimeout(() => (first.value && $('input[type=password]', v) ? $('input[type=password]', v) : first).focus(), 60);
+  }
+  $$('[data-view]').forEach((b) => b.addEventListener('click', () => showView(b.dataset.view)));
+  // œil : afficher / masquer le mot de passe
+  document.addEventListener('click', (e) => {
+    const eye = e.target.closest('.pw__eye'); if (!eye) return;
+    const inp = $('input', eye.parentElement), show = inp.type === 'password';
+    inp.type = show ? 'text' : 'password';
+    eye.classList.toggle('is-on', show);
+    eye.setAttribute('aria-label', show ? 'Masquer le mot de passe' : 'Afficher le mot de passe');
+    inp.focus();
+  });
+  function saveSession(tok, email, remember) {
+    token = tok;
+    LS.del(KEY); SS.del(KEY);
+    (remember ? LS : SS).set(KEY, tok);
+    if (email) LS.set(KEY_EMAIL, email);
+  }
+  function clearSession() { token = ''; LS.del(KEY); SS.del(KEY); }
+  function sessionExpired() {
+    clearSession(); clearInterval(pollTimer);
+    $('#login').classList.remove('is-out'); document.body.classList.add('locked');
+    showView('login', 'Votre session a expiré. Reconnectez-vous.');
+  }
+  const adminUrl = () => (/^https?:$/.test(location.protocol) ? location.origin + location.pathname : null);
+
+  // 1. se connecter
+  views.login.addEventListener('submit', async (e) => {
     e.preventDefault();
     try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); } catch (_) {}
-    const c = $('#code').value.trim().toUpperCase();
-    const btn = $('button[type=submit]', loginForm); btn.disabled = true; btn.textContent = 'Vérification…';
-    let res = null;
-    try { res = await rpc('ec_admin_list', { p_code: c }); } catch (_) { res = { ok: false, error: 'network' }; }
-    btn.disabled = false; btn.textContent = 'Entrer';
+    const email = $('#l-email').value.trim().toLowerCase(), pass = $('#l-pass').value, err = $('.login__err', views.login);
+    err.textContent = '';
+    if (!isEmail(email)) { err.textContent = 'Entrez une adresse e-mail valide.'; $('#l-email').focus(); return shake(views.login); }
+    if (!pass) { err.textContent = 'Entrez votre mot de passe.'; $('#l-pass').focus(); return shake(views.login); }
+    const btn = $('button[type=submit]', views.login); btn.disabled = true; btn.textContent = 'Connexion…';
+    let res;
+    try { res = await rpc('ec_admin_login', { p_email: email, p_password: pass, p_remember: $('#remember').checked, p_url: adminUrl() }); }
+    catch (_) { res = { ok: false, error: 'network' }; }
+    btn.disabled = false; btn.textContent = 'Se connecter';
     if (!res.ok) {
-      $('.login__err').textContent = { bad_code: 'Code incorrect.', locked: 'Trop d\'essais. Réessayez dans 15 minutes.', network: 'Connexion impossible. Vérifiez internet.' }[res.error] || 'Erreur.';
-      loginForm.classList.remove('shake'); void loginForm.offsetWidth; loginForm.classList.add('shake');
-      return;
+      err.textContent = {
+        bad_login: 'E-mail ou mot de passe incorrect.',
+        locked: 'Trop d\'essais. Réessayez dans 15 minutes, ou utilisez « Mot de passe oublié ».',
+        network: 'Connexion impossible. Vérifiez internet.'
+      }[res.error] || 'Erreur, réessayez.';
+      $('#l-pass').select();
+      return shake(views.login);
     }
-    code = c;
-    ($('#remember').checked ? localStorage : sessionStorage).setItem(KEY, code);
-    start(res);
+    saveSession(res.token, res.email, $('#remember').checked);
+    $('#l-pass').value = '';
+    loadAndStart();
   });
-  function logout() { localStorage.removeItem(KEY); sessionStorage.removeItem(KEY); location.reload(); }
 
-  async function boot() {
-    updateNotifBtn(); updateSoundBtn();
-    if (!code) { document.body.classList.add('locked'); $('#code').focus(); return; }
+  // 2. mot de passe oublié → e-mail avec lien
+  let forgotCooldown = 0;
+  views.forgot.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const email = $('#f-email').value.trim().toLowerCase(), err = $('.login__err', views.forgot), sent = $('.login__sent', views.forgot);
+    err.textContent = ''; sent.hidden = true;
+    if (!isEmail(email)) { err.textContent = 'Entrez une adresse e-mail valide.'; $('#f-email').focus(); return shake(views.forgot); }
+    if (Date.now() < forgotCooldown) { err.textContent = 'Patientez quelques secondes avant de redemander un lien.'; return; }
+    const btn = $('button[type=submit]', views.forgot); btn.disabled = true; btn.textContent = 'Envoi…';
+    let res;
     try {
-      const res = await rpc('ec_admin_list', { p_code: code });
-      if (res.ok) return start(res);
-      localStorage.removeItem(KEY); sessionStorage.removeItem(KEY);
-    } catch (_) {
-      $('.login__err').textContent = 'Connexion impossible. Vérifiez internet.';
+      const r = await fetch(`${C.supabaseUrl}/functions/v1/ec-forgot-password`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json', apikey: C.supabaseKey }, body: JSON.stringify({ email })
+      });
+      res = await r.json().catch(() => ({ ok: false, error: 'server' }));
+    } catch (_) { res = { ok: false, error: 'network' }; }
+    btn.disabled = false;
+    if (res.ok) { btn.textContent = 'Renvoyer le lien'; sent.hidden = false; LS.set(KEY_EMAIL, email); forgotCooldown = Date.now() + 30000; return; }
+    btn.textContent = 'Recevoir le lien';
+    err.textContent = {
+      email: 'Adresse e-mail invalide.',
+      mail_not_configured: 'L\'envoi des e-mails n\'est pas encore activé pour ce site. Contactez WEBZIYA.',
+      network: 'Connexion impossible. Vérifiez internet.'
+    }[res.error] || 'Envoi impossible pour le moment. Réessayez dans quelques minutes.';
+  });
+
+  // 3. lien reçu par e-mail → nouveau mot de passe
+  let resetTok = new URLSearchParams(location.search).get('reset') || '';
+  async function openReset() {
+    history.replaceState(null, '', location.pathname);   // le lien ne reste pas dans l'historique
+    showView('reset');
+    const sub = $('#reset-for'), form = views.reset;
+    $$('input, button[type=submit]', form).forEach((x) => { x.disabled = true; });
+    let res;
+    try { res = await rpc('ec_check_reset', { p_reset: resetTok }); } catch (_) { res = { ok: false, error: 'network' }; }
+    if (res.ok) {
+      sub.innerHTML = `Pour le compte <b>${esc(res.email)}</b>. Choisissez un mot de passe d'au moins 8 caractères.`;
+      $$('input, button[type=submit]', form).forEach((x) => { x.disabled = false; });
+      if (matchMedia('(pointer: fine)').matches) $('#r-pass').focus();
+    } else {
+      sub.textContent = res.error === 'network' ? 'Connexion impossible. Vérifiez internet puis rouvrez le lien.' : 'Ce lien a expiré ou a déjà été utilisé.';
+      $('#reset-again').hidden = res.error === 'network';
     }
+  }
+  views.reset.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const p1 = $('#r-pass').value, p2 = $('#r-pass2').value, err = $('.login__err', views.reset);
+    err.textContent = '';
+    if (p1.length < 8) { err.textContent = 'Le mot de passe doit contenir au moins 8 caractères.'; $('#r-pass').focus(); return shake(views.reset); }
+    if (p1 !== p2) { err.textContent = 'Les deux mots de passe ne sont pas identiques.'; $('#r-pass2').focus(); return shake(views.reset); }
+    const btn = $('button[type=submit]', views.reset); btn.disabled = true; btn.textContent = 'Enregistrement…';
+    let res;
+    try { res = await rpc('ec_admin_reset_password', { p_reset: resetTok, p_new: p1, p_remember: true }); } catch (_) { res = { ok: false, error: 'network' }; }
+    btn.disabled = false; btn.textContent = 'Enregistrer et me connecter';
+    if (!res.ok) {
+      err.textContent = { invalid_link: 'Ce lien a expiré ou a déjà été utilisé.', short: 'Le mot de passe doit contenir au moins 8 caractères.', network: 'Connexion impossible. Vérifiez internet.' }[res.error] || 'Erreur, réessayez.';
+      if (res.error === 'invalid_link') $('#reset-again').hidden = false;
+      return shake(views.reset);
+    }
+    resetTok = '';
+    saveSession(res.token, res.email, true);
+    $('#r-pass').value = $('#r-pass2').value = '';
+    await loadAndStart();
+    toast('Mot de passe modifié', 'Vous êtes connecté. Les autres appareils devront se reconnecter.', { plain: true, icon: '🔑', duration: 6000 });
+  });
+
+  function logout() {
+    if (token) rpc('ec_admin_logout', { p_token: token }).catch(() => {});
+    clearSession();
+    setTimeout(() => location.reload(), 150);
+  }
+
+  async function loadAndStart() {
+    let res;
+    try { res = await rpc('ec_admin_list', { p_token: token }); }
+    catch (_) { showView('login', 'Connexion impossible. Vérifiez internet.'); return; }
+    if (!res.ok) { clearSession(); showView('login', res.error === 'auth' ? 'Votre session a expiré. Reconnectez-vous.' : ''); return; }
+    start(res);
+  }
+
+  function boot() {
+    updateNotifBtn(); updateSoundBtn();
+    $('#l-email').value = LS.get(KEY_EMAIL) || '';
     document.body.classList.add('locked');
+    if (resetTok) return openReset();
+    if (!token) return showView('login');
+    loadAndStart();
   }
 
   function start(res) {
     $('#login').classList.add('is-out'); document.body.classList.remove('locked');
+    $('#who').textContent = res.email ? 'Connecté : ' + res.email : '';
     channel = res.channel;
     applyData(res.items);
+    if (started) { schedulePoll(); return; }
+    started = true;
     connectRealtime();
     schedulePoll();
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
-    addEventListener('online', refresh);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && token) refresh(); });
+    addEventListener('online', () => token && refresh());
   }
 
   /* ---------------------------------------------------------------- données & temps réel */
   let refreshing = false, again = false;
   async function refresh() {
+    if (!token) return;
     if (refreshing) { again = true; return; }
     refreshing = true;
     try {
-      const res = await rpc('ec_admin_list', { p_code: code });
-      if (!res.ok) { if (res.error === 'bad_code') { toast('Session expirée', 'Le code d\'accès a changé.', { plain: true, icon: '🔑' }); setTimeout(logout, 1500); } return; }
+      const res = await adminRpc('ec_admin_list');
+      if (!res.ok) return;
       applyData(res.items);
       setLive(rtOk ? 'on' : 'poll');
-    } catch (_) { setLive('off'); }
+    } catch (e) { if (e.message !== 'auth') setLive('off'); }
     finally { refreshing = false; if (again) { again = false; refresh(); } }
   }
   function schedulePoll() {
@@ -249,29 +428,39 @@
     $('#list').innerHTML = html;
   }
 
-  // message WhatsApp pré-rempli, dans la langue choisie par la cliente sur le site
+  // ---- messages WhatsApp pré-remplis, dans la langue choisie par la cliente sur le site
+  //   ok  → « demande acceptée »   ko → créneau indisponible   new → simple prise de contact
   function waMessage(b) {
     const first = b.nom ? b.nom.trim().split(/\s+/)[0] : '';
+    const d = b.date ? new Date(b.date + 'T12:00') : null;
+    const lines = (arr) => arr.filter((x) => x !== null).join('\n');
     if (b.langue === 'ar') {
-      const names = (b.serviceIds && b.serviceIds.length ? b.serviceIds : []).map((id) => { const s = (window.SALON.services || []).find((x) => x.id === id); return s ? s.ar[0] : ''; }).filter(Boolean);
-      const day = b.date ? new Date(b.date + 'T12:00').toLocaleDateString('ar-MA', { weekday: 'long', day: 'numeric', month: 'long' }) : '';
-      const when = day ? ` يوم ${day}${b.heure ? ' على الساعة \u2066' + b.heure + '\u2069' : ''}` : '';
+      const arNames = (b.serviceIds || []).map((id) => { const s = S.services.find((x) => x.id === id); return s ? s.ar[0] : ''; }).filter(Boolean);
+      const names = arNames.length ? arNames : (b.services || []);
+      const day = d ? d.toLocaleDateString('ar-MA', { weekday: 'long', day: 'numeric', month: 'long' }) : '';
+      const when = day ? `${day}${b.heure ? ' على الساعة ⁦' + b.heure + '⁩' : ''}` : '';
       const hi = first ? `مرحباً ${first}` : 'مرحباً';
-      return b.status === 'ko'
-        ? `${hi}، نعتذر، الموعد المطلوب في Elegance Coiffure غير متاح. هل يناسبك وقت آخر؟ (المرجع ${b.ref})`
-        : `${hi} ✨ تم تأكيد موعدك في Elegance Coiffure${when}${names.length ? ' — ' + names.join('، ') : ''}. العنوان: ${ADDRESS}. في انتظارك! (المرجع ${b.ref})`;
+      if (b.status === 'ok') return lines([`${hi} ✨`, 'تم قبول طلب موعدك في Elegance Coiffure ✅', '',
+        when ? `📅 ${when}` : null, names.length ? `💇‍♀️ ${names.join('، ')}` : null, `📍 ${ADDRESS}`, '', `في انتظارك! (المرجع ${b.ref})`]);
+      if (b.status === 'ko') return lines([`${hi}،`, `نعتذر، الموعد المطلوب في Elegance Coiffure${when ? ' (' + when + ')' : ''} غير متاح.`,
+        'هل يناسبك وقت آخر؟ يكفي أن تردّي على هذه الرسالة 🙏', `(المرجع ${b.ref})`]);
+      return lines([`${hi}، معك Elegance Coiffure 👋`, `توصلنا بطلب موعدك${when ? ' ' + when : ''}.`, `(المرجع ${b.ref})`]);
     }
+    const day = d ? cap(d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })) : '';
+    const when = day ? `${day}${b.heure ? ' à ' + b.heure : ''}` : '';
     const hi = first ? `Bonjour ${first}` : 'Bonjour';
-    const when = b.date ? ` ${dayLabel(b.date).toLowerCase()}${b.heure ? ' à ' + b.heure : ''}` : '';
-    return b.status === 'ko'
-      ? `${hi}, nous sommes désolés : le créneau demandé chez Elegance Coiffure n'est pas disponible. Souhaitez-vous un autre horaire ? (Réf. ${b.ref})`
-      : `${hi} ✨ Votre rendez-vous chez Elegance Coiffure est confirmé${when}${b.services && b.services.length ? ' — ' + b.services.join(', ') : ''}. Adresse : ${ADDRESS}. À très vite ! (Réf. ${b.ref})`;
+    const names = b.services || [];
+    if (b.status === 'ok') return lines([`${hi} ✨`, 'Votre demande de rendez-vous chez Elegance Coiffure est acceptée ✅', '',
+      when ? `📅 ${when}` : null, names.length ? `💇‍♀️ ${names.join(', ')}` : null, `📍 ${ADDRESS}`, '', `À très vite ! (Réf. ${b.ref})`]);
+    if (b.status === 'ko') return lines([`${hi},`, `Nous sommes désolés : le créneau demandé chez Elegance Coiffure${when ? ' (' + when.charAt(0).toLowerCase() + when.slice(1) + ')' : ''} n'est pas disponible.`,
+      'Souhaitez-vous un autre horaire ? Répondez simplement à ce message 🙏', `(Réf. ${b.ref})`]);
+    return lines([`${hi}, ici Elegance Coiffure 👋`, `Nous avons bien reçu votre demande de rendez-vous${when ? ' du ' + when.charAt(0).toLowerCase() + when.slice(1) : ''}.`, `(Réf. ${b.ref})`]);
   }
+  const waUrl = (b) => `https://wa.me/${waNumber(b.telephone)}?text=${encodeURIComponent(waMessage(b))}`;
 
   function card(b) {
     const status = { new: '<span class="tag tag--new">À traiter</span>', ok: '<span class="tag tag--ok">Confirmée</span>', ko: '<span class="tag tag--ko">Annulée</span>' }[b.status];
     const src = b.source === 'admin' ? '<span class="tag tag--src">Ajoutée au salon</span>' : '<span class="tag tag--src">Site web</span>';
-    const msg = waMessage(b);
     const received = new Date(b.createdAt).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
     return `<article class="card is-${b.status}" id="c-${b.id}">
       <div class="when"><b>${esc(b.heure || '—')}</b><small>${esc(fmtDur(b.duree) || 'durée ?')}</small></div>
@@ -284,9 +473,9 @@
         <em>${b.prix ? 'dès ' + fmtMoney(b.prix) + ' DH · ' : ''}Réf. ${esc(b.ref)} · reçue le ${received}</em>
         ${b.message ? `<q>${esc(b.message)}</q>` : ''}</div>
       <div class="actions">
-        <a class="btn btn--sm btn--wa" target="_blank" rel="noopener" href="https://wa.me/${waNumber(b.telephone)}?text=${encodeURIComponent(msg)}">WhatsApp</a>
+        <a class="btn btn--sm btn--wa" target="_blank" rel="noopener" href="${esc(waUrl(b))}" title="Écrire à la cliente sur WhatsApp">WhatsApp</a>
         <a class="btn btn--sm" href="tel:${esc(normPhone(b.telephone))}">Appeler</a>
-        ${b.status !== 'ok' ? `<button class="btn btn--sm btn--dark" data-act="ok" data-id="${b.id}">Confirmer</button>` : ''}
+        ${b.status !== 'ok' ? `<button class="btn btn--sm btn--dark" data-act="ok" data-id="${b.id}" title="Confirme et ouvre WhatsApp avec le message « demande acceptée »">✓ Confirmer</button>` : ''}
         ${b.status !== 'ko' ? `<button class="btn btn--sm" data-act="ko" data-id="${b.id}">Annuler</button>` : ''}
         <button class="btn btn--sm" data-act="del" data-id="${b.id}" title="Supprimer" aria-label="Supprimer">✕</button>
       </div>
@@ -300,24 +489,42 @@
   }
 
   /* ---------------------------------------------------------------- actions */
+  // ouvre WhatsApp pendant le clic (sinon le navigateur bloque la fenêtre)
+  function openWa(url) {
+    const w = window.open(url, '_blank');
+    if (w) { try { w.opener = null; } catch (_) {} }
+    return !!w;
+  }
   $('#list').addEventListener('click', async (e) => {
     const b = e.target.closest('[data-act]'); if (!b) return;
     const act = b.dataset.act, id = b.dataset.id;
     if (act === 'open-add') return openAdd();
+    const it = items.find((x) => x.id === id); if (!it) return;
     if (act === 'del' && !confirm('Supprimer définitivement cette réservation ?')) return;
+    // Confirmer → WhatsApp s'ouvre directement sur le numéro de la cliente avec « demande acceptée »
+    let opened = false, url = '';
+    if (act === 'ok') { url = waUrl({ ...it, status: 'ok' }); opened = openWa(url); }
     b.disabled = true;
     try {
       const res = act === 'del'
-        ? await rpc('ec_admin_delete', { p_code: code, p_id: id })
-        : await rpc('ec_admin_set_status', { p_code: code, p_id: id, p_status: act });
+        ? await adminRpc('ec_admin_delete', { p_id: id })
+        : await adminRpc('ec_admin_set_status', { p_id: id, p_status: act });
       if (!res.ok) throw new Error(res.error);
-      const it = items.find((x) => x.id === id);
-      if (act === 'del') items = items.filter((x) => x.id !== id); else if (it) it.status = act;
+      if (act === 'del') items = items.filter((x) => x.id !== id); else Object.assign(it, res.item || { status: act });
       render();
-      toast(act === 'ok' ? 'Réservation confirmée' : act === 'ko' ? 'Réservation annulée' : 'Réservation supprimée',
-        act === 'ok' ? 'Pensez à prévenir la cliente via le bouton WhatsApp.' : '', { plain: true, icon: act === 'ok' ? '✓' : act === 'ko' ? '⊘' : '✕', duration: 4000 });
+      if (act === 'ok') {
+        toast('Réservation confirmée', opened ? 'WhatsApp s\'ouvre avec le message « demande acceptée » : il reste à appuyer sur Envoyer.' : 'Envoyez le message « demande acceptée » à la cliente :',
+          { plain: true, icon: '✓', duration: 10000, action: { label: opened ? 'Rouvrir WhatsApp' : 'Ouvrir WhatsApp', href: url } });
+      } else if (act === 'ko') {
+        toast('Réservation annulée', 'Prévenir la cliente que le créneau n\'est pas disponible ?', { plain: true, icon: '⊘', duration: 10000, action: { label: 'Prévenir sur WhatsApp', href: waUrl(it) } });
+      } else {
+        toast('Réservation supprimée', '', { plain: true, icon: '✕', duration: 3500 });
+      }
       refresh();
-    } catch (_) { b.disabled = false; toast('Action impossible', 'Vérifiez la connexion internet.', { plain: true, icon: '!' }); }
+    } catch (err) {
+      b.disabled = false;
+      if (err.message !== 'auth') toast('Action impossible', act === 'ok' && opened ? 'La confirmation n\'a pas été enregistrée : vérifiez internet puis réessayez.' : 'Vérifiez la connexion internet.', { plain: true, icon: '!' });
+    }
   });
 
   const syncSeg = () => {
@@ -341,18 +548,33 @@
     a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
     a.download = `reservations-elegance-${today()}.csv`; a.click();
   });
-  $('#btn-code').addEventListener('click', async () => {
-    const n1 = prompt('Nouveau code d\'accès (8 caractères minimum) :'); if (!n1) return;
-    const n2 = prompt('Confirmez le nouveau code :'); if (n1 !== n2) return toast('Les deux codes sont différents', '', { plain: true, icon: '!' });
-    const nc = n1.trim().toUpperCase();
-    if (nc.length < 8) return toast('Code trop court', '8 caractères minimum.', { plain: true, icon: '!' });
+  /* changer le mot de passe */
+  const pwModal = $('#pw-modal'), pwForm = $('#pw-form');
+  function openPw() {
+    pwForm.reset(); $('.f__msg', pwForm).textContent = '';
+    $$('input', pwForm).forEach((i) => { i.type = 'password'; });
+    $$('.pw__eye', pwForm).forEach((x) => x.classList.remove('is-on'));
+    pwModal.hidden = false; document.body.classList.add('locked');
+    setTimeout(() => pwForm.elements.old.focus(), 80);
+  }
+  function closePw() { pwModal.hidden = true; document.body.classList.remove('locked'); }
+  $('#btn-pass').addEventListener('click', openPw);
+  $$('[data-close]', pwModal).forEach((el) => el.addEventListener('click', closePw));
+  pwForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const f = pwForm.elements, msg = $('.f__msg', pwForm);
+    msg.textContent = '';
+    if (!f.old.value) { msg.textContent = 'Entrez votre mot de passe actuel.'; return f.old.focus(); }
+    if (f.new1.value.length < 8) { msg.textContent = 'Le nouveau mot de passe doit contenir au moins 8 caractères.'; return f.new1.focus(); }
+    if (f.new1.value !== f.new2.value) { msg.textContent = 'Les deux nouveaux mots de passe ne sont pas identiques.'; return f.new2.focus(); }
+    const btn = $('button[type=submit]', pwForm); btn.disabled = true; btn.textContent = 'Enregistrement…';
     try {
-      const res = await rpc('ec_admin_change_code', { p_code: code, p_new: nc });
-      if (!res.ok) throw new Error(res.error);
-      code = nc;
-      (localStorage.getItem(KEY) ? localStorage : sessionStorage).setItem(KEY, code);
-      toast('Code modifié', 'Les autres appareils devront se reconnecter avec le nouveau code.', { plain: true, icon: '🔑' });
-    } catch (_) { toast('Modification impossible', 'Réessayez.', { plain: true, icon: '!' }); }
+      const res = await adminRpc('ec_admin_change_password', { p_old: f.old.value, p_new: f.new1.value });
+      if (!res.ok) { msg.textContent = { bad_password: 'Mot de passe actuel incorrect.', short: '8 caractères minimum.' }[res.error] || 'Erreur, réessayez.'; return; }
+      closePw();
+      toast('Mot de passe modifié', 'Les autres appareils ont été déconnectés.', { plain: true, icon: '🔑', duration: 5000 });
+    } catch (err) { if (err.message !== 'auth') msg.textContent = 'Connexion impossible. Vérifiez internet.'; }
+    finally { btn.disabled = false; btn.textContent = 'Enregistrer'; }
   });
 
   /* ---------------------------------------------------------------- modale « Ajouter » */
@@ -385,7 +607,10 @@
   $$('[data-close]', modal).forEach((el) => el.addEventListener('click', closeAdd));
   addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && !modal.hidden) closeAdd();
-    if ((e.key === 'n' || e.key === 'N') && modal.hidden && document.activeElement.tagName !== 'INPUT' && $('#login').classList.contains('is-out')) { e.preventDefault(); openAdd(); }
+    if (e.key === 'Escape' && !$('#pw-modal').hidden) closePw();
+    if (e.key === 'Escape' && !sheet.hidden) closeSheet();
+    if ((e.key === 'n' || e.key === 'N') && !e.ctrlKey && !e.metaKey && !e.altKey && modal.hidden && $('#pw-modal').hidden
+      && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName) && $('#login').classList.contains('is-out')) { e.preventDefault(); openAdd(); }
   });
   $('#add-services').addEventListener('click', (e) => {
     const c = e.target.closest('.chip'); if (!c) return;
@@ -410,7 +635,7 @@
     const { sv, dur, price } = updateAddTotal();
     const btn = $('#add-submit'); btn.disabled = true; btn.textContent = 'Enregistrement…';
     try {
-      const res = await rpc('ec_admin_add', { p_code: code, p: {
+      const res = await adminRpc('ec_admin_add', { p: {
         telephone: normPhone(f.telephone.value), nom: f.nom.value.trim(), services: sv.map((s) => s.fr[0]), serviceIds: sv.map((s) => s.id),
         date: f.date.value, heure: f.heure.value, duree: dur, prix: price, message: f.message.value.trim(), status: addStatus
       } });
@@ -424,9 +649,12 @@
       if (res.item.date && res.item.date < today()) fWhen = 'any';
       if (fStatus !== 'all' && fStatus !== 'active' && fStatus !== res.item.status) fStatus = 'active';
       syncSeg(); render(); focusCard(res.item.id);
-      toast('Réservation ajoutée', `${prettyPhone(res.item.telephone)} — ${dayLabel(res.item.date)} ${res.item.heure || ''}`, { plain: true, icon: '✓', duration: 4000 });
-    } catch (_) {
-      toast('Enregistrement impossible', 'Vérifiez la connexion internet.', { plain: true, icon: '!' });
+      toast('Réservation ajoutée', `${prettyPhone(res.item.telephone)} — ${dayLabel(res.item.date)} ${res.item.heure || ''}`, {
+        plain: true, icon: '✓', duration: 10000,
+        action: res.item.status === 'ok' ? { label: 'Envoyer la confirmation WhatsApp', href: waUrl(res.item) } : null
+      });
+    } catch (e) {
+      if (e.message !== 'auth') toast('Enregistrement impossible', 'Vérifiez la connexion internet.', { plain: true, icon: '!' });
     } finally { btn.disabled = false; btn.textContent = 'Enregistrer'; }
   });
 

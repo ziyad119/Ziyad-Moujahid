@@ -4,6 +4,10 @@
 --  Ce fichier sert de documentation / de sauvegarde : il permet de
 --  réinstaller le système sur un autre projet Supabase (SQL Editor).
 --
+--  ⚠️ La partie « connexion admin par code » de ce fichier est REMPLACÉE par
+--  02_connexion_email.sql (e-mail + mot de passe, sessions, mot de passe oublié) :
+--  exécuter ce fichier, PUIS 02_connexion_email.sql.
+--
 --  Sécurité :
 --   - la table n'est PAS lisible avec la clé publique (RLS + revoke) ;
 --   - le site public peut uniquement CRÉER une demande (ec_create_reservation) ;

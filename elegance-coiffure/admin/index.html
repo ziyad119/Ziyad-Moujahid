@@ -7,6 +7,12 @@
   <meta name="theme-color" content="#140d12">
   <title>Réservations — Elegance Coiffure</title>
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Elegance Gérant">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;1,500&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -16,18 +22,54 @@
 
   <!-- ============ CONNEXION ============ -->
   <div class="login" id="login">
-    <form class="login__card" autocomplete="off">
+    <div class="login__card">
       <img src="assets/favicon.svg" alt="" width="58" height="58">
-      <h1>Espace gérant</h1>
-      <p>Elegance Coiffure — réservations en direct</p>
-      <label class="login__field">
-        <span>Code d'accès</span>
-        <input id="code" type="password" autocapitalize="characters" spellcheck="false" placeholder="SIMO-0000-XXX" required>
-      </label>
-      <label class="login__remember"><input type="checkbox" id="remember" checked> Rester connecté sur cet appareil</label>
-      <button class="btn btn--gold btn--block" type="submit">Entrer</button>
-      <p class="login__err" role="alert"></p>
-    </form>
+
+      <!-- 1. se connecter -->
+      <form class="login__view" id="v-login" novalidate>
+        <h1>Espace gérant</h1>
+        <p class="login__sub">Elegance Coiffure — réservations en direct</p>
+        <label class="login__field"><span>Adresse e-mail</span>
+          <input id="l-email" name="email" type="email" inputmode="email" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="exemple@gmail.com" required></label>
+        <label class="login__field"><span>Mot de passe</span>
+          <span class="pw"><input id="l-pass" name="password" type="password" autocomplete="current-password" placeholder="••••••••" required><button type="button" class="pw__eye" aria-label="Afficher le mot de passe"><svg viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></span></label>
+        <div class="login__row">
+          <label class="login__remember"><input type="checkbox" id="remember" checked> Rester connecté</label>
+          <button type="button" class="login__link" data-view="forgot">Mot de passe oublié ?</button>
+        </div>
+        <button class="btn btn--gold btn--block" type="submit">Se connecter</button>
+        <p class="login__err" role="alert"></p>
+      </form>
+
+      <!-- 2. mot de passe oublié -->
+      <form class="login__view" id="v-forgot" novalidate hidden>
+        <h1>Mot de passe oublié</h1>
+        <p class="login__sub">Entrez l'adresse e-mail du gérant : vous recevrez un lien 🔗 pour choisir un nouveau mot de passe.</p>
+        <label class="login__field"><span>Adresse e-mail</span>
+          <input id="f-email" name="email" type="email" inputmode="email" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="exemple@gmail.com" required></label>
+        <button class="btn btn--gold btn--block" type="submit">Recevoir le lien</button>
+        <p class="login__err" role="alert"></p>
+        <div class="login__sent" hidden>
+          <b>📩 E-mail envoyé</b>
+          <p>Si cette adresse est bien celle du gérant, un lien vient d'être envoyé. Il est valable 1 heure.<br>Pensez à regarder dans les <b>spams</b>.</p>
+        </div>
+        <button type="button" class="login__link login__back" data-view="login">← Retour à la connexion</button>
+      </form>
+
+      <!-- 3. nouveau mot de passe (ouvert depuis le lien reçu par e-mail) -->
+      <form class="login__view" id="v-reset" novalidate hidden>
+        <h1>Nouveau mot de passe</h1>
+        <p class="login__sub" id="reset-for">Vérification du lien…</p>
+        <label class="login__field"><span>Nouveau mot de passe</span>
+          <span class="pw"><input id="r-pass" type="password" autocomplete="new-password" minlength="8" placeholder="8 caractères minimum" required><button type="button" class="pw__eye" aria-label="Afficher le mot de passe"><svg viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></span></label>
+        <label class="login__field"><span>Confirmez le mot de passe</span>
+          <span class="pw"><input id="r-pass2" type="password" autocomplete="new-password" minlength="8" placeholder="Retapez-le" required><button type="button" class="pw__eye" aria-label="Afficher le mot de passe"><svg viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></span></label>
+        <button class="btn btn--gold btn--block" type="submit">Enregistrer et me connecter</button>
+        <p class="login__err" role="alert"></p>
+        <button type="button" class="login__link login__back" data-view="forgot" hidden id="reset-again">Recevoir un nouveau lien</button>
+      </form>
+    </div>
+    <button type="button" class="login__install js-install">📲 Installer l'espace gérant sur ce téléphone</button>
   </div>
 
   <!-- ============ APP ============ -->
@@ -41,7 +83,9 @@
         <button class="icon-btn" id="btn-menu" aria-label="Menu">⋯</button>
         <div class="dropdown" id="dropdown" hidden>
           <button id="btn-csv">⇣ Exporter en CSV (Excel)</button>
-          <button id="btn-code">🔑 Changer le code d'accès</button>
+          <p class="dropdown__who" id="who"></p>
+          <button id="btn-pass">🔑 Changer le mot de passe</button>
+          <button id="btn-install" class="js-install">📲 Installer l'app sur ce téléphone</button>
           <button id="btn-logout">↩ Se déconnecter</button>
         </div>
       </div>
@@ -110,6 +154,48 @@
         <button type="submit" class="btn btn--dark" id="add-submit">Enregistrer</button>
       </footer>
     </form>
+  </div>
+
+  <!-- ============ MODALE MOT DE PASSE ============ -->
+  <div class="modal" id="pw-modal" hidden>
+    <div class="modal__backdrop" data-close></div>
+    <form class="modal__card modal__card--sm" id="pw-form" novalidate>
+      <header class="modal__head">
+        <div><small>Sécurité</small><h2>Changer le mot de passe</h2></div>
+        <button type="button" class="icon-btn" data-close aria-label="Fermer">✕</button>
+      </header>
+      <div class="modal__body">
+        <label class="f"><span>Mot de passe actuel</span><span class="pw pw--light"><input name="old" type="password" autocomplete="current-password" required><button type="button" class="pw__eye" aria-label="Afficher le mot de passe"><svg viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></span></label>
+        <label class="f"><span>Nouveau mot de passe <em class="opt">8 caractères minimum</em></span><span class="pw pw--light"><input name="new1" type="password" autocomplete="new-password" minlength="8" required><button type="button" class="pw__eye" aria-label="Afficher le mot de passe"><svg viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></span></label>
+        <label class="f"><span>Confirmez le nouveau mot de passe</span><span class="pw pw--light"><input name="new2" type="password" autocomplete="new-password" minlength="8" required><button type="button" class="pw__eye" aria-label="Afficher le mot de passe"><svg viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></span></label>
+        <p class="f__msg" role="alert"></p>
+      </div>
+      <footer class="modal__foot">
+        <div class="modal__total">Les autres appareils seront déconnectés.</div>
+        <button type="button" class="btn" data-close>Annuler</button>
+        <button type="submit" class="btn btn--dark">Enregistrer</button>
+      </footer>
+    </form>
+  </div>
+
+  <!-- Installer l'application -->
+  <div class="sheet" id="install-sheet" hidden>
+    <div class="sheet__backdrop" data-close></div>
+    <div class="sheet__card" role="dialog" aria-modal="true" aria-labelledby="install-title">
+      <img src="assets/icons/icon-192.png" alt="" width="64" height="64" class="sheet__icon">
+      <h3 id="install-title">L'espace gérant en application</h3>
+      <p class="sheet__sub">Une icône sur l'écran d'accueil : les réservations s'ouvrent en un geste, en plein écran, avec les notifications.</p>
+      <ol class="sheet__steps sheet__steps--ios">
+        <li><span>1</span><p>Ouvrez cette page dans <b>Safari</b>, puis appuyez sur <b>Partager</b> <i class="ios-share" aria-hidden="true"></i></p></li>
+        <li><span>2</span><p>Choisissez <b>« Sur l'écran d'accueil »</b> puis <b>Ajouter</b></p></li>
+        <li><span>3</span><p>Ouvrez l'app depuis l'icône et touchez <b>🔔</b> pour recevoir les notifications</p></li>
+      </ol>
+      <ol class="sheet__steps sheet__steps--other">
+        <li><span>1</span><p>Ouvrez le menu <b>⋮</b> du navigateur (Chrome)</p></li>
+        <li><span>2</span><p>Choisissez <b>« Installer l'application »</b> ou <b>« Ajouter à l'écran d'accueil »</b></p></li>
+      </ol>
+      <button type="button" class="btn btn--dark btn--block" data-close>Compris</button>
+    </div>
   </div>
 
   <div class="toasts" id="toasts" aria-live="polite"></div>

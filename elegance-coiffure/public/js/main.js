@@ -10,7 +10,12 @@
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const finePointer = matchMedia('(hover: hover) and (pointer: fine)').matches;
 
-  let lang = localStorage.getItem('ec_lang') || 'fr';
+  // stockage protégé : si le navigateur bloque les cookies/stockage, le site fonctionne quand même
+  const store = {
+    get: (k) => { try { return localStorage.getItem(k); } catch (_) { return null; } },
+    set: (k, v) => { try { localStorage.setItem(k, v); } catch (_) { /* stockage bloqué */ } }
+  };
+  let lang = store.get('ec_lang') === 'ar' ? 'ar' : 'fr';
   const t = (k) => (I18N[lang] && I18N[lang][k] !== undefined ? I18N[lang][k] : I18N.fr[k] ?? k);
   const L = (o) => o[lang] || o.fr;            // libellé multilingue d'un objet
   const svc = (id) => S.services.find((s) => s.id === id);
@@ -24,7 +29,7 @@
   /* ------------------------------------------------------------- i18n */
   function applyLang(l) {
     lang = l;
-    localStorage.setItem('ec_lang', l);
+    store.set('ec_lang', l);
     root.lang = l;
     root.dir = l === 'ar' ? 'rtl' : 'ltr';
     $$('[data-i18n]').forEach((el) => { el.textContent = t(el.dataset.i18n); });
@@ -271,7 +276,11 @@
     lb.classList.add('is-open'); lb.setAttribute('aria-hidden', 'false'); document.body.classList.add('no-scroll');
   };
   const closeLb = () => { lb.classList.remove('is-open'); lb.setAttribute('aria-hidden', 'true'); document.body.classList.remove('no-scroll'); };
-  figs.forEach((f) => f.addEventListener('click', () => openLb(visibleFigs().indexOf(f))));
+  figs.forEach((f) => {
+    f.tabIndex = 0; f.setAttribute('role', 'button');
+    f.addEventListener('click', () => openLb(visibleFigs().indexOf(f)));
+    f.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openLb(visibleFigs().indexOf(f)); } });
+  });
   $('.lightbox__close').addEventListener('click', closeLb);
   $('.lightbox__prev').addEventListener('click', () => openLb(lbIdx - 1));
   $('.lightbox__next').addEventListener('click', () => openLb(lbIdx + 1));
@@ -527,6 +536,40 @@
       ps.forEach((p) => { p.vy += .32; p.vx *= .985; p.x += p.vx; p.y += p.vy; p.r += p.vr; c.save(); c.translate(p.x, p.y); c.rotate(p.r); c.fillStyle = p.c; c.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2); c.restore(); });
       if (++f < 160) requestAnimationFrame(tick); else cv.remove();
     })();
+  }
+
+  /* ------------------------------------------------------------- application installable */
+  const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  if (standalone()) root.classList.add('is-standalone');
+  const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const sheet = $('#install-sheet');
+  let deferredPrompt = null, sheetFrom = null;
+  addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredPrompt = e; });
+  addEventListener('appinstalled', () => { deferredPrompt = null; root.classList.add('is-standalone'); closeSheet(); });
+  function openSheet() {
+    sheetFrom = document.activeElement;
+    sheet.classList.toggle('is-ios', isIOS);
+    sheet.hidden = false; document.body.style.overflow = 'hidden';
+    $('.sheet__ok', sheet).focus({ preventScroll: true });
+  }
+  function closeSheet() {
+    if (sheet.hidden) return;
+    sheet.hidden = true; document.body.style.overflow = '';
+    if (sheetFrom && sheetFrom.focus) sheetFrom.focus({ preventScroll: true });
+  }
+  $$('.js-install').forEach((b) => b.addEventListener('click', async () => {
+    if (drawer.classList.contains('is-open')) toggleDrawer(false);
+    if (deferredPrompt) {                       // Android / Chrome / Edge : vraie fenêtre d'installation
+      const p = deferredPrompt; deferredPrompt = null;
+      try { p.prompt(); await p.userChoice; } catch (_) { openSheet(); }
+      return;
+    }
+    openSheet();                                // iPhone / autres : mode d'emploi en 2-3 gestes
+  }));
+  $$('[data-close]', sheet).forEach((el) => el.addEventListener('click', closeSheet));
+  addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSheet(); });
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+    addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
   }
 
   /* ------------------------------------------------------------- init */

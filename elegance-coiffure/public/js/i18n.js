@@ -136,3 +136,21 @@ Object.assign(window.I18N.ar, {
   'err.rate': 'طلبات كثيرة من هذا الرقم. تواصلي معنا عبر واتساب.', 'err.slot': 'اختاري اليوم ثم ساعة الوصول.',
   'free': 'مجاني', 'recap.phone': 'الرقم للتواصل'
 });
+
+/* v3 — application installable */
+Object.assign(window.I18N.fr, {
+  'app.install': "Télécharger l'application", 'app.title': 'Elegance sur votre téléphone',
+  'app.sub': "Ajoutez le salon à votre écran d'accueil : réservez en 2 secondes, même sans chercher le site.",
+  'app.ios1': 'Appuyez sur <b>Partager</b> <i class="ios-share" aria-hidden="true"></i> en bas de Safari',
+  'app.ios2': "Choisissez <b>« Sur l'écran d'accueil »</b>", 'app.ios3': "Appuyez sur <b>Ajouter</b> — c'est fait ✨",
+  'app.and1': 'Ouvrez le menu <b>⋮</b> du navigateur', 'app.and2': "Choisissez <b>« Installer l'application »</b> ou <b>« Ajouter à l'écran d'accueil »</b>",
+  'app.ok': 'Compris', 'app.done': 'Application installée ✨'
+});
+Object.assign(window.I18N.ar, {
+  'app.install': 'تحميل التطبيق', 'app.title': 'Elegance على هاتفك',
+  'app.sub': 'أضيفي الصالون إلى الشاشة الرئيسية: احجزي في ثانيتين دون البحث عن الموقع.',
+  'app.ios1': 'اضغطي على زر <b>المشاركة</b> <i class="ios-share" aria-hidden="true"></i> أسفل Safari',
+  'app.ios2': 'اختاري <b>«إضافة إلى الشاشة الرئيسية»</b>', 'app.ios3': 'اضغطي على <b>إضافة</b> — تمّ ✨',
+  'app.and1': 'افتحي قائمة المتصفح <b>⋮</b>', 'app.and2': 'اختاري <b>«تثبيت التطبيق»</b> أو <b>«إضافة إلى الشاشة الرئيسية»</b>',
+  'app.ok': 'فهمت', 'app.done': 'تم تثبيت التطبيق ✨'
+});

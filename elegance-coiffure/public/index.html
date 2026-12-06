@@ -7,6 +7,12 @@
   <meta name="description" content="Elegance Coiffure by Simo, salon de beauté à Tanger : balayage, blond expert, ombré hair, lissages, extensions, onglerie et esthétique. Réservez en ligne en 30 secondes.">
   <meta name="theme-color" content="#140d12">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Elegance">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Elegance Coiffure — L'art de la couleur à Tanger">
   <meta property="og:description" content="Balayage, blond, extensions, lissages & onglerie. Réservez votre rendez-vous en ligne.">
@@ -85,6 +91,7 @@
       <a href="#contact" data-i18n="nav.contact">Contact</a>
     </nav>
     <a href="#reservation" class="btn btn--gold" data-i18n="cta.bookLong">Réserver mon rendez-vous</a>
+    <button type="button" class="app-btn app-btn--drawer js-install"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14"/></svg><span data-i18n="app.install">Télécharger l'application</span></button>
   </div>
 
   <main>
@@ -435,9 +442,30 @@
         <span class="nav__name" dir="ltr">Élégance<em>Coiffure</em></span>
         <p data-i18n="footer.tag">Coloriste · Visagiste — by Simo Elegance, Tanger.</p>
       </div>
+      <button type="button" class="app-btn js-install"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14"/></svg><span data-i18n="app.install">Télécharger l'application</span></button>
       <p class="footer__copy">© <span class="js-year"></span> Elegance Coiffure · <span data-i18n="footer.made">Conçu & développé par</span> <a href="#" class="footer__agency">WEBZIYA</a></p>
     </div>
   </footer>
+
+  <!-- Installer l'application -->
+  <div class="sheet" id="install-sheet" hidden>
+    <div class="sheet__backdrop" data-close></div>
+    <div class="sheet__card" role="dialog" aria-modal="true" aria-labelledby="install-title">
+      <img src="assets/icons/icon-192.png" alt="" width="64" height="64" class="sheet__icon">
+      <h3 id="install-title" data-i18n="app.title">Elegance sur votre téléphone</h3>
+      <p class="sheet__sub" data-i18n="app.sub">Ajoutez le salon à votre écran d'accueil : réservez en 2 secondes, même sans chercher le site.</p>
+      <ol class="sheet__steps sheet__steps--ios">
+        <li><span>1</span><p data-i18n-html="app.ios1">Appuyez sur <b>Partager</b> <i class="ios-share" aria-hidden="true"></i> en bas de Safari</p></li>
+        <li><span>2</span><p data-i18n-html="app.ios2">Choisissez <b>« Sur l'écran d'accueil »</b></p></li>
+        <li><span>3</span><p data-i18n-html="app.ios3">Appuyez sur <b>Ajouter</b> — c'est fait ✨</p></li>
+      </ol>
+      <ol class="sheet__steps sheet__steps--other">
+        <li><span>1</span><p data-i18n-html="app.and1">Ouvrez le menu <b>⋮</b> du navigateur</p></li>
+        <li><span>2</span><p data-i18n-html="app.and2">Choisissez <b>« Installer l'application »</b> ou <b>« Ajouter à l'écran d'accueil »</b></p></li>
+      </ol>
+      <button type="button" class="btn btn--dark sheet__ok" data-close data-i18n="app.ok">Compris</button>
+    </div>
+  </div>
 
   <!-- WhatsApp flottant -->
   <a class="fab-wa magnetic" href="https://wa.me/212690321216?text=Bonjour%20Elegance%20Coiffure%20%F0%9F%91%8B" target="_blank" rel="noopener" aria-label="WhatsApp">
