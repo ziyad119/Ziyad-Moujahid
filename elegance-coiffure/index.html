@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="fr" dir="ltr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Elegance Coiffure — Coloriste & Visagiste à Tanger | Balayage, Blond, Extensions</title>
+  <meta name="description" content="Elegance Coiffure by Simo, salon de beauté à Tanger : balayage, blond expert, ombré hair, lissages, extensions, onglerie et esthétique. Réservez en ligne en 30 secondes.">
+  <meta name="theme-color" content="#140d12">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Elegance Coiffure — L'art de la couleur à Tanger">
+  <meta property="og:description" content="Balayage, blond, extensions, lissages & onglerie. Réservez votre rendez-vous en ligne.">
+  <meta property="og:image" content="assets/img/salon-principal.jpg">
+  <meta property="og:locale" content="fr_MA">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Manrope:wght@300;400;500;600;700&family=Noto+Naskh+Arabic:wght@500;600;700&family=Tajawal:wght@300;400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "HairSalon",
+    "name": "Elegance Coiffure — Chez Simo",
+    "image": "assets/img/salon-principal.jpg",
+    "telephone": "+212690321216",
+    "address": {
+      "@type": "PostalAddress",
+      "streetAddress": "68, Rue Omar Alhas, Rue Amr Ibn Al Ass",
+      "addressLocality": "Tanger",
+      "postalCode": "90000",
+      "addressCountry": "MA"
+    },
+    "sameAs": ["https://www.instagram.com/elegance.coiffure.tanger/", "https://www.tiktok.com/@elegancechezsimo"],
+    "priceRange": "$$"
+  }
+  </script>
+</head>
+<body class="is-loading">
+
+  <!-- Formulaire statique : permet à Netlify Forms de détecter le formulaire au déploiement -->
+  <form name="reservation" netlify netlify-honeypot="bot-field" hidden>
+    <input name="ref"><input name="services"><input name="date"><input name="heure"><input name="duree">
+    <input name="prix"><input name="nom"><input name="telephone"><input name="premiere_visite">
+    <textarea name="message"></textarea><input name="langue"><input name="bot-field">
+  </form>
+
+  <!-- ============ LOADER ============ -->
+  <div class="loader" aria-hidden="true">
+    <div class="loader__inner">
+      <svg class="loader__mark" viewBox="0 0 120 120">
+        <circle cx="60" cy="60" r="56" />
+        <path d="M78 38H46v44h32M46 60h24" />
+      </svg>
+      <p class="loader__word"><span>E</span><span>l</span><span>e</span><span>g</span><span>a</span><span>n</span><span>c</span><span>e</span></p>
+    </div>
+  </div>
+
+  <div class="progress" aria-hidden="true"><span></span></div>
+  <div class="cursor" aria-hidden="true"><span class="cursor__dot"></span><span class="cursor__ring"></span></div>
+
+  <!-- ============ NAV ============ -->
+  <header class="nav" id="top">
+    <a href="#top" class="nav__brand" aria-label="Elegance Coiffure — accueil">
+      <img src="assets/favicon.svg" alt="" width="34" height="34">
+      <span class="nav__name" dir="ltr">Élégance<em>Coiffure</em></span>
+    </a>
+    <nav class="nav__links" aria-label="Navigation principale">
+      <a href="#salon" data-i18n="nav.salon">Le salon</a>
+      <a href="#services" data-i18n="nav.services">Prestations</a>
+      <a href="#nuancier" data-i18n="nav.finder">Nuancier</a>
+      <a href="#realisations" data-i18n="nav.gallery">Réalisations</a>
+      <a href="#avis" data-i18n="nav.reviews">Avis</a>
+      <a href="#contact" data-i18n="nav.contact">Contact</a>
+    </nav>
+    <div class="nav__actions">
+      <button class="lang" type="button" aria-label="Changer de langue"><span data-l="fr">FR</span><span data-l="ar">ع</span></button>
+      <a href="#reservation" class="btn btn--gold btn--sm magnetic" data-i18n="cta.book">Réserver</a>
+      <button class="burger" type="button" aria-label="Menu" aria-expanded="false"><span></span><span></span></button>
+    </div>
+  </header>
+
+  <div class="drawer" aria-hidden="true">
+    <nav>
+      <a href="#salon" data-i18n="nav.salon">Le salon</a>
+      <a href="#services" data-i18n="nav.services">Prestations</a>
+      <a href="#nuancier" data-i18n="nav.finder">Nuancier</a>
+      <a href="#realisations" data-i18n="nav.gallery">Réalisations</a>
+      <a href="#avis" data-i18n="nav.reviews">Avis</a>
+      <a href="#contact" data-i18n="nav.contact">Contact</a>
+    </nav>
+    <a href="#reservation" class="btn btn--gold" data-i18n="cta.bookLong">Réserver mon rendez-vous</a>
+  </div>
+
+  <main>
+    <!-- ============ HERO ============ -->
+    <section class="hero">
+      <canvas class="hero__strands" aria-hidden="true"></canvas>
+      <div class="hero__grain" aria-hidden="true"></div>
+
+      <div class="hero__content container">
+        <div class="hero__text">
+          <p class="eyebrow reveal"><span class="live-dot"></span><span class="js-open-status" data-i18n="hero.eyebrow">Coloriste · Visagiste — Tanger</span></p>
+          <h1 class="hero__title">
+            <span class="line"><span data-i18n="hero.t1">L'art de la</span></span>
+            <span class="line"><em data-i18n="hero.t2">couleur,</em></span>
+            <span class="line"><span data-i18n="hero.t3">signé Simo.</span></span>
+          </h1>
+          <p class="hero__lead reveal" data-i18n="hero.lead">Balayage, blond lumineux, extensions et soins sur-mesure. Un salon pensé pour révéler la plus belle version de vos cheveux.</p>
+          <div class="hero__ctas reveal">
+            <a href="#reservation" class="btn btn--gold magnetic"><span data-i18n="cta.bookLong">Réserver mon rendez-vous</span><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+            <a href="#nuancier" class="btn btn--ghost magnetic" data-i18n="hero.finder">Trouver mon blond</a>
+          </div>
+          <div class="hero__proof reveal">
+            <div class="stars" aria-label="4,4 sur 5"><i style="--f:1"></i><i style="--f:1"></i><i style="--f:1"></i><i style="--f:1"></i><i style="--f:.4"></i></div>
+            <p><strong>4,4/5</strong> · <span data-i18n="hero.proof">244 avis Google</span></p>
+          </div>
+        </div>
+
+        <div class="hero__visual" aria-hidden="true">
+          <figure class="hero__card hero__card--a" data-depth="18"><img src="assets/img/blond-platine.jpg" alt=""></figure>
+          <figure class="hero__card hero__card--b" data-depth="34"><img src="assets/img/balayage-ondule.jpg" alt=""></figure>
+          <figure class="hero__card hero__card--c" data-depth="10"><img src="assets/img/ongles-french.jpg" alt=""></figure>
+          <div class="hero__badge" data-depth="44">
+            <svg viewBox="0 0 200 200"><defs><path id="circ" d="M100,100 m-78,0 a78,78 0 1,1 156,0 a78,78 0 1,1 -156,0"/></defs>
+              <text><textPath href="#circ">EXPERT COLORATION · EXTENSIONS · BLOND · </textPath></text></svg>
+            <span>✦</span>
+          </div>
+        </div>
+      </div>
+
+      <a href="#salon" class="hero__scroll" aria-label="Défiler"><span></span></a>
+    </section>
+
+    <!-- ============ MARQUEE ============ -->
+    <div class="marquee" aria-hidden="true">
+      <div class="marquee__track">
+        <span>Balayage</span><i>✦</i><span>Ombré Hair</span><i>✦</i><span>Blond Expert</span><i>✦</i><span>Extensions</span><i>✦</i><span>Lissages</span><i>✦</i><span>Soins Cheveux</span><i>✦</i><span>Onglerie</span><i>✦</i><span>Extensions Cils</span><i>✦</i><span>Makeup</span><i>✦</i>
+        <span>Balayage</span><i>✦</i><span>Ombré Hair</span><i>✦</i><span>Blond Expert</span><i>✦</i><span>Extensions</span><i>✦</i><span>Lissages</span><i>✦</i><span>Soins Cheveux</span><i>✦</i><span>Onglerie</span><i>✦</i><span>Extensions Cils</span><i>✦</i><span>Makeup</span><i>✦</i>
+      </div>
+    </div>
+
+    <!-- ============ LE SALON ============ -->
+    <section class="section about" id="salon">
+      <div class="container about__grid">
+        <div class="about__media">
+          <figure class="about__img about__img--main parallax" data-speed="-0.06"><img src="assets/img/salon-principal.jpg" alt="Intérieur du salon Elegance Coiffure à Tanger" loading="lazy"></figure>
+          <figure class="about__img about__img--small parallax" data-speed="0.08"><img src="assets/img/facade.jpg" alt="Nouvelle façade Élégance Coiffure — Coloriste Visagiste" loading="lazy"></figure>
+        </div>
+        <div class="about__text">
+          <p class="kicker reveal" data-i18n="about.kicker">01 — Le salon</p>
+          <h2 class="h2 reveal" data-i18n-html="about.title">Un lieu où la couleur devient <em>signature.</em></h2>
+          <p class="reveal" data-i18n="about.p1">Au cœur de Tanger, Elegance Coiffure — « Chez Simo » — réunit coloristes, visagistes et prothésistes ongulaires autour d'une même exigence : un résultat qui vous ressemble, et qui dure.</p>
+          <p class="reveal" data-i18n="about.p2">Diagnostic personnalisé, produits professionnels sélectionnés, techniques de balayage et d'éclaircissement maîtrisées : chaque rendez-vous commence par une écoute, et se termine par un miroir qui fait sourire.</p>
+          <ul class="stats reveal">
+            <li><strong><span class="count" data-to="4.4" data-dec="1">0</span><small>/5</small></strong><span data-i18n="stats.rating">Note Google</span></li>
+            <li><strong><span class="count" data-to="244">0</span>+</strong><span data-i18n="stats.reviews">Avis clientes</span></li>
+            <li><strong><span class="count" data-to="22">0</span><small>h</small></strong><span data-i18n="stats.hours">Ouvert jusqu'à</span></li>
+            <li><strong><span class="count" data-to="20">0</span>+</strong><span data-i18n="stats.services">Prestations</span></li>
+          </ul>
+          <ul class="pillars reveal">
+            <li><span>✦</span><div><b data-i18n="pill.1t">Expert blond</b><small data-i18n="pill.1d">Balayage, ombré & blond polaire sans casse</small></div></li>
+            <li><span>✦</span><div><b data-i18n="pill.2t">Visagiste</b><small data-i18n="pill.2d">La coupe et la nuance pensées pour votre visage</small></div></li>
+            <li><span>✦</span><div><b data-i18n="pill.3t">On parle français</b><small data-i18n="pill.3d">Accueil en français, darija, arabe & espagnol</small></div></li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ SERVICES ============ -->
+    <section class="section services" id="services">
+      <div class="container">
+        <header class="section__head">
+          <p class="kicker reveal" data-i18n="services.kicker">02 — Prestations</p>
+          <h2 class="h2 reveal" data-i18n-html="services.title">La carte <em>Elegance</em></h2>
+          <p class="section__sub reveal" data-i18n="services.sub">Tarifs « à partir de » — le prix final est confirmé après diagnostic, selon la longueur et l'épaisseur des cheveux.</p>
+        </header>
+        <div class="tabs reveal" role="tablist"></div>
+        <div class="menu" role="tabpanel"></div>
+      </div>
+    </section>
+
+    <!-- ============ NUANCIER INTERACTIF ============ -->
+    <section class="section finder" id="nuancier">
+      <div class="container finder__grid">
+        <div class="finder__intro">
+          <p class="kicker reveal" data-i18n="finder.kicker">03 — Nuancier interactif</p>
+          <h2 class="h2 reveal" data-i18n-html="finder.title">Quel blond est fait <em>pour vous&nbsp;?</em></h2>
+          <p class="reveal" data-i18n="finder.sub">Choisissez votre base et le résultat dont vous rêvez : nous vous indiquons la technique, le nombre de séances et un budget estimatif.</p>
+
+          <div class="finder__step reveal">
+            <p class="finder__label" data-i18n="finder.base">1. Ma couleur actuelle</p>
+            <div class="swatches" data-group="base"></div>
+          </div>
+          <div class="finder__step reveal">
+            <p class="finder__label" data-i18n="finder.goal">2. Le résultat souhaité</p>
+            <div class="swatches" data-group="goal"></div>
+          </div>
+        </div>
+
+        <div class="finder__result reveal">
+          <div class="strand" aria-hidden="true">
+            <div class="strand__hair"></div>
+            <div class="strand__shine"></div>
+          </div>
+          <div class="finder__card">
+            <p class="finder__tech"></p>
+            <h3 class="finder__name"></h3>
+            <dl class="finder__facts">
+              <div><dt data-i18n="finder.sessions">Séances</dt><dd class="f-sessions"></dd></div>
+              <div><dt data-i18n="finder.duration">Durée</dt><dd class="f-duration"></dd></div>
+              <div><dt data-i18n="finder.budget">Budget estimé</dt><dd class="f-budget"></dd></div>
+            </dl>
+            <p class="finder__note"></p>
+            <button type="button" class="btn btn--gold js-book-look" data-i18n="finder.cta">Réserver ce look</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ GALERIE ============ -->
+    <section class="section gallery" id="realisations">
+      <div class="container">
+        <header class="section__head section__head--row">
+          <div>
+            <p class="kicker reveal" data-i18n="gallery.kicker">04 — Réalisations</p>
+            <h2 class="h2 reveal" data-i18n-html="gallery.title">Le travail <em>parle</em> de lui-même.</h2>
+          </div>
+          <div class="filters reveal" role="group">
+            <button class="is-active" data-filter="all" data-i18n="gallery.all">Tout</button>
+            <button data-filter="hair" data-i18n="gallery.hair">Cheveux</button>
+            <button data-filter="nails" data-i18n="gallery.nails">Ongles</button>
+            <button data-filter="salon" data-i18n="gallery.salon">Salon</button>
+          </div>
+        </header>
+        <div class="masonry">
+          <figure data-cat="hair"><img src="assets/img/balayage-ondule.jpg" alt="Balayage blond beige ondulé" loading="lazy"><figcaption>Balayage beige</figcaption></figure>
+          <figure data-cat="nails"><img src="assets/img/ongles-french.jpg" alt="French manucure graphique" loading="lazy"><figcaption>French graphique</figcaption></figure>
+          <figure data-cat="hair"><img src="assets/img/blond-boucle.jpg" alt="Blond polaire bouclé" loading="lazy"><figcaption>Blond polaire bouclé</figcaption></figure>
+          <figure data-cat="salon"><img src="assets/img/facade-nuit.jpg" alt="Façade du salon de nuit" loading="lazy"><figcaption>Le salon by night</figcaption></figure>
+          <figure data-cat="hair"><img src="assets/img/lissage-cuivre.jpg" alt="Lissage cuivré brillant" loading="lazy"><figcaption>Cuivré & lissage</figcaption></figure>
+          <figure data-cat="nails"><img src="assets/img/ongles-rouge.jpg" alt="Ongles amande rouge" loading="lazy"><figcaption>Rouge amande</figcaption></figure>
+          <figure data-cat="hair"><img src="assets/img/ondulations-miel.jpg" alt="Ondulations miel" loading="lazy"><figcaption>Wavy miel</figcaption></figure>
+          <figure data-cat="hair"><img src="assets/img/blond-salon.jpg" alt="Blond lumineux lissé" loading="lazy"><figcaption>Blond lumineux</figcaption></figure>
+          <figure data-cat="nails"><img src="assets/img/ongles-vert.jpg" alt="Ongles vert olive et mouchetés" loading="lazy"><figcaption>Olive & moucheté</figcaption></figure>
+          <figure data-cat="hair"><img src="assets/img/lissage-long.jpg" alt="Lissage long ombré" loading="lazy"><figcaption>Ombré lissé</figcaption></figure>
+          <figure data-cat="salon"><img src="assets/img/salon-interieur.jpg" alt="Espace coiffure du salon" loading="lazy"><figcaption>L'espace coiffure</figcaption></figure>
+          <figure data-cat="nails"><img src="assets/img/ongles-amande.jpg" alt="Ongles amande vert sapin" loading="lazy"><figcaption>Vert sapin</figcaption></figure>
+          <figure data-cat="hair"><img src="assets/img/chatain-ondule.jpg" alt="Châtain ondulé lumineux" loading="lazy"><figcaption>Châtain lumineux</figcaption></figure>
+          <figure data-cat="nails"><img src="assets/img/ongles-orange.jpg" alt="Ongles orange pailletés" loading="lazy"><figcaption>Orange pop</figcaption></figure>
+          <figure data-cat="hair"><img src="assets/img/blond-platine.jpg" alt="Blond platine long" loading="lazy"><figcaption>Platine long</figcaption></figure>
+        </div>
+        <p class="gallery__more reveal"><a href="https://www.tiktok.com/@elegancechezsimo" target="_blank" rel="noopener" class="link-arrow" data-i18n="gallery.more">Plus de transformations sur TikTok</a></p>
+      </div>
+    </section>
+
+    <!-- ============ AVIS ============ -->
+    <section class="section reviews" id="avis">
+      <div class="container reviews__grid">
+        <div class="reviews__score reveal">
+          <p class="kicker" data-i18n="reviews.kicker">05 — Elles en parlent</p>
+          <div class="score">
+            <span class="score__num">4,4</span>
+            <div>
+              <div class="stars stars--lg"><i style="--f:1"></i><i style="--f:1"></i><i style="--f:1"></i><i style="--f:1"></i><i style="--f:.4"></i></div>
+              <p data-i18n="reviews.count">244 avis sur Google</p>
+            </div>
+          </div>
+          <ul class="highlights">
+            <li data-i18n="reviews.h1">Les avis soulignent la qualité des brushings réalisés sur place</li>
+            <li data-i18n="reviews.h2">Les visiteuses mentionnent que l'équipe parle français</li>
+            <li data-i18n="reviews.h3">Un accueil chaleureux et professionnel</li>
+          </ul>
+          <a class="link-arrow" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=Elegance+Coiffure+Tanger+68+Rue+Omar+Alhas" data-i18n="reviews.all">Lire tous les avis Google</a>
+        </div>
+        <blockquote class="quote reveal">
+          <svg class="quote__mark" viewBox="0 0 64 48"><path d="M0 48V28C0 12 8 2 26 0v9C16 12 13 18 13 26h13v22H0Zm38 0V28C38 12 46 2 64 0v9c-10 3-13 9-13 17h13v22H38Z"/></svg>
+          <p lang="fr" dir="ltr">« Un salon au top ! Je suis absolument ravie, le résultat est magnifique. Travail soigné, accueil chaleureux et professionnalisme au rendez-vous. Je recommande Élégance Coiffure les yeux fermés ! 5 étoiles largement méritées ! »</p>
+          <footer>
+            <span class="avatar">M</span>
+            <div><b>Mounira A.</b><small><span class="stars stars--xs"><i style="--f:1"></i><i style="--f:1"></i><i style="--f:1"></i><i style="--f:1"></i><i style="--f:1"></i></span> · Google</small></div>
+          </footer>
+        </blockquote>
+      </div>
+    </section>
+
+    <!-- ============ RÉSERVATION ============ -->
+    <section class="section booking" id="reservation">
+      <div class="container">
+        <header class="section__head">
+          <p class="kicker reveal" data-i18n="booking.kicker">06 — Réservation</p>
+          <h2 class="h2 reveal" data-i18n-html="booking.title">Votre moment, <em>en 30 secondes.</em></h2>
+          <p class="section__sub reveal" data-i18n="booking.sub">Choisissez vos prestations et votre créneau. L'équipe vous confirme le rendez-vous par WhatsApp.</p>
+        </header>
+
+        <div class="wizard reveal">
+          <ol class="wizard__steps">
+            <li class="is-active"><span>1</span><b data-i18n="wiz.s1">Prestations</b></li>
+            <li><span>2</span><b data-i18n="wiz.s2">Date & heure</b></li>
+            <li><span>3</span><b data-i18n="wiz.s3">Coordonnées</b></li>
+            <li><span>4</span><b data-i18n="wiz.s4">Confirmation</b></li>
+          </ol>
+
+          <div class="wizard__body">
+            <form class="wizard__form" novalidate>
+              <!-- STEP 1 -->
+              <fieldset class="step is-active" data-step="1">
+                <legend data-i18n="wiz.l1">Que souhaitez-vous faire&nbsp;?</legend>
+                <div class="pick"></div>
+              </fieldset>
+
+              <!-- STEP 2 -->
+              <fieldset class="step" data-step="2">
+                <legend data-i18n="wiz.l2">Quand venez-vous nous voir&nbsp;?</legend>
+                <div class="days" role="listbox"></div>
+                <p class="slots__title" data-i18n="wiz.slots">Créneaux disponibles</p>
+                <div class="slots"></div>
+              </fieldset>
+
+              <!-- STEP 3 -->
+              <fieldset class="step" data-step="3">
+                <legend data-i18n="wiz.l3">À qui avons-nous le plaisir&nbsp;?</legend>
+                <div class="fields">
+                  <label class="field"><input name="nom" required autocomplete="name" placeholder=" "><span data-i18n="f.name">Prénom & nom</span></label>
+                  <label class="field"><input name="telephone" required type="tel" inputmode="tel" autocomplete="tel" placeholder=" "><span data-i18n="f.phone">Téléphone WhatsApp</span></label>
+                  <label class="field field--full"><textarea name="message" rows="3" placeholder=" "></textarea><span data-i18n="f.msg">Un détail à nous dire ? (longueur, photo d'inspiration…)</span></label>
+                  <label class="check field--full"><input type="checkbox" name="premiere_visite"><span data-i18n="f.first">C'est ma première visite chez Elegance</span></label>
+                  <input type="text" name="bot-field" class="hp" tabindex="-1" autocomplete="off">
+                </div>
+              </fieldset>
+
+              <!-- STEP 4 -->
+              <fieldset class="step" data-step="4">
+                <legend data-i18n="wiz.l4">Tout est correct&nbsp;?</legend>
+                <div class="recap"></div>
+              </fieldset>
+
+              <!-- SUCCESS -->
+              <div class="step step--done" data-step="5">
+                <svg class="check-anim" viewBox="0 0 80 80"><circle cx="40" cy="40" r="36"/><path d="M24 41l11 11 22-24"/></svg>
+                <h3 data-i18n="done.title">Demande envoyée&nbsp;!</h3>
+                <p class="done__ref"></p>
+                <p data-i18n="done.text">Pour une confirmation immédiate, envoyez-nous le récapitulatif sur WhatsApp — l'équipe vous répond au plus vite.</p>
+                <a class="btn btn--wa js-wa-confirm" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.6-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.9s.7-2.1 1-2.4c.3-.3.6-.3.8-.3h.6c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .5l-.4.6-.4.4c-.1.2-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.4 2.4 1.5.3.1.5.1.6-.1l.9-1.1c.2-.3.4-.2.6-.1l2 .9c.3.1.5.2.5.3.1.2.1.7-.1 1.2Z"/></svg><span data-i18n="done.wa">Confirmer sur WhatsApp</span></a>
+                <button type="button" class="link-arrow js-restart" data-i18n="done.again">Faire une autre réservation</button>
+              </div>
+            </form>
+
+            <aside class="summary">
+              <p class="summary__title" data-i18n="sum.title">Votre sélection</p>
+              <ul class="summary__list"><li class="summary__empty" data-i18n="sum.empty">Aucune prestation pour le moment</li></ul>
+              <div class="summary__when"></div>
+              <div class="summary__total">
+                <div><span data-i18n="sum.duration">Durée estimée</span><b class="s-duration">—</b></div>
+                <div><span data-i18n="sum.from">À partir de</span><b class="s-price">—</b></div>
+              </div>
+              <div class="wizard__nav">
+                <button type="button" class="btn btn--ghost-dark js-prev" aria-label="Retour"><svg viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
+                <button type="button" class="btn btn--gold js-next" data-i18n="wiz.next">Continuer</button>
+              </div>
+              <p class="wizard__error" role="alert"></p>
+            </aside>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ CONTACT ============ -->
+    <section class="section contact" id="contact">
+      <div class="container contact__grid">
+        <div class="contact__info">
+          <p class="kicker reveal" data-i18n="contact.kicker">07 — Nous trouver</p>
+          <h2 class="h2 reveal" data-i18n-html="contact.title">Venez nous <em>rendre visite.</em></h2>
+          <ul class="contact__list reveal">
+            <li><svg viewBox="0 0 24 24"><path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12Z"/><circle cx="12" cy="10" r="2.5"/></svg>
+              <div><small data-i18n="contact.address">Adresse</small><a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=68+Rue+Omar+Alhas+Tanger+90000">68, Rue Omar Alhas, Rue Amr Ibn Al Ass<br>Tanger 90000, Maroc</a></div></li>
+            <li><svg viewBox="0 0 24 24"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2Z"/></svg>
+              <div><small data-i18n="contact.phone">Téléphone & WhatsApp</small><a href="tel:+212690321216" dir="ltr">+212 6 90 32 12 16</a></div></li>
+            <li><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+              <div><small data-i18n="contact.hours">Horaires</small><span data-i18n="contact.hoursVal">7j/7 · 10h00 – 22h00</span><span class="open-pill js-open-pill"></span></div></li>
+          </ul>
+          <div class="socials reveal">
+            <a href="https://www.instagram.com/elegance.coiffure.tanger/" target="_blank" rel="noopener" aria-label="Instagram"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".8" fill="currentColor"/></svg>@elegance.coiffure.tanger</a>
+            <a href="https://www.tiktok.com/@elegancechezsimo" target="_blank" rel="noopener" aria-label="TikTok"><svg viewBox="0 0 24 24"><path d="M14 3v11.5a3.5 3.5 0 1 1-3-3.46M14 3c.5 2.6 2.4 4.4 5 4.6"/></svg>@elegancechezsimo</a>
+          </div>
+        </div>
+        <div class="contact__map reveal">
+          <iframe title="Carte — Elegance Coiffure Tanger" loading="lazy" referrerpolicy="no-referrer-when-downgrade"
+            src="https://maps.google.com/maps?q=Elegance%20Coiffure%2C%2068%20Rue%20Omar%20Alhas%2C%20Tanger&z=16&output=embed"></iframe>
+          <a class="btn btn--gold contact__go" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=68+Rue+Omar+Alhas+Tanger+90000" data-i18n="contact.go">Itinéraire</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ CTA FINAL ============ -->
+    <section class="final">
+      <div class="container final__inner">
+        <h2 class="final__title reveal" data-i18n-html="final.title">Prête pour <em>votre</em> nouvelle couleur&nbsp;?</h2>
+        <a href="#reservation" class="btn btn--gold btn--lg magnetic reveal" data-i18n="cta.bookLong">Réserver mon rendez-vous</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer__inner">
+      <div class="footer__brand">
+        <span class="nav__name" dir="ltr">Élégance<em>Coiffure</em></span>
+        <p data-i18n="footer.tag">Coloriste · Visagiste — by Simo Elegance, Tanger.</p>
+      </div>
+      <p class="footer__copy">© <span class="js-year"></span> Elegance Coiffure · <span data-i18n="footer.made">Conçu & développé par</span> <a href="#" class="footer__agency">WEBZIYA</a></p>
+    </div>
+  </footer>
+
+  <!-- WhatsApp flottant -->
+  <a class="fab-wa magnetic" href="https://wa.me/212690321216?text=Bonjour%20Elegance%20Coiffure%20%F0%9F%91%8B" target="_blank" rel="noopener" aria-label="WhatsApp">
+    <svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.6-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.9s.7-2.1 1-2.4c.3-.3.6-.3.8-.3h.6c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .5l-.4.6-.4.4c-.1.2-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.4 2.4 1.5.3.1.5.1.6-.1l.9-1.1c.2-.3.4-.2.6-.1l2 .9c.3.1.5.2.5.3.1.2.1.7-.1 1.2Z"/></svg>
+  </a>
+
+  <!-- Lightbox -->
+  <div class="lightbox" aria-hidden="true" role="dialog">
+    <button class="lightbox__close" aria-label="Fermer">×</button>
+    <button class="lightbox__nav lightbox__prev" aria-label="Précédente">‹</button>
+    <figure><img alt=""><figcaption></figcaption></figure>
+    <button class="lightbox__nav lightbox__next" aria-label="Suivante">›</button>
+  </div>
+
+  <script src="js/data.js"></script>
+  <script src="js/i18n.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
