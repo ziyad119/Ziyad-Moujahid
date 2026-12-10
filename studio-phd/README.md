@@ -1,5 +1,7 @@
 # 🎬 Studio PHD : montage vidéo automatique
 
+![Aperçu](apercu.png)
+
 Un site web **installable** (comme une vraie application) qui fait le montage de tes vidéos tout seul, avec un rendu de grande qualité.
 
 ## Ce que fait le site
