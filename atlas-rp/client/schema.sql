@@ -1,4 +1,4 @@
--- Atlas RP · base D1 partagée (nom : atlas-rp, liaison : DB) · schéma version 2
+-- Atlas RP · base D1 partagée (nom : atlas-rp, liaison : DB) · schéma version 3
 -- FICHIER GÉNÉRÉ par « npm run build ». Les Workers créent et mettent à jour ces tables tout seuls.
 -- Ce fichier sert seulement si tu veux les créer à la main : wrangler d1 execute atlas-rp --remote --file=schema.sql
 -- À lancer sur une base VIDE. Une base déjà en service est mise à jour toute seule par les Workers.
@@ -34,6 +34,8 @@ CREATE TABLE IF NOT EXISTS activity (
       id INTEGER PRIMARY KEY AUTOINCREMENT, ts TEXT, actor TEXT, actor_role TEXT, action TEXT, target TEXT, details TEXT);
 
 CREATE TABLE IF NOT EXISTS discord_members (id TEXT PRIMARY KEY, name TEXT);
+
+CREATE TABLE IF NOT EXISTS discord_links (token TEXT PRIMARY KEY, discord_id TEXT, discord_name TEXT, expires INTEGER);
 
 ALTER TABLE cards ADD COLUMN thumb TEXT;
 

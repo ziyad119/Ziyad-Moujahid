@@ -68,10 +68,17 @@ canvas{display:block;width:100%;height:auto;border-radius:16px;box-shadow:0 18px
 <p class="sub" data-i18n="sub"></p>
 
 <div id="step1" class="box">
+  <div id="dcLogin" class="box2 hide" style="margin-top:0;margin-bottom:6px">
+    <h3 data-i18n="dcT"></h3>
+    <div id="dcTodo"><p data-i18n="dcHint"></p><button class="btn disc" type="button" id="dcBtn" data-i18n="dcBtn"></button></div>
+    <div id="dcDone" class="hide"><div class="ok" id="dcOk" style="display:block;margin-top:0"></div>
+      <button class="link" type="button" id="dcChange" data-i18n="dcChange"></button></div>
+    <div class="err" id="eDc"></div>
+  </div>
   <label class="f" for="u" data-i18n="lU"></label>
   <input id="u" type="text" class="ltr" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Ex : Ziyad_RP">
-  <label class="f" for="dc" data-i18n="lD"></label>
-  <input id="dc" type="text" class="ltr" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Ex : ziyad123">
+  <div id="dcManual"><label class="f" for="dc" data-i18n="lD"></label>
+  <input id="dc" type="text" class="ltr" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Ex : ziyad123"></div>
   <label class="f" data-i18n="lP"></label>
   <label class="drop"><input type="file" id="file" accept="image/*" class="hide"><span id="fileTxt"></span></label>
   <img class="prev hide" id="uimg" alt="">
@@ -206,7 +213,7 @@ canvas{display:block;width:100%;height:auto;border-radius:16px;box-shadow:0 18px
 <script>
 // ---------- textes en 3 langues (français, arabe, darija) ----------
 var I18N={
-fr:{sub:"Crée ta carte d'identité RP pour le serveur Emergency Hamburg 🇲🇦",lU:"Nom d'utilisateur Roblox",lD:"Nom d'utilisateur Discord",lP:"Ta photo de profil Roblox",
+fr:{sub:"Crée ta carte d'identité RP pour le serveur Emergency Hamburg 🇲🇦",lU:"Nom d'utilisateur Roblox",lD:"Nom d'utilisateur Discord",dcT:"💬 Ton compte Discord",dcHint:"Connecte-toi avec Discord : ton nom est pris directement sur ton compte, personne ne peut mettre le compte d'un autre.",dcBtn:"Se connecter avec Discord",dcOk:"✅ Connecté : {n}",dcChange:"Changer de compte Discord",eDiscLogin:"Connecte d'abord ton compte Discord (en haut).",dHasCard:"Ce compte Discord a déjà une carte. Retrouve-la avec ton lien, ou demande au staff.",dcCancel:"Connexion Discord annulée.",lP:"Ta photo de profil Roblox",
 fileTxt:"📷 Poster ma photo de profil Roblox",fileOk:"✅ Photo postée (appuie pour changer)",lL:"Ta langue",choose:"Choisis…",lB:"Date de naissance",lV:"Voice chat",
 v1:"J'ai le voice chat · 13 – 18 ans",v2:"J'ai le voice chat · 18 ans +",under13:"Moins de 13 ans : pas de voice chat sur Roblox.",polC:"J'ai lu toutes les politiques",polRead:"📜 Lire nos politiques",
 next:"Suivant →",look:"🤖 Le bot cherche ton profil Roblox…",found:"Le bot a trouvé ton profil :",make:"Créer ma carte d'identité",creating:"Création…",
@@ -234,7 +241,7 @@ polWarn:"Tout manquement peut entraîner un avertissement, un mute ou un banniss
 eUser:"Écris ton nom d'utilisateur Roblox (lettres, chiffres et _ uniquement).",eDisc:"Écris ton nom d'utilisateur Discord.",ePhoto:"Poste ta photo de profil Roblox.",eLang:"Choisis ta langue.",
 eBirth:"Entre ta date de naissance.",eBirthBad:"Date de naissance invalide.",eVoice:"Coche une case pour le voice chat.",eV13:"Avec ton âge, coche « 13 – 18 ans ».",eV18:"Avec ton âge, coche « 18 ans + ».",
 ePol:"Coche « J'ai lu toutes les politiques ».",eNet:"Erreur réseau, réessaie.",eConn:"Connexion perdue, nouvel essai dans 10 secondes…",eNotFound:"Carte introuvable.",eRobot:"Coche la case anti-robot."},
-ar:{sub:"أنشئ بطاقة تعريفك RP لسيرفر Emergency Hamburg 🇲🇦",lU:"اسم المستخدم في روبلوكس",lD:"اسم المستخدم في ديسكورد",lP:"صورة ملفك الشخصي في روبلوكس",
+ar:{sub:"أنشئ بطاقة تعريفك RP لسيرفر Emergency Hamburg 🇲🇦",lU:"اسم المستخدم في روبلوكس",lD:"اسم المستخدم في ديسكورد",dcT:"💬 حسابك في ديسكورد",dcHint:"سجّل الدخول بديسكورد: يؤخذ اسمك مباشرة من حسابك، ولا يمكن لأحد أن يضع حساب شخص آخر.",dcBtn:"تسجيل الدخول بديسكورد",dcOk:"✅ متصل: {n}",dcChange:"تغيير حساب ديسكورد",eDiscLogin:"سجّل الدخول بحساب ديسكورد أولاً (في الأعلى).",dHasCard:"هذا الحساب في ديسكورد لديه بطاقة بالفعل. ابحث عنها برابطك أو اسأل الطاقم.",dcCancel:"تم إلغاء الاتصال بديسكورد.",lP:"صورة ملفك الشخصي في روبلوكس",
 fileTxt:"📷 أرسل صورة ملفك في روبلوكس",fileOk:"✅ تم إرسال الصورة (اضغط لتغييرها)",lL:"لغتك",choose:"اختر…",lB:"تاريخ الازدياد",lV:"الدردشة الصوتية",
 v1:"عندي الدردشة الصوتية · من 13 إلى 18 سنة",v2:"عندي الدردشة الصوتية · 18 سنة فما فوق",under13:"أقل من 13 سنة: لا توجد دردشة صوتية في روبلوكس.",polC:"قرأت جميع السياسات",polRead:"📜 اقرأ سياساتنا",
 next:"التالي",look:"🤖 البوت يبحث عن ملفك في روبلوكس…",found:"وجد البوت ملفك:",make:"أنشئ بطاقة تعريفي",creating:"جارٍ الإنشاء…",
@@ -262,7 +269,7 @@ polWarn:"أي مخالفة قد تؤدي إلى إنذار أو كتم أو طر
 eUser:"اكتب اسم المستخدم في روبلوكس (حروف وأرقام و _ فقط).",eDisc:"اكتب اسم المستخدم في ديسكورد.",ePhoto:"أرسل صورة ملفك في روبلوكس.",eLang:"اختر لغتك.",
 eBirth:"أدخل تاريخ ازديادك.",eBirthBad:"تاريخ الازدياد غير صحيح.",eVoice:"اختر خانة للدردشة الصوتية.",eV13:"حسب عمرك، اختر «من 13 إلى 18 سنة».",eV18:"حسب عمرك، اختر «18 سنة فما فوق».",
 ePol:"ضع علامة على «قرأت جميع السياسات».",eNet:"خطأ في الشبكة، حاول مرة أخرى.",eConn:"انقطع الاتصال، محاولة جديدة بعد 10 ثوانٍ…",eNotFound:"البطاقة غير موجودة.",eRobot:"أكمل خانة التحقق من أنك لست روبوتًا."},
-da:{sub:"Sawb la carte d'identité RP dyalek l server Emergency Hamburg 🇲🇦",lU:"Smiya dyalek f Roblox (username)",lD:"Smiya dyalek f Discord (username)",lP:"Tswira dyal profil dyalek f Roblox",
+da:{sub:"Sawb la carte d'identité RP dyalek l server Emergency Hamburg 🇲🇦",lU:"Smiya dyalek f Roblox (username)",lD:"Smiya dyalek f Discord (username)",dcT:"💬 L compte Discord dyalek",dcHint:"Dkhol b Discord: smiya dyalek katjib mn l compte dyalek nichan, 7ta wa7ed ma y9der ydir compte dyal chi 7ed akhor.",dcBtn:"Dkhol b Discord",dcOk:"✅ Mconnecti: {n}",dcChange:"Beddel l compte Discord",eDiscLogin:"Dkhol b Discord dyalek l-wel (l-fou9).",dHasCard:"Had l compte Discord 3ando deja carte. L9aha b l-lien dyalek, wla sowel staff.",dcCancel:"Lghiti l connexion m3a Discord.",lP:"Tswira dyal profil dyalek f Roblox",
 fileTxt:"📷 Zid tswira dyal profil Roblox",fileOk:"✅ Tswira tzadt (brek bach tbeddelha)",lL:"Lougha dyalek",choose:"Khtar…",lB:"Nhar li tzaditi",lV:"Voice chat",
 v1:"3endi voice chat · 13 – 18 3am",v2:"3endi voice chat · 18 3am o fo9",under13:"Ta7t 13 3am: ma kaynch voice chat f Roblox.",polC:"9rit ga3 l9awanin",polRead:"📜 9ra l9awanin dyalna",
 next:"Zid →",look:"🤖 L bot kayqelleb 3la profil dyalek f Roblox…",found:"L bot l9a profil dyalek:",make:"Sawb liya la carte",creating:"Kansawbouha…",
@@ -298,7 +305,7 @@ function t(k,p){var s=(I18N[LANG]&&I18N[LANG][k])||I18N.fr[k]||k;if(p)for(var q 
 var LANGS=['Français','Darija','Arabe','Anglais','Espagnol','Allemand','Néerlandais','Autre'];
 var $=function(i){return document.getElementById(i)};
 LANGS.forEach(function(l){var o=document.createElement('option');o.value=l;o.textContent=l;$('lg').appendChild(o);});
-var form={},card=null,upPhoto=null,upThumb=null,claimToken=null,cst={},lookupMsg='';
+var form={},card=null,upPhoto=null,upThumb=null,claimToken=null,cst={},lookupMsg='',dName=null;
 
 function applyLang(){
   document.documentElement.lang=LANG==='fr'?'fr':(LANG==='ar'?'ar':'ar-MA');
@@ -311,6 +318,7 @@ function applyLang(){
   $('vh').textContent=$('o1').classList.contains('off')?t('under13'):'';
   if(lookupMsg)$('uplMsg').textContent=t(lookupMsg);
   $('staffHint').textContent=CFG.discord?t('staffHintD'):t('staffHint');
+  if(typeof renderDc==='function'&&$('dcLogin'))renderDc();
   renderStatus();
 }
 document.querySelectorAll('.langs button').forEach(function(b){b.onclick=function(){LANG=b.dataset.l;try{localStorage.setItem('atlasLang',LANG);}catch(e){}applyLang();};});
@@ -343,7 +351,8 @@ $('next').onclick=function(){
   err('e1');
   var u=$('u').value.trim(),lg=$('lg').value,bd=$('bd').value;
   if(!/^[A-Za-z0-9_]{3,20}$/.test(u))return err('e1',t('eUser'));
-  if($('dc').value.trim().length<2)return err('e1',t('eDisc'));
+  if(CFG.discord){if(!dName){$('dcLogin').scrollIntoView({behavior:'smooth'});return err('e1',t('eDiscLogin'));}}
+  else if($('dc').value.trim().length<2)return err('e1',t('eDisc'));
   if(!upPhoto)return err('e1',t('ePhoto'));
   if(!lg)return err('e1',t('eLang'));
   if(!bd)return err('e1',t('eBirth'));
@@ -353,7 +362,7 @@ $('next').onclick=function(){
   if(a>=13&&a<18&&v!=='13-18')return err('e1',t('eV13'));
   if(a>=18&&v!=='18+')return err('e1',t('eV18'));
   if(!$('pc').checked)return err('e1',t('ePol'));
-  form={username:u,discord:$('dc').value.trim(),language:lg,birthDate:bd,voice:a<13?'none':v,policies:true};
+  form={username:u,discord:CFG.discord?dName:$('dc').value.trim(),language:lg,birthDate:bd,voice:a<13?'none':v,policies:true};
   claimToken=null;lookupMsg='';
   show('step2');err('e2');$('look').classList.remove('hide');$('found').classList.add('hide');$('upl').classList.add('hide');$('claim').classList.add('hide');$('make').classList.add('hide');
   tsRender('tsReg');
@@ -382,8 +391,9 @@ function make(){
   var body=Object.assign({},form);body.photo=upPhoto;body.thumb=upThumb;body.turnstile=tsToken('tsReg');if(claimToken)body.claim=claimToken;
   post('/api/register',body).then(function(j){
      btn.disabled=false;btn.textContent=t('make');tsReset('tsReg');
-     if(j.error){err('e2',j.error);if(j.claimable)startClaim();return;}
-     cst={verify_code:j.verifyCode,roblox_verified:j.robloxVerified?1:0,discord_linked:false};
+     if(j.error){err('e2',j.error);if(j.claimable)startClaim();if(j.discordNeeded){dName=null;renderDc();}return;}
+     try{sessionStorage.removeItem('atlasForm');}catch(e){}
+     cst={verify_code:j.verifyCode,roblox_verified:j.robloxVerified?1:0,discord_linked:!!j.discordName,discord_name:j.discordName};
      wait(j.code,j.remaining);
    }).catch(function(){btn.disabled=false;btn.textContent=t('make');tsReset('tsReg');err('e2',t('eNet'));});
 }
@@ -469,13 +479,36 @@ $('dBtn').onclick=function(){
    .catch(function(){b.disabled=false;err('eD',t('eNet'));});
 };
 
+// ---------- connexion Discord avant la carte ----------
+function renderDc(){
+  $('dcLogin').classList.toggle('hide',!CFG.discord);$('dcManual').classList.toggle('hide',!!CFG.discord);
+  $('dcTodo').classList.toggle('hide',!!dName);$('dcDone').classList.toggle('hide',!dName);
+  $('dcOk').textContent=dName?t('dcOk',{n:dName}):'';
+}
+// Le formulaire est gardé pendant l'aller-retour sur Discord
+function saveForm(){try{sessionStorage.setItem('atlasForm',JSON.stringify({u:$('u').value,lg:$('lg').value,bd:$('bd').value,
+  v1:$('v1').checked,v2:$('v2').checked,pc:$('pc').checked,p:upPhoto,th:upThumb}));}catch(e){}}
+function restoreForm(){try{var f=JSON.parse(sessionStorage.getItem('atlasForm')||'null');if(!f)return;
+  $('u').value=f.u||'';$('lg').value=f.lg||'';$('bd').value=f.bd||'';if(f.bd)$('bd').onchange.call($('bd'));
+  $('v1').checked=!!f.v1;$('v2').checked=!!f.v2;$('pc').checked=!!f.pc;
+  if(f.p){upPhoto=f.p;upThumb=f.th||null;$('uimg').src=upPhoto;$('uimg').classList.remove('hide');$('fileTxt').textContent=t('fileOk');}}catch(e){}}
+$('dcBtn').onclick=function(){
+  var b=this;b.disabled=true;err('eDc');saveForm();
+  post('/api/discord/start',{pre:true}).then(function(j){b.disabled=false;if(j.error)return err('eDc',j.error);location.href=j.url;})
+   .catch(function(){b.disabled=false;err('eDc',t('eNet'));});
+};
+$('dcChange').onclick=function(){post('/api/discord/forget',{}).then(function(){dName=null;renderDc();$('dcBtn').click();}).catch(function(){});};
+if(CFG.discord){renderDc();restoreForm();
+  fetch('/api/discord/me').then(function(r){return r.json();}).then(function(j){dName=j.name||null;renderDc();}).catch(function(){});}
+
 // ---------- retour sur la page avec le lien secret ----------
 (function(){var q=new URLSearchParams(location.search);var c=q.get('carte');if(!c){try{c=localStorage.getItem('atlasCard');}catch(e){}}
   var d=q.get('discord');
   if(c&&/^[a-f0-9]{48}$/.test(c)){code=c;fetchCard();
     if(d){history.replaceState(null,'','?carte='+c);
       var m={deja:'dDeja',erreur:'dErr',annule:'dCancel'}[d];if(m)setTimeout(function(){err('eD',t(m));},300);}}
-  else if(d==='erreur')err('e1',t('dErr'));})();
+  else if(d){history.replaceState(null,'','/');
+    var m2={erreur:'dErr',annule:'dcCancel',acarte:'dHasCard'}[d];if(m2)err('eDc',t(m2));}})();
 
 // ---------- candidature staff / développeur ----------
 $('openApp').onclick=function(){$('app').classList.remove('hide');tsRender('tsApp');};
@@ -535,7 +568,7 @@ startxref
 `;
 
 // shared/schema.js
-var SCHEMA_VERSION = 2;
+var SCHEMA_VERSION = 3;
 var TABLES = [
   `CREATE TABLE IF NOT EXISTS cards (
       id TEXT PRIMARY KEY, card_no TEXT UNIQUE, roblox_username TEXT, roblox_key TEXT UNIQUE,
@@ -557,7 +590,9 @@ var TABLES = [
   `CREATE TABLE IF NOT EXISTS oauth_states (state TEXT PRIMARY KEY, card_id TEXT, expires INTEGER)`,
   `CREATE TABLE IF NOT EXISTS activity (
       id INTEGER PRIMARY KEY AUTOINCREMENT, ts TEXT, actor TEXT, actor_role TEXT, action TEXT, target TEXT, details TEXT)`,
-  `CREATE TABLE IF NOT EXISTS discord_members (id TEXT PRIMARY KEY, name TEXT)`
+  `CREATE TABLE IF NOT EXISTS discord_members (id TEXT PRIMARY KEY, name TEXT)`,
+  // --- version 3 : le joueur se connecte avec Discord AVANT de créer sa carte ---
+  `CREATE TABLE IF NOT EXISTS discord_links (token TEXT PRIMARY KEY, discord_id TEXT, discord_name TEXT, expires INTEGER)`
 ];
 var COLUMNS = {
   cards: [
@@ -627,6 +662,7 @@ async function cleanup(env) {
     env.DB.prepare("DELETE FROM resets WHERE expires < ?").bind(now),
     env.DB.prepare("DELETE FROM claims WHERE expires < ?").bind(now),
     env.DB.prepare("DELETE FROM oauth_states WHERE expires < ?").bind(now),
+    env.DB.prepare("DELETE FROM discord_links WHERE expires < ?").bind(now),
     env.DB.prepare("DELETE FROM activity WHERE ts < ?").bind(new Date(now - 365 * 864e5).toISOString())
   ]);
 }
@@ -1269,7 +1305,7 @@ async function register(req, env, url) {
   const b = await readJson(req, 15e5);
   if (!b) return json({ error: "Données invalides." }, 400);
   const username = String(b.username || "").trim();
-  const discord = String(b.discord || "").trim().slice(0, 40);
+  let discord = String(b.discord || "").trim().slice(0, 40);
   const language = String(b.language || "");
   const birth = String(b.birthDate || "");
   let voice = String(b.voice || "");
@@ -1282,7 +1318,14 @@ async function register(req, env, url) {
   else if (age < 18 && voice !== "13-18") return json({ error: "Avec ton âge, coche « Voice chat 13 – 18 ans »." }, 400);
   else if (age >= 18 && voice !== "18+") return json({ error: "Avec ton âge, coche « Voice chat 18 ans + »." }, 400);
   if (b.policies !== true) return json({ error: "Tu dois accepter nos politiques." }, 400);
-  if (discord.length < 2) return json({ error: "Écris ton nom d'utilisateur Discord." }, 400);
+  let link = null;
+  if (oauthOn(env)) {
+    link = await discordLink(env, req);
+    if (!link) return json({ error: "Connecte ton compte Discord.", discordNeeded: true }, 400);
+    discord = link.discord_name.slice(0, 40);
+    const used = await env.DB.prepare("SELECT id FROM cards WHERE discord_id = ?").bind(link.discord_id).first();
+    if (used) return json({ error: "Ce compte Discord a déjà une carte. Retrouve-la avec ton lien, ou demande au staff." }, 409);
+  } else if (discord.length < 2) return json({ error: "Écris ton nom d'utilisateur Discord." }, 400);
   const upload = validImageDataUrl(b.photo, 7e5);
   if (!upload) return json({ error: "Poste ta photo de profil Roblox." }, 400);
   const upThumb = validImageDataUrl(b.thumb, 8e4);
@@ -1325,8 +1368,8 @@ async function register(req, env, url) {
     try {
       await env.DB.prepare(`INSERT INTO cards (id, card_no, roblox_username, roblox_key, roblox_display, roblox_id, discord, language,
         birth_date, voice, photo, photo_source, role, policies_accepted, created_at, updated_at, ready_at, access, upload,
-        thumb, verify_code, roblox_verified, roblox_verified_at)
-        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,'Bon citoyen',1,?,?,?,?,?,?,?,?,?)`).bind(
+        thumb, verify_code, roblox_verified, roblox_verified_at, discord_id, discord_name)
+        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,'Bon citoyen',1,?,?,?,?,?,?,?,?,?,?,?)`).bind(
         id,
         no,
         realName,
@@ -1347,7 +1390,9 @@ async function register(req, env, url) {
         thumbRef,
         verifyCode,
         claim ? 1 : 0,
-        claim ? now : null
+        claim ? now : null,
+        link ? link.discord_id : null,
+        link ? link.discord_name : null
       ).run();
       break;
     } catch (e) {
@@ -1358,8 +1403,16 @@ async function register(req, env, url) {
     }
   }
   if (claim) await env.DB.prepare("DELETE FROM claims WHERE token = ?").bind(claim.token).run();
+  if (link) await env.DB.prepare("DELETE FROM discord_links WHERE token = ?").bind(link.token).run();
   await rememberOrigin(env, url);
-  return json({ pending: true, code: access, remaining: WAIT_MS, verifyCode: claim ? null : verifyCode, robloxVerified: !!claim });
+  return json({
+    pending: true,
+    code: access,
+    remaining: WAIT_MS,
+    verifyCode: claim ? null : verifyCode,
+    robloxVerified: !!claim,
+    discordName: link ? link.discord_name : null
+  }, 200, link ? { "Set-Cookie": linkCookie("", 0) } : {});
 }
 async function getCard(url, env) {
   const code = String(url.searchParams.get("code") || "");
@@ -1477,10 +1530,31 @@ async function apply(req, env) {
 }
 var OAUTH_COOKIE = "atlas_oauth";
 var oauthCookie = (v, maxAge) => `${OAUTH_COOKIE}=${v}; Path=/discord; HttpOnly; Secure; SameSite=Lax; Max-Age=${maxAge}`;
+var LINK_COOKIE = "atlas_dlink";
+var linkCookie = (v, maxAge) => `${LINK_COOKIE}=${v}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${maxAge}`;
+async function discordLink(env, req) {
+  const t = getCookie(req, LINK_COOKIE);
+  if (!t || !CODE_RE.test(t)) return null;
+  return await env.DB.prepare("SELECT token, discord_id, discord_name FROM discord_links WHERE token = ? AND expires > ?").bind(await sha256(t), Date.now()).first();
+}
+async function discordMe(req, env) {
+  const l = oauthOn(env) ? await discordLink(env, req) : null;
+  return json({ name: l ? l.discord_name : null });
+}
+async function discordForget(req, env) {
+  const l = await discordLink(env, req);
+  if (l) await env.DB.prepare("DELETE FROM discord_links WHERE token = ?").bind(l.token).run();
+  return json({ ok: true }, 200, { "Set-Cookie": linkCookie("", 0) });
+}
 async function discordStart(req, env, url) {
   if (!oauthOn(env)) return json({ error: "La connexion Discord n’est pas encore activée." }, 400);
   if (await limited(env, req, "oauth", 15, 6e5)) return json({ error: "Trop d’essais. Attends 10 minutes." }, 429);
   const b = await readJson(req);
+  if (b && b.pre === true) {
+    const state2 = randHex(24);
+    await env.DB.prepare("INSERT INTO oauth_states (state, card_id, expires) VALUES (?,NULL,?)").bind(await sha256(state2), Date.now() + 6e5).run();
+    return json({ url: authorizeUrl(env, url.origin + "/discord/callback", state2) }, 200, { "Set-Cookie": oauthCookie(state2, 600) });
+  }
   const c = b && await cardByCode(env, b.code, "id, discord_id");
   if (!c) return json({ error: "Carte introuvable." }, 404);
   if (c.discord_id) return json({ error: "Un compte Discord est déjà lié à cette carte." }, 400);
@@ -1497,6 +1571,7 @@ async function discordCallback(req, env, url) {
   const st = await env.DB.prepare("SELECT card_id FROM oauth_states WHERE state = ? AND expires > ?").bind(h, Date.now()).first();
   await env.DB.prepare("DELETE FROM oauth_states WHERE state = ?").bind(h).run();
   if (!st) return redirect("/?discord=erreur", clear);
+  if (!st.card_id) return discordPreCallback(env, url, clear);
   const card = await env.DB.prepare("SELECT id, card_no, access, ready_at, discord_id, role_given FROM cards WHERE id = ?").bind(st.card_id).first();
   if (!card) return redirect("/?discord=erreur", clear);
   const back = (s) => redirect(`/?carte=${card.access}&discord=${s}`, clear);
@@ -1518,6 +1593,23 @@ async function discordCallback(req, env, url) {
   }
   await rememberOrigin(env, url);
   return back("ok");
+}
+async function discordPreCallback(env, url, clear) {
+  const code = url.searchParams.get("code");
+  if (url.searchParams.get("error") || !code) return redirect("/?discord=annule", clear);
+  const token = await exchangeCode(env, code, url.origin + "/discord/callback");
+  if (!token) return redirect("/?discord=erreur", clear);
+  const u = await oauthUser(token);
+  if (!u) return redirect("/?discord=erreur", clear);
+  const used = await env.DB.prepare("SELECT id FROM cards WHERE discord_id = ?").bind(u.id).first();
+  if (used) return redirect("/?discord=acarte", clear);
+  await joinGuild(env, u.id, token);
+  const t = randHex(24);
+  await env.DB.prepare("INSERT INTO discord_links (token, discord_id, discord_name, expires) VALUES (?,?,?,?)").bind(await sha256(t), u.id, String(u.name).slice(0, 40), Date.now() + 18e5).run();
+  await rememberOrigin(env, url);
+  const h = redirect("/?discord=connecte", clear);
+  h.headers.append("Set-Cookie", linkCookie(t, 1800));
+  return h;
 }
 async function cardPng(req, env, url) {
   if (await limited(env, req, "png", 10, 6e5)) return json({ error: "Trop d’essais." }, 429);
@@ -1574,6 +1666,8 @@ var index_default = {
     if (p === "/api/claim/start" && m === "POST") return claimStart(req, env);
     if (p === "/api/claim/check" && m === "POST") return claimCheck(req, env);
     if (p === "/api/discord/start" && m === "POST") return discordStart(req, env, url);
+    if (p === "/api/discord/me" && m === "GET") return discordMe(req, env);
+    if (p === "/api/discord/forget" && m === "POST") return discordForget(req, env);
     if (p === "/discord/callback" && m === "GET") return discordCallback(req, env, url);
     if (p === "/api/card/png" && m === "POST") return cardPng(req, env, url);
     if (p === "/api/card/delete" && m === "POST") return selfDelete(req, env);

@@ -5,13 +5,15 @@ Worker Cloudflare : **worker-emergency-hamburg**
 ## Ce que fait le site
 
 1. Le joueur choisit sa langue d'affichage : **Français**, **العربية** ou **Darija**.
-2. Il écrit son **nom Roblox** et son **nom Discord**, poste sa **photo de profil Roblox**, choisit sa **langue** et sa **date de naissance**, puis coche **une des deux cases voice chat** (13 – 18 ans ou 18 ans +).
+2. Il **se connecte avec Discord** (bouton « Se connecter avec Discord ») : son nom Discord est pris directement sur son compte, il ne peut pas mettre le compte de quelqu'un d'autre. Un compte Discord = une seule carte.
+   (Tant que l'application Discord n'est pas réglée, l'ancien champ « nom Discord » à taper reste affiché, pour que le site marche quand même.)
+   Puis il écrit son **nom Roblox**, poste sa **photo de profil Roblox**, choisit sa **langue** et sa **date de naissance**, et coche **une des deux cases voice chat** (13 – 18 ans ou 18 ans +).
 3. Il coche **« J'ai lu toutes les politiques »** → rôle **Bon citoyen**.
 4. Il clique sur **Suivant** puis **Créer ma carte d'identité** : un **bot** cherche son profil Roblox et récupère sa photo officielle.
 5. Une page dit : **« Attends 3 minutes et tu vas recevoir ta carte d'identité »** (l'attente est comptée par le serveur, on ne peut pas tricher).
    Pendant ce temps il peut :
    - **🔐 Prouver que le compte Roblox est à lui** : il colle un code `ATLAS-XXXX` dans sa description Roblox, le bot la lit → tampon **« COMPTE ROBLOX »** sur la carte.
-   - **💬 Lier son Discord** : le bot lui donne le rôle **Bon citoyen** et lui envoie sa carte **en message privé** quand elle est prête.
+   - **💬 Discord** : le bot lui donne le rôle **Bon citoyen** et lui envoie sa carte **en message privé** quand elle est prête (déjà lié s'il s'est connecté au début).
 6. La **carte** arrive : **recto** + **verso** (statut, règles, **QR code**). Elle se télécharge en image (recto, verso) ou en **PDF** à imprimer (taille réelle d'une carte bancaire).
 7. Le **QR code** ouvre la page publique `/verifier/<numéro>` : elle dit seulement **« carte valide »** ou **« carte inconnue »**, sans aucune info personnelle.
 8. Bouton **« Supprimer ma carte »** : le joueur peut effacer sa carte lui-même (il doit retaper son numéro).
@@ -64,6 +66,8 @@ Mets-la dans **les deux** Workers. (Sans elle, le site retient tout seul son adr
    - **secret** `DISCORD_BOT_TOKEN`, **secret** `DISCORD_CLIENT_SECRET`
    - variables `DISCORD_CLIENT_ID`, `DISCORD_GUILD_ID`, `DISCORD_ROLE_ID`, `DISCORD_WELCOME_CHANNEL_ID`, `DISCORD_LEAVE_CHANNEL_ID` (facultatif)
 8. Dans `worker-admin`, ajoute aussi `DISCORD_BOT_TOKEN` (secret), `DISCORD_GUILD_ID` et `DISCORD_ROLE_ID` : quand une carte est supprimée, le rôle est retiré.
+   Sur **Cloudflare Pages** : mêmes noms, dans le projet → **Settings → Variables and Secrets**, puis refais un déploiement.
+   Adresse de retour à mettre dans Discord (Redirects) : `https://atlas-rp.pages.dev/discord/callback`.
 9. **Paramètres → Déclencheurs → Déclencheurs Cron → Ajouter** → `* * * * *` (chaque minute).
    C'est lui qui envoie les cartes en message privé, les messages de bienvenue / départ, et fait le ménage.
 

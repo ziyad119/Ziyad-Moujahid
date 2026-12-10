@@ -5,7 +5,7 @@
 // ============================================================
 
 // Augmente ce numéro à chaque changement du schéma : les Workers refont alors les migrations une fois.
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 3;
 
 const TABLES = [
   `CREATE TABLE IF NOT EXISTS cards (
@@ -29,6 +29,8 @@ const TABLES = [
   `CREATE TABLE IF NOT EXISTS activity (
       id INTEGER PRIMARY KEY AUTOINCREMENT, ts TEXT, actor TEXT, actor_role TEXT, action TEXT, target TEXT, details TEXT)`,
   `CREATE TABLE IF NOT EXISTS discord_members (id TEXT PRIMARY KEY, name TEXT)`,
+  // --- version 3 : le joueur se connecte avec Discord AVANT de créer sa carte ---
+  `CREATE TABLE IF NOT EXISTS discord_links (token TEXT PRIMARY KEY, discord_id TEXT, discord_name TEXT, expires INTEGER)`,
 ];
 
 // Colonnes ajoutées après coup (ALTER TABLE silencieux : sans erreur si elles existent déjà)
@@ -102,6 +104,7 @@ export async function cleanup(env) {
     env.DB.prepare('DELETE FROM resets WHERE expires < ?').bind(now),
     env.DB.prepare('DELETE FROM claims WHERE expires < ?').bind(now),
     env.DB.prepare('DELETE FROM oauth_states WHERE expires < ?').bind(now),
+    env.DB.prepare('DELETE FROM discord_links WHERE expires < ?').bind(now),
     env.DB.prepare('DELETE FROM activity WHERE ts < ?').bind(new Date(now - 365 * 86400000).toISOString()),
   ]);
 }

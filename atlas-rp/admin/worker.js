@@ -345,7 +345,7 @@ startxref
 `;
 
 // shared/schema.js
-var SCHEMA_VERSION = 2;
+var SCHEMA_VERSION = 3;
 var TABLES = [
   `CREATE TABLE IF NOT EXISTS cards (
       id TEXT PRIMARY KEY, card_no TEXT UNIQUE, roblox_username TEXT, roblox_key TEXT UNIQUE,
@@ -367,7 +367,9 @@ var TABLES = [
   `CREATE TABLE IF NOT EXISTS oauth_states (state TEXT PRIMARY KEY, card_id TEXT, expires INTEGER)`,
   `CREATE TABLE IF NOT EXISTS activity (
       id INTEGER PRIMARY KEY AUTOINCREMENT, ts TEXT, actor TEXT, actor_role TEXT, action TEXT, target TEXT, details TEXT)`,
-  `CREATE TABLE IF NOT EXISTS discord_members (id TEXT PRIMARY KEY, name TEXT)`
+  `CREATE TABLE IF NOT EXISTS discord_members (id TEXT PRIMARY KEY, name TEXT)`,
+  // --- version 3 : le joueur se connecte avec Discord AVANT de créer sa carte ---
+  `CREATE TABLE IF NOT EXISTS discord_links (token TEXT PRIMARY KEY, discord_id TEXT, discord_name TEXT, expires INTEGER)`
 ];
 var COLUMNS = {
   cards: [

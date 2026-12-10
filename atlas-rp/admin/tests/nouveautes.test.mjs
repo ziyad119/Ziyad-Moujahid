@@ -109,7 +109,8 @@ let r = await call(pub, '/');
 const cols = db.prepare('PRAGMA table_info(cards)').all().map((c) => c.name);
 T('ancienne base : nouvelles colonnes ajoutées toutes seules', ['ready_at', 'access', 'verified', 'thumb', 'verify_code', 'roblox_verified', 'discord_id', 'dm_sent'].every((c) => cols.includes(c)));
 T('ancienne base : nouvelles tables créées', ['settings', 'claims', 'oauth_states', 'activity', 'discord_members'].every((t) => db.prepare("SELECT name FROM sqlite_master WHERE name = ?").get(t)));
-T('version du schéma enregistrée', db.prepare("SELECT v FROM settings WHERE k = 'schema'").get().v === '2');
+T('version du schéma enregistrée', db.prepare("SELECT v FROM settings WHERE k = 'schema'").get().v === '3');
+T('ancienne base : table discord_links créée (connexion Discord avant la carte)', !!db.prepare("SELECT name FROM sqlite_master WHERE name = 'discord_links'").get());
 db.prepare(`INSERT INTO cards (id, card_no, roblox_username, roblox_key, roblox_display, discord, language, birth_date, voice, photo, photo_source, created_at, ready_at, access)
   VALUES ('old1','AB123456','Ancien','ancien','Ancien','vieux','Darija','2008-01-01','13-18',?, 'upload', '2026-01-01T00:00:00Z', 0, ?)`).run(jpeg('ancien'), oldAccess);
 r = await call(pub, '/api/card?code=' + oldAccess);
@@ -249,6 +250,64 @@ T('message privé : lien de vérification + icône du serveur, aucune @mention',
 discord.calls.length = 0;
 await call(pub, '/api/card/png', { method: 'POST', body: { code: code1, png: 'data:image/png;base64,' + PNG.toString('base64') }, env: envD });
 T('message privé envoyé une seule fois', !discord.calls.some((c) => c.path === '/channels/999/messages'));
+
+// ---------- Connexion Discord OBLIGATOIRE avant la carte (plus de nom tapé à la main) ----------
+roblox.users['nouveau'] = { id: '8008', name: 'Nouveau', displayName: 'Nouveau', description: '' };
+ip = '10.0.0.30';
+r = await call(pub, '/api/register', { method: 'POST', body: form('Nouveau', { discord: 'faux_nom' }), env: envD });
+T('Discord activé : carte refusée sans connexion Discord', r.s === 400 && r.j.discordNeeded === true && !card('Nouveau'));
+r = await call(pub, '/api/discord/me', { env: envD });
+T('Discord : pas connecté → aucun nom', r.j.name === null);
+r = await call(pub, '/api/discord/start', { method: 'POST', body: { pre: true }, env: envD });
+const stateP = new URL(r.j.url).searchParams.get('state');
+T('Discord avant la carte : lien d’autorisation + cookie', r.j.url.startsWith('https://discord.com/oauth2/authorize?') && r.c.includes('atlas_oauth=' + stateP));
+// compte Discord déjà utilisé par une carte → refusé tout de suite
+r = await call(pub, `/discord/callback?code=abc&state=${stateP}`, { cookie: 'atlas_oauth=' + stateP, env: envD });
+T('Discord avant la carte : compte qui a déjà une carte → refusé', r.h.get('location') === '/?discord=acarte' && !(r.c || '').includes('atlas_dlink=' + 'x'));
+// nouveau compte Discord
+const oldUser = discord.oauthUser;
+discord.oauthUser = { id: '121212121212121212', username: 'vrai_compte', discriminator: '0' };
+r = await call(pub, '/api/discord/start', { method: 'POST', body: { pre: true }, env: envD });
+const stateQ = new URL(r.j.url).searchParams.get('state');
+discord.calls.length = 0;
+r = await call(pub, `/discord/callback?code=abc&state=${stateQ}`, { cookie: 'atlas_oauth=' + stateQ, env: envD });
+const dl = ((r.c || '').match(/atlas_dlink=([a-f0-9]{48})/) || [])[1];
+T('Discord avant la carte : connecté, cookie secret posé', r.h.get('location') === '/?discord=connecte' && !!dl && /HttpOnly/.test(r.c) && /Secure/.test(r.c));
+T('Discord avant la carte : ajouté au serveur', discord.calls.some((c) => c.method === 'PUT' && c.path === '/guilds/222222/members/121212121212121212'));
+T('Discord : le cookie n’est pas gardé en clair dans la base', !db.prepare('SELECT 1 FROM discord_links WHERE token = ?').get(dl));
+r = await call(pub, '/api/discord/me', { cookie: 'atlas_dlink=' + dl, env: envD });
+T('Discord : la page affiche le vrai nom Discord', r.j.name === 'vrai_compte');
+r = await call(pub, '/api/discord/me', { cookie: 'atlas_dlink=' + 'c'.repeat(48), env: envD });
+T('Discord : faux cookie → aucun nom', r.j.name === null);
+r = await call(pub, '/api/register', { method: 'POST', body: form('Nouveau', { discord: 'faux_nom' }), cookie: 'atlas_dlink=' + dl, env: envD });
+const cn = card('Nouveau');
+T('carte créée avec le VRAI nom Discord (le nom tapé est ignoré)', r.s === 200 && cn.discord === 'vrai_compte' && cn.discord_name === 'vrai_compte' && cn.discord_id === '121212121212121212' && r.j.discordName === 'vrai_compte');
+T('3 minutes toujours respectées', cn.ready_at > Date.now() + 170000);
+T('connexion Discord utilisée une seule fois', /atlas_dlink=;/.test(r.c || '') && db.prepare('SELECT COUNT(*) AS n FROM discord_links').get().n === 0);
+ip = '10.0.0.31';
+roblox.users['deuxieme'] = { id: '8009', name: 'Deuxieme', displayName: 'Deuxieme', description: '' };
+r = await call(pub, '/api/register', { method: 'POST', body: form('Deuxieme'), cookie: 'atlas_dlink=' + dl, env: envD });
+T('même connexion réutilisée → refusée', r.s === 400 && r.j.discordNeeded === true && !card('Deuxieme'));
+// « changer de compte » efface la connexion
+r = await call(pub, '/api/discord/start', { method: 'POST', body: { pre: true }, env: envD });
+const stateR = new URL(r.j.url).searchParams.get('state');
+discord.oauthUser = { id: '131313131313131313', username: 'autre', discriminator: '0' };
+r = await call(pub, `/discord/callback?code=abc&state=${stateR}`, { cookie: 'atlas_oauth=' + stateR, env: envD });
+const dl2 = ((r.c || '').match(/atlas_dlink=([a-f0-9]{48})/) || [])[1];
+r = await call(pub, '/api/discord/forget', { method: 'POST', body: {}, cookie: 'atlas_dlink=' + dl2, env: envD });
+r = await call(pub, '/api/discord/me', { cookie: 'atlas_dlink=' + dl2, env: envD });
+T('« changer de compte » : ancienne connexion effacée', r.j.name === null);
+discord.oauthUser = oldUser;
+// rôle + message privé : donnés quand la carte est prête (comme avant)
+db.prepare("UPDATE cards SET ready_at = ? WHERE roblox_key = 'nouveau'").run(Date.now() - 120000);
+discord.calls.length = 0;
+r = await call(pub, '/api/card/png', { method: 'POST', body: { code: db.prepare("SELECT access FROM cards WHERE roblox_key = 'nouveau'").get().access, png: 'data:image/png;base64,' + PNG.toString('base64') }, env: envD });
+T('carte prête : rôle donné + carte en message privé', r.j.dm === true && card('Nouveau').role_given === 1 && discord.calls.some((c) => c.path.endsWith('/members/121212121212121212/roles/333333')));
+// Sans réglage Discord : l'ancien champ texte marche toujours (le site ne casse pas)
+ip = '10.0.0.32';
+roblox.users['sansdiscord'] = { id: '8010', name: 'SansDiscord', displayName: 'SansDiscord', description: '' };
+r = await call(pub, '/api/register', { method: 'POST', body: form('SansDiscord'), env });
+T('Discord pas réglé : le nom tapé marche encore (aucune panne)', r.s === 200 && card('SansDiscord').discord === 'dc_SansDiscord');
 
 // Cron : carte liée mais page fermée → le bot envoie quand même rôle + message
 db.prepare("UPDATE cards SET discord_id = '555555555555', discord_name = 'v', role_given = 0, dm_sent = 0, ready_at = ? WHERE roblox_key = 'victime'").run(Date.now() - 120000);

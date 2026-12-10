@@ -67,7 +67,7 @@ async function register(req, env, url) {
   const b = await readJson(req, 1500000);
   if (!b) return json({ error: 'Données invalides.' }, 400);
   const username = String(b.username || '').trim();
-  const discord = String(b.discord || '').trim().slice(0, 40);
+  let discord = String(b.discord || '').trim().slice(0, 40);
   const language = String(b.language || '');
   const birth = String(b.birthDate || '');
   let voice = String(b.voice || '');
@@ -81,7 +81,15 @@ async function register(req, env, url) {
   else if (age < 18 && voice !== '13-18') return json({ error: 'Avec ton âge, coche « Voice chat 13 – 18 ans ».' }, 400);
   else if (age >= 18 && voice !== '18+') return json({ error: 'Avec ton âge, coche « Voice chat 18 ans + ».' }, 400);
   if (b.policies !== true) return json({ error: 'Tu dois accepter nos politiques.' }, 400);
-  if (discord.length < 2) return json({ error: "Écris ton nom d'utilisateur Discord." }, 400);
+  // Discord : si la connexion Discord est activée, le nom vient de Discord lui-même (impossible de tricher)
+  let link = null;
+  if (oauthOn(env)) {
+    link = await discordLink(env, req);
+    if (!link) return json({ error: 'Connecte ton compte Discord.', discordNeeded: true }, 400);
+    discord = link.discord_name.slice(0, 40);
+    const used = await env.DB.prepare('SELECT id FROM cards WHERE discord_id = ?').bind(link.discord_id).first();
+    if (used) return json({ error: 'Ce compte Discord a déjà une carte. Retrouve-la avec ton lien, ou demande au staff.' }, 409);
+  } else if (discord.length < 2) return json({ error: "Écris ton nom d'utilisateur Discord." }, 400);
   const upload = validImageDataUrl(b.photo, 700000);
   if (!upload) return json({ error: 'Poste ta photo de profil Roblox.' }, 400);
   const upThumb = validImageDataUrl(b.thumb, 80000);
@@ -134,10 +142,11 @@ async function register(req, env, url) {
     try {
       await env.DB.prepare(`INSERT INTO cards (id, card_no, roblox_username, roblox_key, roblox_display, roblox_id, discord, language,
         birth_date, voice, photo, photo_source, role, policies_accepted, created_at, updated_at, ready_at, access, upload,
-        thumb, verify_code, roblox_verified, roblox_verified_at)
-        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,'Bon citoyen',1,?,?,?,?,?,?,?,?,?)`)
+        thumb, verify_code, roblox_verified, roblox_verified_at, discord_id, discord_name)
+        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,'Bon citoyen',1,?,?,?,?,?,?,?,?,?,?,?)`)
         .bind(id, no, realName, key, display, rid || (claim ? claim.roblox_id : null), discord, language, birth, voice, photoRef, source,
-          now, now, readyAt, access, uploadRef, thumbRef, verifyCode, claim ? 1 : 0, claim ? now : null)
+          now, now, readyAt, access, uploadRef, thumbRef, verifyCode, claim ? 1 : 0, claim ? now : null,
+          link ? link.discord_id : null, link ? link.discord_name : null)
         .run();
       break;
     } catch (e) {
@@ -145,8 +154,10 @@ async function register(req, env, url) {
     }
   }
   if (claim) await env.DB.prepare('DELETE FROM claims WHERE token = ?').bind(claim.token).run();
+  if (link) await env.DB.prepare('DELETE FROM discord_links WHERE token = ?').bind(link.token).run();
   await rememberOrigin(env, url);
-  return json({ pending: true, code: access, remaining: WAIT_MS, verifyCode: claim ? null : verifyCode, robloxVerified: !!claim });
+  return json({ pending: true, code: access, remaining: WAIT_MS, verifyCode: claim ? null : verifyCode, robloxVerified: !!claim,
+    discordName: link ? link.discord_name : null }, 200, link ? { 'Set-Cookie': linkCookie('', 0) } : {});
 }
 
 // Récupérer la carte quand le bot a fini (avec le code secret du joueur)
@@ -272,10 +283,38 @@ async function apply(req, env) {
 const OAUTH_COOKIE = 'atlas_oauth';
 const oauthCookie = (v, maxAge) => `${OAUTH_COOKIE}=${v}; Path=/discord; HttpOnly; Secure; SameSite=Lax; Max-Age=${maxAge}`;
 
+// Connexion Discord AVANT la carte : le joueur ne tape plus son nom, il se connecte.
+const LINK_COOKIE = 'atlas_dlink';
+const linkCookie = (v, maxAge) => `${LINK_COOKIE}=${v}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${maxAge}`;
+
+async function discordLink(env, req) {
+  const t = getCookie(req, LINK_COOKIE);
+  if (!t || !CODE_RE.test(t)) return null;
+  return await env.DB.prepare('SELECT token, discord_id, discord_name FROM discord_links WHERE token = ? AND expires > ?')
+    .bind(await sha256(t), Date.now()).first();
+}
+
+async function discordMe(req, env) {
+  const l = oauthOn(env) ? await discordLink(env, req) : null;
+  return json({ name: l ? l.discord_name : null });
+}
+
+async function discordForget(req, env) {
+  const l = await discordLink(env, req);
+  if (l) await env.DB.prepare('DELETE FROM discord_links WHERE token = ?').bind(l.token).run();
+  return json({ ok: true }, 200, { 'Set-Cookie': linkCookie('', 0) });
+}
+
 async function discordStart(req, env, url) {
   if (!oauthOn(env)) return json({ error: 'La connexion Discord n’est pas encore activée.' }, 400);
   if (await limited(env, req, 'oauth', 15, 600000)) return json({ error: 'Trop d’essais. Attends 10 minutes.' }, 429);
   const b = await readJson(req);
+  if (b && b.pre === true) { // avant la carte
+    const state = randHex(24);
+    await env.DB.prepare('INSERT INTO oauth_states (state, card_id, expires) VALUES (?,NULL,?)')
+      .bind(await sha256(state), Date.now() + 600000).run();
+    return json({ url: authorizeUrl(env, url.origin + '/discord/callback', state) }, 200, { 'Set-Cookie': oauthCookie(state, 600) });
+  }
   const c = b && (await cardByCode(env, b.code, 'id, discord_id'));
   if (!c) return json({ error: 'Carte introuvable.' }, 404);
   if (c.discord_id) return json({ error: 'Un compte Discord est déjà lié à cette carte.' }, 400);
@@ -294,6 +333,7 @@ async function discordCallback(req, env, url) {
   const st = await env.DB.prepare('SELECT card_id FROM oauth_states WHERE state = ? AND expires > ?').bind(h, Date.now()).first();
   await env.DB.prepare('DELETE FROM oauth_states WHERE state = ?').bind(h).run();
   if (!st) return redirect('/?discord=erreur', clear);
+  if (!st.card_id) return discordPreCallback(env, url, clear);
   const card = await env.DB.prepare('SELECT id, card_no, access, ready_at, discord_id, role_given FROM cards WHERE id = ?').bind(st.card_id).first();
   if (!card) return redirect('/?discord=erreur', clear);
   const back = (s) => redirect(`/?carte=${card.access}&discord=${s}`, clear);
@@ -316,6 +356,26 @@ async function discordCallback(req, env, url) {
   }
   await rememberOrigin(env, url);
   return back('ok');
+}
+
+// Retour de Discord avant la carte : on retient le compte (30 min) dans un cookie secret
+async function discordPreCallback(env, url, clear) {
+  const code = url.searchParams.get('code');
+  if (url.searchParams.get('error') || !code) return redirect('/?discord=annule', clear);
+  const token = await exchangeCode(env, code, url.origin + '/discord/callback');
+  if (!token) return redirect('/?discord=erreur', clear);
+  const u = await oauthUser(token);
+  if (!u) return redirect('/?discord=erreur', clear);
+  const used = await env.DB.prepare('SELECT id FROM cards WHERE discord_id = ?').bind(u.id).first();
+  if (used) return redirect('/?discord=acarte', clear);
+  await joinGuild(env, u.id, token); // l'ajoute au serveur s'il n'y est pas encore
+  const t = randHex(24);
+  await env.DB.prepare('INSERT INTO discord_links (token, discord_id, discord_name, expires) VALUES (?,?,?,?)')
+    .bind(await sha256(t), u.id, String(u.name).slice(0, 40), Date.now() + 1800000).run();
+  await rememberOrigin(env, url);
+  const h = redirect('/?discord=connecte', clear);
+  h.headers.append('Set-Cookie', linkCookie(t, 1800));
+  return h;
 }
 
 // La page envoie l'image de la carte : le bot la met en pièce jointe du message privé
@@ -379,6 +439,8 @@ export default {
     if (p === '/api/claim/start' && m === 'POST') return claimStart(req, env);
     if (p === '/api/claim/check' && m === 'POST') return claimCheck(req, env);
     if (p === '/api/discord/start' && m === 'POST') return discordStart(req, env, url);
+    if (p === '/api/discord/me' && m === 'GET') return discordMe(req, env);
+    if (p === '/api/discord/forget' && m === 'POST') return discordForget(req, env);
     if (p === '/discord/callback' && m === 'GET') return discordCallback(req, env, url);
     if (p === '/api/card/png' && m === 'POST') return cardPng(req, env, url);
     if (p === '/api/card/delete' && m === 'POST') return selfDelete(req, env);
