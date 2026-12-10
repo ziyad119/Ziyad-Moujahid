@@ -2,20 +2,21 @@
 name = "worker-emergency-hamburg"
 main = "worker.js"
 compatibility_date = "2026-12-01"
+keep_vars = true                       # garde les variables réglées dans le tableau de bord Cloudflare
 
 [[d1_databases]]
 binding = "DB"                         # ne pas changer : le code utilise env.DB
 database_name = "atlas-rp"
-database_id = "REMPLACE_PAR_L_ID_DE_TA_BASE_D1"   # même base que worker-admin
+database_id = "9f7aa156-dff4-4e80-a581-1f4dd5a5e0fd"   # même base que worker-admin
 
 # Facultatif : photos dans R2 (même bucket que worker-admin)
 # [[r2_buckets]]
 # binding = "PHOTOS"
 # bucket_name = "atlas-rp-photos"
 
-# Facultatif : le bot Discord envoie les cartes et les messages chaque minute
-# [triggers]
-# crons = ["* * * * *"]
+# Chaque minute : ménage de la base + (si Discord est réglé) envoi des cartes et messages
+[triggers]
+crons = ["* * * * *"]
 
 # Facultatif : réglages publics (pas secrets)
 # [vars]

@@ -2,11 +2,12 @@
 name = "worker-admin"
 main = "worker.js"
 compatibility_date = "2026-12-01"
+keep_vars = true                       # garde les variables réglées dans le tableau de bord Cloudflare
 
 [[d1_databases]]
 binding = "DB"                         # ne pas changer : le code utilise env.DB
 database_name = "atlas-rp"
-database_id = "REMPLACE_PAR_L_ID_DE_TA_BASE_D1"   # même base que worker-emergency-hamburg
+database_id = "9f7aa156-dff4-4e80-a581-1f4dd5a5e0fd"   # même base que worker-emergency-hamburg
 
 # Facultatif : photos dans R2 (même bucket que worker-emergency-hamburg)
 # [[r2_buckets]]
