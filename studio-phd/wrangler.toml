@@ -1,0 +1,16 @@
+# Cloudflare Pages : `npx wrangler pages deploy .` depuis ce dossier
+name = "studio-phd"
+compatibility_date = "2026-11-01"
+pages_build_output_dir = "."
+
+# IA du robot (Workers AI, incluse dans le compte Cloudflare)
+[ai]
+binding = "AI"
+
+# Remarques des visiteurs (optionnel) : crée un KV puis mets son id ici
+# [[kv_namespaces]]
+# binding = "FEEDBACK"
+# id = "REMPLACE_PAR_L_ID_DU_KV"
+
+# Le jeton admin pour lire les remarques se met en SECRET (jamais ici) :
+#   npx wrangler pages secret put ADMIN_TOKEN

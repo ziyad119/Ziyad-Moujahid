@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Studio PHD — Montage vidéo automatique</title>
+<meta name="description" content="Monte tes vidéos automatiquement avec un rendu de très haute qualité, directement dans ton navigateur.">
+<meta name="theme-color" content="#0b0b14">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="logo">▶</span>Studio <b>PHD</b></div>
+  <nav class="tabs">
+    <button data-view="studio" class="active">🎬 Montage</button>
+    <button data-view="gallery">🖼️ Galerie</button>
+    <button data-view="feedback">💬 Remarques</button>
+  </nav>
+  <button id="installBtn" class="btn ghost" hidden>⬇ Installer l'app</button>
+</header>
+
+<main>
+  <!-- ===================== MONTAGE ===================== -->
+  <section id="view-studio" class="view active">
+    <div class="stage">
+      <div class="player" id="player">
+        <canvas id="screen" width="1920" height="1080"></canvas>
+        <div id="emptyHint" class="empty">
+          <div class="big">🎞️</div>
+          <p>Importe tes vidéos et photos (ou prends-en dans la <a href="#" data-goto="gallery">Galerie</a>),<br>puis clique sur <b>✨ Auto-montage PHD</b>.</p>
+        </div>
+      </div>
+
+      <div class="transport">
+        <button id="playBtn" class="btn round" title="Lecture (Espace)">▶</button>
+        <span id="timeLbl" class="time">0:00 / 0:00</span>
+        <input type="range" id="scrub" min="0" max="1000" value="0" aria-label="Position">
+        <select id="aspectSel" title="Format">
+          <option value="16:9">16:9 YouTube</option>
+          <option value="9:16">9:16 TikTok / Reels</option>
+          <option value="1:1">1:1 Instagram</option>
+        </select>
+        <select id="resSel" title="Qualité">
+          <option value="1080">1080p Full HD</option>
+          <option value="720">720p</option>
+          <option value="1440">1440p 2K</option>
+        </select>
+        <button id="exportBtn" class="btn primary">⤓ Exporter</button>
+      </div>
+
+      <div id="exportBar" class="exportbar" hidden>
+        <div class="bar"><i id="exportFill"></i></div>
+        <span id="exportLbl"></span>
+        <button id="exportCancel" class="btn ghost small">Annuler</button>
+      </div>
+
+      <div class="timeline-head"><h3>Timeline</h3><span id="tlInfo" class="muted"></span></div>
+      <div id="timeline" class="timeline"></div>
+    </div>
+
+    <aside class="side">
+      <div class="card">
+        <h3><span class="num">1</span> Médias</h3>
+        <label class="drop" id="drop">
+          <input type="file" id="fileIn" multiple accept="video/*,image/*" hidden>
+          <span>📥 Glisse tes vidéos & photos ici<br><small>ou clique pour choisir · rien n'est envoyé sur Internet</small></span>
+        </label>
+      </div>
+
+      <div class="card swarm">
+        <h3><span class="num">2</span> Auto-montage <span class="badge">100 000 agents</span></h3>
+        <canvas id="swarmCv" width="400" height="250" title="Chaque point = un micro-agent"></canvas>
+        <div class="swarm-stats"><b id="swarmCount">0</b> / 100 000 micro-agents · <span id="swarmCores"></span></div>
+        <button id="autoBtn" class="btn primary wide">✨ Lancer l'auto-montage PHD</button>
+        <p id="swarmLog" class="log"></p>
+      </div>
+
+      <div class="card">
+        <h3><span class="num">3</span> Étalonnage</h3>
+        <div class="chips" id="looks"></div>
+        <div class="sliders" id="sliders"></div>
+      </div>
+
+      <div class="card">
+        <h3><span class="num">4</span> Textes</h3>
+        <label class="field">Titre d'ouverture<input id="titleIn" maxlength="60" placeholder="Mon film"></label>
+        <label class="field">Sous-titre<input id="subIn" maxlength="80" placeholder="Été 2026"></label>
+        <label class="field">Texte de fin<input id="endIn" maxlength="60" placeholder="Merci d'avoir regardé"></label>
+      </div>
+
+      <div class="card">
+        <h3><span class="num">5</span> Musique & son</h3>
+        <label class="field">Musique
+          <select id="musicSel">
+            <option value="synth">🎹 Musique originale générée</option>
+            <option value="file">📁 Ma musique…</option>
+            <option value="none">🔇 Aucune</option>
+          </select>
+        </label>
+        <input type="file" id="musicIn" accept="audio/*" hidden>
+        <div class="sliders" id="audioSliders"></div>
+      </div>
+    </aside>
+  </section>
+
+  <!-- ===================== GALERIE ===================== -->
+  <section id="view-gallery" class="view">
+    <div class="gallery-head">
+      <h2>Galerie offerte</h2>
+      <p class="muted">Vidéos et photos créées par le studio, libres d'utilisation. Ajoute-les à ton montage ou télécharge-les.</p>
+    </div>
+    <h3>🎥 Vidéos</h3>
+    <div id="galVideos" class="grid"></div>
+    <h3>📷 Photos</h3>
+    <div id="galPhotos" class="grid"></div>
+  </section>
+
+  <!-- ===================== REMARQUES ===================== -->
+  <section id="view-feedback" class="view">
+    <div class="gallery-head">
+      <h2>Remarques</h2>
+      <p class="muted">Tout ce que tu dis au robot 🤖 comme remarque est noté ici. Le robot applique aussi tout de suite ce qu'il peut sur ta vidéo.</p>
+    </div>
+    <div id="fbList" class="fblist"></div>
+    <details class="admin">
+      <summary>Espace propriétaire (remarques de tous les visiteurs)</summary>
+      <form id="adminForm" class="row">
+        <input id="adminTok" type="password" placeholder="Jeton admin" autocomplete="off">
+        <button class="btn">Charger</button>
+      </form>
+      <div id="fbServer" class="fblist"></div>
+    </details>
+  </section>
+</main>
+
+<button id="botFab" class="fab" title="Parler au robot">🤖</button>
+<div id="chat" class="chat" hidden>
+  <div class="chat-head">
+    <span>🤖 Robot PHD</span><span id="botMode" class="muted small"></span>
+    <button id="chatClose" class="x" title="Fermer">✕</button>
+  </div>
+  <div id="msgs" class="msgs" aria-live="polite"></div>
+  <div class="quick" id="quick"></div>
+  <form id="chatForm" class="chat-form">
+    <input id="chatIn" maxlength="1000" autocomplete="off" placeholder="Parle-moi de n'importe quoi, ou dis une remarque…">
+    <button class="btn primary">➤</button>
+  </form>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script src="js/scenes.js"></script>
+<script src="js/music.js"></script>
+<script src="js/swarm.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/chat.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
