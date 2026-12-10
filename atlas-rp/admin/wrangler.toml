@@ -8,7 +8,20 @@ binding = "DB"                         # ne pas changer : le code utilise env.DB
 database_name = "atlas-rp"
 database_id = "REMPLACE_PAR_L_ID_DE_TA_BASE_D1"   # même base que worker-emergency-hamburg
 
-# Facultatif, pour « mot de passe oublié » par e-mail :
+# Facultatif : photos dans R2 (même bucket que worker-emergency-hamburg)
+# [[r2_buckets]]
+# binding = "PHOTOS"
+# bucket_name = "atlas-rp-photos"
+
+# Facultatif : réglages publics (pas secrets)
 # [vars]
+# PUBLIC_URL = "https://worker-emergency-hamburg.toncompte.workers.dev"
+# TURNSTILE_SITE_KEY = "0x4AAAA..."
+# DISCORD_GUILD_ID = "..."
+# DISCORD_ROLE_ID = "..."
 # MAIL_FROM = "Atlas RP <noreply@ton-domaine.com>"
-# Et le secret (jamais dans ce fichier) : npx wrangler secret put RESEND_API_KEY
+
+# Les secrets ne vont JAMAIS dans ce fichier :
+#   npx wrangler secret put RESEND_API_KEY
+#   npx wrangler secret put TURNSTILE_SECRET
+#   npx wrangler secret put DISCORD_BOT_TOKEN

@@ -26,12 +26,24 @@ Toutes les failles ci-dessous ont été **corrigées et testées** (25 tests aut
 - Photos acceptées seulement en PNG, JPEG ou WebP (pas de SVG), avec une taille maximale.
 - Les développeurs voient les cartes mais ne peuvent ni vérifier, ni supprimer, ni gérer l'équipe.
 
-## Risques qui restent (à améliorer avec Claude Code)
+## Version 2 : ce qui a été ajouté
 
-1. **Preuve que le compte Roblox appartient au joueur** : pas encore de vérification par code dans la description Roblox.
-   En attendant, le staff peut marquer une carte « vérifiée ».
-2. **Le rôle Discord « Bon citoyen »** n'est pas donné automatiquement (il faut un bot Discord).
-3. **Mot de passe oublié par e-mail** : il faut un compte Resend et, pour écrire à tout le monde, un nom de domaine vérifié.
-4. **Données de joueurs mineurs** (date de naissance, photo) : garder l'accès réservé à l'équipe, supprimer les cartes à la demande,
-   ne jamais rendre la base publique.
-5. **Anti-robots** : ajouter Cloudflare Turnstile pour bloquer les robots qui changent d'adresse IP.
+| # | Risque | Protection |
+|---|---|---|
+| 11 | Quelqu'un fait une carte avec le compte Roblox d'un autre. | Code `ATLAS-XXXX` à mettre dans la **description Roblox**, lu directement sur `users.roblox.com`. Tampon « COMPTE ROBLOX » seulement si le code y est. Le vrai propriétaire peut **récupérer** une carte prise par un autre. |
+| 12 | Robots qui changent d'adresse IP. | **Cloudflare Turnstile** sur l'inscription, la candidature, la connexion admin et « mot de passe oublié » (vérifié côté serveur). |
+| 13 | Faux lien Discord (CSRF OAuth). | `state` aléatoire, à usage unique, valable 10 min, lié à un cookie `SameSite=Lax`. Un Discord ne peut être lié qu'à **une seule** carte. |
+| 14 | Messages Discord piégés (@everyone, liens). | `allowed_mentions` vide, textes des joueurs nettoyés. Le jeton du bot est un **secret**, jamais affiché ni écrit dans les logs. |
+| 15 | Base trop lourde / photos lentes. | Photos dans **R2**, miniatures pour la liste admin, image limitée (PNG / JPEG / WebP, taille max), carte PNG vérifiée avant d'être gardée. |
+| 16 | Page publique `/verifier` qui révèle des données. | Elle dit **seulement** « valide » ou « inconnue ». Aucun nom, âge ou photo. Limitée à 60 recherches / 10 min par IP. |
+| 17 | Actions de l'équipe sans trace. | **Journal** (patron seulement) de chaque action sensible, gardé 1 an. Jamais de mot de passe dedans. |
+| 18 | Export de données. | **CSV** réservé au patron, protégé contre l'injection de formules Excel, et noté dans le journal. |
+| 19 | Données de mineurs gardées pour toujours. | Le joueur peut **supprimer sa carte** lui-même ; la suppression efface aussi les photos R2 et retire le rôle Discord. Ménage automatique des vieilles sessions, codes et liens. |
+| 20 | Clickjacking / fuites. | En plus : `Strict-Transport-Security`, `Cross-Origin-Opener-Policy`. La CSP n'autorise que Turnstile en plus du site. |
+
+## Risques qui restent
+
+1. **Mot de passe oublié par e-mail** : il faut un compte Resend et, pour écrire à tout le monde, un nom de domaine vérifié.
+2. **Données de joueurs mineurs** : garder l'accès réservé à l'équipe, ne jamais rendre la base publique, ne pas partager l'export CSV.
+3. **Bot Discord** : si son jeton fuit, le changer tout de suite (Developer Portal → Bot → Reset Token) et mettre le nouveau dans le secret.
+4. **Roblox** peut changer ou limiter son API : la vérification par description s'arrêtera alors, mais le staff peut toujours vérifier à la main.

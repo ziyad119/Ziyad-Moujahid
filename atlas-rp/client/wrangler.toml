@@ -7,3 +7,27 @@ compatibility_date = "2026-12-01"
 binding = "DB"                         # ne pas changer : le code utilise env.DB
 database_name = "atlas-rp"
 database_id = "REMPLACE_PAR_L_ID_DE_TA_BASE_D1"   # même base que worker-admin
+
+# Facultatif : photos dans R2 (même bucket que worker-admin)
+# [[r2_buckets]]
+# binding = "PHOTOS"
+# bucket_name = "atlas-rp-photos"
+
+# Facultatif : le bot Discord envoie les cartes et les messages chaque minute
+# [triggers]
+# crons = ["* * * * *"]
+
+# Facultatif : réglages publics (pas secrets)
+# [vars]
+# PUBLIC_URL = "https://worker-emergency-hamburg.toncompte.workers.dev"
+# TURNSTILE_SITE_KEY = "0x4AAAA..."
+# DISCORD_CLIENT_ID = "..."
+# DISCORD_GUILD_ID = "..."
+# DISCORD_ROLE_ID = "..."
+# DISCORD_WELCOME_CHANNEL_ID = "..."
+# DISCORD_LEAVE_CHANNEL_ID = "..."
+
+# Les secrets ne vont JAMAIS dans ce fichier :
+#   npx wrangler secret put TURNSTILE_SECRET
+#   npx wrangler secret put DISCORD_BOT_TOKEN
+#   npx wrangler secret put DISCORD_CLIENT_SECRET
