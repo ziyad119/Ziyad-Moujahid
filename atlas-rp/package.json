@@ -1,0 +1,17 @@
+{
+  "name": "atlas-rp",
+  "private": true,
+  "type": "module",
+  "description": "Atlas RP : carte d'identité RP (worker public) + espace admin (worker admin). Construit 2 fichiers worker.js à coller dans Cloudflare.",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node build.mjs && node admin/tests/securite.test.mjs && node admin/tests/nouveautes.test.mjs",
+    "local": "node build.mjs && node admin/tests/serveur-local.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0",
+    "jsqr": "^1.4.0",
+    "qrcode-generator": "^2.0.4"
+  },
+  "version": "2.0.0"
+}

@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex"><meta name="theme-color" content="#070a14"><title>Atlas RP · Admin</title>
+<style>
+:root{--bg:#070a14;--card:#111830;--line:#24305a;--gold:#e9c46a;--red:#c1272d;--green:#0a8f4a;--blue:#1e5bd8;--txt:#e8ecf6;--mut:#8f9bb8}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:var(--txt);background:var(--bg);min-height:100vh;-webkit-text-size-adjust:100%}
+.top{height:6px;background:linear-gradient(90deg,var(--red),#d4a640,var(--green))}
+.wrap{max-width:1000px;margin:0 auto;padding:18px 14px 60px}
+.brand{display:flex;align-items:center;gap:10px}.brand b{font-size:24px;letter-spacing:3px;color:var(--gold);font-weight:900}
+.box{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;margin-top:14px}
+.narrow{max-width:420px;margin:40px auto}
+label.f{display:block;font-weight:700;font-size:14px;margin:14px 0 6px}
+input,select{width:100%;padding:12px 13px;border-radius:12px;border:1px solid var(--line);background:#0b1124;color:var(--txt);font-size:16px}
+.btn{padding:13px 16px;border:0;border-radius:12px;background:var(--blue);color:#fff;font-size:15px;font-weight:800;cursor:pointer;min-height:46px}
+.btn.full{width:100%;margin-top:18px}.btn.red{background:var(--red)}.btn.ghost{background:#1b2547}.btn.green{background:#0a6b3a}.btn.sm{padding:8px 11px;font-size:13px;min-height:38px}
+.btn:disabled{opacity:.6}
+.link{background:none;border:0;color:#7fb0ff;text-decoration:underline;cursor:pointer;font-size:14px;margin-top:12px;padding:0}
+.msg{padding:12px;border-radius:12px;margin-top:14px;display:none}.msg.e{background:rgba(193,39,45,.18);border:1px solid var(--red);color:#ffd2d4}.msg.o{background:rgba(10,143,74,.18);border:1px solid var(--green);color:#cff5df}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.tabs{display:flex;gap:8px;margin-top:14px;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:2px}
+.tab{flex:1 0 auto;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:#0b1124;color:var(--txt);font-weight:800;cursor:pointer;white-space:nowrap}
+.tab.on{background:var(--blue);border-color:var(--blue)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;margin-top:14px}
+.it{background:#0b1124;border:1px solid var(--line);border-radius:14px;padding:9px;cursor:pointer;text-align:center}
+.it img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;border:2px solid #d4a640;background:#060912}
+.it b{display:block;margin-top:8px;word-break:break-all}.it small{color:var(--mut)}
+.pill{display:inline-block;padding:3px 9px;border-radius:20px;background:#1b2547;font-size:12px;margin:5px 2px 0}
+.row{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.row .who{min-width:200px}.row .who small{color:var(--mut);display:block}
+.acts{display:flex;gap:6px;flex-wrap:wrap}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.75);display:flex;align-items:center;justify-content:center;z-index:9;padding:10px}
+.sheet{background:var(--card);border-radius:20px;max-width:760px;width:100%;max-height:94vh;overflow:auto;padding:16px}
+canvas{display:block;width:100%;height:auto;border-radius:14px;margin-bottom:10px}
+.hide{display:none!important}.mut{color:var(--mut)}
+.stats{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-top:14px}.st{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px;text-align:center}
+.st b{display:block;font-size:24px;color:var(--gold)}.st small{color:var(--mut);font-size:12px}
+@media(max-width:760px){.stats{grid-template-columns:repeat(3,1fr)}}
+.log{font-size:14px}.log .row{padding:9px 0}.log time{color:var(--mut);font-size:12px;display:block}
+h3{margin:0 0 6px}
+</style></head><body><div class="top"></div><div class="wrap">
+<div class="bar"><div class="brand"><svg width="32" height="32" viewBox="0 0 200 200" aria-hidden="true"><path d="M100,8 L154,174 L12,71 L188,71 L46,174 Z" fill="none" stroke="#19a45a" stroke-width="16"/></svg><b>ATLAS RP</b><span class="mut">· Admin</span></div>
+<div id="who" class="hide"><span id="whoTxt" class="mut"></span> <button class="btn ghost sm" id="logout">Déconnexion</button></div></div>
+
+<!-- Connexion -->
+<div id="vLogin" class="box narrow hide">
+  <h3>Connexion</h3><p class="mut">Espace réservé au patron, au staff et aux développeurs.</p>
+  <label class="f">E-mail</label><input id="le" type="email" autocomplete="username">
+  <label class="f">Mot de passe</label><input id="lp" type="password" autocomplete="current-password">
+  <div id="tsLogin" style="margin-top:14px"></div>
+  <div class="msg e" id="lm"></div>
+  <button class="btn full" id="lb">Se connecter</button>
+  <button class="link" id="toForgot">Mot de passe oublié ?</button>
+</div>
+
+<!-- Mot de passe oublié -->
+<div id="vForgot" class="box narrow hide">
+  <h3>Mot de passe oublié</h3><p class="mut">Entre ton e-mail : tu recevras un lien pour choisir un nouveau mot de passe.</p>
+  <label class="f">E-mail</label><input id="fe" type="email">
+  <div id="tsForgot" style="margin-top:14px"></div>
+  <div class="msg" id="fm"></div>
+  <button class="btn full" id="fb">Envoyer le lien</button>
+  <button class="link" id="toLogin1">← Retour à la connexion</button>
+</div>
+
+<!-- Nouveau mot de passe (lien reçu par e-mail) -->
+<div id="vReset" class="box narrow hide">
+  <h3>Nouveau mot de passe</h3>
+  <label class="f">Nouveau mot de passe (8 caractères minimum)</label><input id="rp" type="password" autocomplete="new-password">
+  <label class="f">Confirme le mot de passe</label><input id="rp2" type="password" autocomplete="new-password">
+  <div class="msg" id="rm"></div>
+  <button class="btn full" id="rb">Enregistrer</button>
+  <button class="link" id="toLogin2">← Retour à la connexion</button>
+</div>
+
+<!-- Changement de mot de passe obligatoire -->
+<div id="vForce" class="box narrow hide">
+  <h3>🔒 Change ton mot de passe</h3>
+  <p class="mut">Pour ta sécurité, tu dois choisir un nouveau mot de passe avant de continuer (le mot de passe actuel est provisoire).</p>
+  <label class="f">Mot de passe actuel</label><input id="xc" type="password" autocomplete="current-password">
+  <label class="f">Nouveau mot de passe (8 caractères minimum)</label><input id="xn" type="password" autocomplete="new-password">
+  <label class="f">Confirme le nouveau mot de passe</label><input id="xn2" type="password" autocomplete="new-password">
+  <div class="msg" id="xm"></div>
+  <button class="btn full" id="xb">Enregistrer et continuer</button>
+</div>
+
+<!-- Tableau de bord -->
+<div id="vApp" class="hide">
+  <div class="stats" id="stats"></div>
+  <div class="tabs"><button class="tab on" data-t="cards">🪪 Cartes</button><button class="tab hide" data-t="apps" id="tabApps">📝 Demandes <span id="appCount"></span></button><button class="tab hide" data-t="log" id="tabLog">📜 Journal</button><button class="tab" data-t="settings">⚙️ Paramètres</button></div>
+  <div id="tCards" class="box">
+    <div class="bar"><h3>Toutes les cartes <span id="count" class="mut"></span></h3><a class="btn ghost sm hide" id="csv" href="/api/export.csv">⬇️ Export CSV</a></div>
+    <input id="q" placeholder="🔎 Nom Roblox, pseudo Discord ou N° de carte" style="margin-top:10px">
+    <div class="grid" id="grid"></div>
+    <p class="mut hide" id="empty">Aucune carte pour l'instant.</p>
+  </div>
+  <div id="tApps" class="box hide">
+    <h3>📝 Demandes pour devenir staff ou développeur</h3>
+    <p class="mut">Accepte une demande puis crée son compte dans Paramètres → L'équipe (le patron le fait).</p>
+    <div id="apps"></div>
+    <p class="mut hide" id="appsEmpty">Aucune demande pour l'instant.</p>
+  </div>
+  <div id="tLog" class="box hide">
+    <h3>📜 Journal d'activité</h3>
+    <p class="mut">Qui a fait quoi, et quand (connexions, vérifications, suppressions, équipe…). Gardé 1 an.</p>
+    <div id="logList" class="log"></div>
+    <button class="btn ghost full hide" id="logMore">Voir plus</button>
+  </div>
+  <div id="tSettings" class="hide">
+    <div class="box">
+      <h3>🔑 Mon mot de passe</h3>
+      <label class="f">Mot de passe actuel</label><input id="pc" type="password" autocomplete="current-password">
+      <label class="f">Nouveau mot de passe (8 caractères minimum)</label><input id="pn" type="password" autocomplete="new-password">
+      <div class="msg" id="pm"></div>
+      <button class="btn full" id="pb">Changer mon mot de passe</button>
+    </div>
+    <div class="box hide" id="featBox">
+      <h3>🧩 Fonctions activées</h3>
+      <div id="feats"></div>
+      <div id="migBox" class="hide" style="margin-top:12px">
+        <p class="mut" id="migTxt"></p>
+        <button class="btn green" id="migBtn">📦 Déplacer les anciennes photos vers R2</button>
+        <div class="msg" id="migMsg"></div>
+      </div>
+    </div>
+    <div class="box hide" id="teamBox">
+      <h3>👥 L'équipe</h3><p class="mut">Ajoute un gérant, un staff, un modérateur ou un développeur. Ils pourront voir toutes les cartes d'identité.</p>
+      <div id="team"></div>
+      <h3 style="margin-top:22px">➕ Ajouter un membre</h3>
+      <label class="f">Nom</label><input id="nn" placeholder="Ex : Yassine">
+      <label class="f">E-mail (Gmail)</label><input id="ne" type="email" placeholder="exemple@gmail.com">
+      <label class="f">Mot de passe (8 caractères minimum)</label><input id="np" type="text" autocomplete="off">
+      <label class="f">Rôle</label><select id="nr"><option value="gérant">Gérant</option><option value="staff" selected>Staff</option><option value="modérateur">Modérateur</option><option value="développeur">Développeur</option></select>
+      <div class="msg" id="nm"></div>
+      <button class="btn full" id="nb">Ajouter</button>
+    </div>
+  </div>
+</div>
+</div>
+
+<div class="modal hide" id="cardModal"><div class="sheet">
+  <canvas id="cv"></canvas>
+  <canvas id="cvb"></canvas>
+  <p class="mut" id="cardInfo" style="margin:10px 2px"></p>
+  <div id="upBox" class="hide" style="margin:6px 2px 12px"><small class="mut">Photo postée par le joueur :</small><br><img id="upImg" style="width:110px;height:110px;object-fit:cover;border-radius:10px;border:2px solid #d4a640;margin-top:6px" alt=""></div>
+  <div class="acts"><button class="btn" id="dl">⬇️ Recto</button><button class="btn" id="dlb">⬇️ Verso</button><button class="btn ghost" id="pdf">📄 PDF</button>
+    <button class="btn hide green" id="ver">✔ Marquer vérifiée</button><button class="btn ghost hide" id="rbx">🤖 Relire la description Roblox</button>
+    <button class="btn red hide" id="del">🗑️ Supprimer</button><button class="btn ghost" id="close">Fermer</button></div>
+  <div class="msg" id="cardMsg"></div>
+</div></div>
+
+<script>window.ATLAS=/*CFG*/{};</script>
+<!--CARD_JS-->
+<script>
+var CFG=window.ATLAS||{};
+var $=function(i){return document.getElementById(i)};
+var me=null,stats=null,features={},publicUrl='',cards=[],canDelete=false,canVerify=false,current=null;
+function msg(id,t,ok){var e=$(id);if(!t){e.style.display='none';return;}e.textContent=t;e.className='msg '+(ok?'o':'e');e.style.display='block';}
+function api(path,opt){opt=opt||{};opt.headers={'Content-Type':'application/json'};opt.credentials='same-origin';if(opt.body&&typeof opt.body!=='string')opt.body=JSON.stringify(opt.body);
+  return fetch(path,opt).then(function(r){return r.json().then(function(j){j._status=r.status;return j;})});}
+function view(v){['vLogin','vForgot','vReset','vApp','vForce'].forEach(function(x){$(x).classList.toggle('hide',x!==v)});
+  if(v==='vLogin')tsRender('tsLogin');if(v==='vForgot')tsRender('tsForgot');}
+function el(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e;}
+function fmt(d){try{return new Date(d).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'});}catch(e){return d;}}
+
+// Turnstile (anti-robots), seulement s'il est activé
+var TS={};
+if(CFG.ts){var sc=document.createElement('script');sc.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';sc.async=true;document.head.appendChild(sc);}
+function tsRender(id){if(!CFG.ts)return;(function go(){if(!window.turnstile){setTimeout(go,300);return;}if(TS[id]!==undefined){try{turnstile.reset(TS[id]);}catch(e){}return;}TS[id]=turnstile.render('#'+id,{sitekey:CFG.ts,theme:'dark'});})();}
+function tsToken(id){try{return CFG.ts&&window.turnstile&&TS[id]!==undefined?turnstile.getResponse(TS[id])||'':'';}catch(e){return '';}}
+function tsReset(id){try{if(CFG.ts&&window.turnstile&&TS[id]!==undefined)turnstile.reset(TS[id]);}catch(e){}}
+
+var params=new URLSearchParams(location.search);var resetToken=params.get('reset');
+function start(){
+  if(resetToken){view('vReset');return;}
+  api('/api/me').then(function(j){if(j.me){me=j.me;stats=j.stats;features=j.features||{};publicUrl=j.publicUrl||'';enter();}else view('vLogin');});
+}
+function enter(){
+  $('who').classList.remove('hide');$('whoTxt').textContent=me.name+' · '+me.role;
+  if(me.must_change){view('vForce');return;}
+  view('vApp');
+  if(stats){var S=[['🪪',stats.cards,'Cartes'],['🆕',stats.today,'Dernières 24 h'],['📝',stats.apps,'Demandes'],['👥',stats.team,'Équipe'],['🔐',stats.roblox,'Roblox prouvé'],['💬',stats.discord,'Discord lié']];
+    $('stats').innerHTML='';S.forEach(function(z){var d=el('div','st');d.appendChild(el('b',null,z[1]==null?0:z[1]));d.appendChild(el('small',null,z[0]+' '+z[2]));$('stats').appendChild(d);});}
+  var boss=me.role==='patron';
+  $('teamBox').classList.toggle('hide',!boss);$('tabLog').classList.toggle('hide',!boss);$('csv').classList.toggle('hide',!boss);$('featBox').classList.toggle('hide',!boss);
+  loadCards();if(boss){loadTeam();showFeatures();}
+  if(me.role==='patron'||me.role==='gérant'){$('tabApps').classList.remove('hide');loadApps();}}
+function showFeatures(){var f=$('feats');f.innerHTML='';
+  [['Photos dans R2',features.r2],['Anti-robots Turnstile',features.turnstile],['Bot Discord (retirer le rôle)',features.discord],['E-mails « mot de passe oublié »',features.mail]].forEach(function(z){
+    f.appendChild(el('div','pill',(z[1]?'✅ ':'⚪ ')+z[0]));});
+  var left=features.legacyPhotos||0;$('migBox').classList.toggle('hide',!features.r2||!left);
+  $('migTxt').textContent=left+' carte(s) ont encore leur photo dans la base D1. Déplace-les vers R2 (20 par clic).';}
+$('migBtn').onclick=function(){var b=this;b.disabled=true;msg('migMsg');api('/api/admin/migrate-photos',{method:'POST'}).then(function(j){b.disabled=false;
+  if(j.error)return msg('migMsg',j.error);features.legacyPhotos=j.left;msg('migMsg',j.moved+' carte(s) déplacée(s). Il en reste '+j.left+'.',true);
+  $('migTxt').textContent=j.left+' carte(s) restantes.';if(!j.left)b.classList.add('hide');});};
+function loadApps(){api('/api/applications').then(function(j){var box=$('apps');box.innerHTML='';var list=j.applications||[];
+  var pend=list.filter(function(x){return x.status==='en attente'}).length;$('appCount').textContent=pend?'('+pend+')':'';
+  $('appsEmpty').classList.toggle('hide',list.length>0);
+  list.forEach(function(x){var r=el('div','row');r.style.alignItems='flex-start';
+    var w=el('div','who');w.style.flex='1';
+    w.appendChild(el('b',null,(x.wanted==='développeur'?'💻 ':'🛡️ ')+x.roblox_username+' · '+x.wanted+' · '+x.age+' ans'));
+    w.appendChild(el('small',null,'Discord : '+x.discord+' · '+x.email+' · '+new Date(x.created_at).toLocaleDateString('fr-FR')));
+    var mo=el('p',null,'« '+x.motivation+' »');mo.style.margin='8px 0 4px';w.appendChild(mo);
+    if(x.experience)w.appendChild(el('small',null,'Expérience : '+x.experience));
+    var st=el('span','pill',x.status);st.style.background=x.status==='acceptée'?'#0a6b3a':(x.status==='refusée'?'#7a1d22':'#7a5a12');w.appendChild(st);r.appendChild(w);
+    var a=el('div','acts');
+    if(x.status==='en attente'){
+      var ok=el('button','btn sm','✅ Accepter');ok.onclick=function(){api('/api/applications/'+x.id,{method:'POST',body:{status:'acceptée'}}).then(function(){
+        loadApps();if(me.role==='patron'){goTab('settings');$('nn').value=x.roblox_username;$('ne').value=x.email;$('nr').value=x.wanted;$('np').focus();
+        msg('nm','Choisis un mot de passe pour '+x.roblox_username+' puis clique sur Ajouter.',true);}});};a.appendChild(ok);
+      var no=el('button','btn red sm','❌ Refuser');no.onclick=function(){api('/api/applications/'+x.id,{method:'POST',body:{status:'refusée'}}).then(loadApps);};a.appendChild(no);
+    }
+    var dx=el('button','btn ghost sm','🗑️');dx.onclick=function(){if(confirm('Supprimer cette demande ?'))api('/api/applications/'+x.id,{method:'DELETE'}).then(loadApps);};a.appendChild(dx);
+    r.appendChild(a);box.appendChild(r);});
+});}
+// Journal
+var logLast=0;
+function loadLog(more){api('/api/activity'+(more&&logLast?'?before='+logLast:'')).then(function(j){var box=$('logList');if(!more)box.innerHTML='';var list=j.activity||[];
+  list.forEach(function(a){var r=el('div','row');var w=el('div','who');w.style.flex='1';
+    w.appendChild(el('time',null,fmt(a.ts)));
+    w.appendChild(el('b',null,a.action));
+    w.appendChild(el('small',null,[a.actor+(a.actor_role?' ('+a.actor_role+')':''),a.target,a.details].filter(Boolean).join(' · ')));
+    r.appendChild(w);box.appendChild(r);logLast=a.id;});
+  if(!more&&!list.length)box.appendChild(el('p','mut','Rien pour l’instant.'));
+  $('logMore').classList.toggle('hide',list.length<100);});}
+$('logMore').onclick=function(){loadLog(true)};
+
+$('toForgot').onclick=function(){view('vForgot')};$('toLogin1').onclick=function(){view('vLogin')};
+$('toLogin2').onclick=function(){history.replaceState(null,'','/');resetToken=null;view('vLogin')};
+$('lb').onclick=function(){msg('lm');if(CFG.ts&&!tsToken('tsLogin'))return msg('lm','Coche la case anti-robot.');
+  api('/api/login',{method:'POST',body:{email:$('le').value,password:$('lp').value,turnstile:tsToken('tsLogin')}}).then(function(j){tsReset('tsLogin');
+  if(j.error)return msg('lm',j.error);start();});};
+$('lp').onkeydown=function(e){if(e.key==='Enter')$('lb').click()};
+$('fb').onclick=function(){msg('fm');if(CFG.ts&&!tsToken('tsForgot'))return msg('fm','Coche la case anti-robot.');
+  api('/api/forgot',{method:'POST',body:{email:$('fe').value,turnstile:tsToken('tsForgot')}}).then(function(j){tsReset('tsForgot');msg('fm',j.message||j.error,j.ok);});};
+$('rb').onclick=function(){msg('rm');if($('rp').value!==$('rp2').value)return msg('rm','Les deux mots de passe ne sont pas pareils.');
+  api('/api/reset',{method:'POST',body:{token:resetToken,password:$('rp').value}}).then(function(j){if(j.error)return msg('rm',j.error);
+  msg('rm','Mot de passe changé ✅ Tu peux te connecter.',true);});};
+$('xb').onclick=function(){msg('xm');if($('xn').value!==$('xn2').value)return msg('xm','Les deux mots de passe ne sont pas pareils.');
+  api('/api/password',{method:'POST',body:{current:$('xc').value,password:$('xn').value}}).then(function(j){if(j.error)return msg('xm',j.error);start();});};
+$('logout').onclick=function(){api('/api/logout',{method:'POST'}).then(function(){location.href='/'})};
+var TABS={cards:'tCards',apps:'tApps',log:'tLog',settings:'tSettings'};
+document.querySelectorAll('.tab').forEach(function(t){t.onclick=function(){document.querySelectorAll('.tab').forEach(function(x){x.classList.toggle('on',x===t)});
+  for(var k in TABS)$(TABS[k]).classList.toggle('hide',t.dataset.t!==k);if(t.dataset.t==='log')loadLog(false);}});
+function goTab(n){document.querySelector('.tab[data-t='+n+']').click();}
+var qt;$('q').oninput=function(){clearTimeout(qt);qt=setTimeout(loadCards,300)};
+function loadCards(){api('/api/cards?q='+encodeURIComponent($('q').value.trim())).then(function(j){
+  if(j._status===401)return location.reload();cards=j.cards||[];canDelete=!!j.canDelete;canVerify=!!j.canVerify;$('count').textContent='('+cards.length+')';
+  var g=$('grid');g.innerHTML='';$('empty').classList.toggle('hide',cards.length>0);
+  cards.forEach(function(c){var d=el('div','it');
+    var im=el('img');im.loading='lazy';im.src='/api/photo/'+c.id+'?v=thumb';im.alt='';d.appendChild(im);
+    d.appendChild(el('b',null,c.roblox_username));
+    d.appendChild(el('small',null,c.card_no+' · '+cardAge(c.birth_date)+' ans'));
+    d.appendChild(el('div','pill','🎙️ '+voiceLabel(c.voice)));
+    if(c.verified){var vf=el('div','pill','✔ Staff');vf.style.background='#0a6b3a';d.appendChild(vf);}
+    if(c.roblox_verified){var rv=el('div','pill','🔐 Roblox');rv.style.background='#0a6b3a';d.appendChild(rv);}
+    if(c.discord_linked){var dl=el('div','pill','💬 Discord');dl.style.background='#4752c4';d.appendChild(dl);}
+    if(c.ready_at&&c.ready_at>Date.now()){var w=el('div','pill','⏳ En préparation');w.style.background='#7a5a12';d.appendChild(w);}
+    d.onclick=function(){openCard(c)};g.appendChild(d);});
+});}
+function openCard(c0){api('/api/cards/'+c0.id).then(function(j){if(j.error)return alert(j.error);if(j.publicUrl)publicUrl=j.publicUrl;showCard(j.card);});}
+function verifyUrl(c){return (publicUrl||'')+'/verifier/'+c.card_no;}
+function showCard(c){current=c;$('cardModal').classList.remove('hide');msg('cardMsg');drawCard($('cv'),c);drawCardBack($('cvb'),c,verifyUrl(c));
+  $('ver').classList.toggle('hide',!canVerify);$('ver').textContent=c.verified?'↩️ Retirer la vérification':'✔ Marquer vérifiée';
+  $('rbx').classList.toggle('hide',!canVerify||!!c.roblox_verified);
+  var info=['Photo : '+(c.photo_source==='roblox'?'récupérée par le bot sur Roblox':'posée par le joueur'),'Langue : '+c.language];
+  if(c.discord)info.push('Discord écrit : '+c.discord);
+  info.push(c.discord_linked?'Discord lié : '+(c.discord_name||'')+' ('+c.discord_id+')'+(c.dm_sent?' · carte envoyée en privé':''):'Discord non lié');
+  info.push(c.roblox_verified?'Compte Roblox prouvé ✅':'Compte Roblox pas encore prouvé');
+  if(c.verified)info.push('Vérifiée par '+(c.verified_by||'le staff'));
+  $('cardInfo').textContent=info.join(' · ');
+  $('del').classList.toggle('hide',!canDelete);$('upBox').classList.toggle('hide',!c.upload);if(c.upload)$('upImg').src=c.upload;}
+$('ver').onclick=function(){if(!current)return;var v=!current.verified;
+  api('/api/cards/'+current.id+'/verify',{method:'POST',body:{verified:v}}).then(function(j){if(j.error)return alert(j.error);current.verified=v?1:0;current.verified_by=v?me.name:null;showCard(current);loadCards();});};
+$('rbx').onclick=function(){if(!current)return;var b=this;b.disabled=true;api('/api/cards/'+current.id+'/roblox-check',{method:'POST'}).then(function(j){b.disabled=false;
+  if(j.error)return msg('cardMsg',j.error);if(j.verified){current.roblox_verified=1;showCard(current);loadCards();msg('cardMsg','✅ Compte Roblox prouvé.',true);}else msg('cardMsg',j.message||'Pas trouvé.');});};
+$('close').onclick=function(){$('cardModal').classList.add('hide')};
+$('cardModal').onclick=function(e){if(e.target===this)this.classList.add('hide')};
+$('dl').onclick=function(){downloadCard($('cv'),current&&current.roblox_username,'recto')};
+$('dlb').onclick=function(){downloadCard($('cvb'),current&&current.roblox_username,'verso')};
+$('pdf').onclick=function(){if(current)exportPdf($('cv'),$('cvb'),current)};
+$('del').onclick=function(){if(!current||!confirm('Supprimer la carte de '+current.roblox_username+' ?'))return;
+  api('/api/cards/'+current.id,{method:'DELETE'}).then(function(j){if(j.error)return alert(j.error);$('cardModal').classList.add('hide');loadCards();});};
+$('pb').onclick=function(){msg('pm');api('/api/password',{method:'POST',body:{current:$('pc').value,password:$('pn').value}}).then(function(j){
+  if(j.error)return msg('pm',j.error);$('pc').value='';$('pn').value='';msg('pm','Mot de passe changé ✅',true);});};
+function loadTeam(){api('/api/staff').then(function(j){var t=$('team');t.innerHTML='';(j.staff||[]).forEach(function(s){
+  var r=el('div','row');var w=el('div','who');
+  w.appendChild(el('b',null,s.name+' · '+s.role));w.appendChild(el('small',null,s.email+(s.last_login?' · dernière connexion : '+fmt(s.last_login):' · jamais connecté')));r.appendChild(w);
+  if(s.role!=='patron'){var a=el('div','acts');
+    var sel=el('select');sel.style.width='auto';['gérant','staff','modérateur','développeur'].forEach(function(x){var o=el('option',null,x);o.value=x;if(x===s.role)o.selected=true;sel.appendChild(o);});
+    sel.onchange=function(){api('/api/staff/'+s.id+'/role',{method:'POST',body:{role:sel.value}}).then(function(k){if(k.error)alert(k.error);loadTeam();});};a.appendChild(sel);
+    var pw=el('button','btn ghost sm','🔑 Mot de passe');pw.onclick=function(){var v=prompt('Nouveau mot de passe pour '+s.name+' (8 caractères minimum) :');if(!v)return;
+      api('/api/staff/'+s.id+'/password',{method:'POST',body:{password:v}}).then(function(k){alert(k.error||'Mot de passe changé ✅');});};a.appendChild(pw);
+    var dx=el('button','btn red sm','Retirer');dx.onclick=function(){if(!confirm('Retirer '+s.name+' de l\'équipe ?'))return;
+      api('/api/staff/'+s.id,{method:'DELETE'}).then(function(k){if(k.error)alert(k.error);loadTeam();});};a.appendChild(dx);r.appendChild(a);}
+  t.appendChild(r);});});}
+$('nb').onclick=function(){msg('nm');api('/api/staff',{method:'POST',body:{name:$('nn').value,email:$('ne').value,password:$('np').value,role:$('nr').value}}).then(function(j){
+  if(j.error)return msg('nm',j.error);['nn','ne','np'].forEach(function(i){$(i).value=''});msg('nm','Membre ajouté ✅ Donne-lui son e-mail et son mot de passe.',true);loadTeam();});};
+start();
+</script></body></html>
