@@ -35,6 +35,16 @@ Aperçus dans le dossier `apercu/`.
 4. **Paramètres → Liaisons → Ajouter → Base de données D1** → nom de variable `DB` → **la même base** `atlas-rp`.
 5. Ouvre l'adresse du Worker → connecte-toi → choisis ton nouveau mot de passe.
 
+
+### Avec Cloudflare Pages + GitHub (la méthode utilisée pour Atlas RP)
+
+1. **Workers et Pages → Create → Pages → Connect to Git** → dépôt **Ziyad-Moujahid**.
+2. Project name `atlas-rp-admin` · Production branch `claude/atlas-rp-identity-card-csknsw` · Framework preset **None**.
+3. Build command : `mkdir -p dist && cp worker.js dist/_worker.js` · Build output directory : `dist` · Root directory : `atlas-rp/admin`.
+4. **Settings → Bindings → Add → D1 database** : `DB` → `atlas-rp`.
+5. **Settings → Variables and Secrets** : `PUBLIC_URL` = `https://atlas-rp.pages.dev`.
+6. Chaque modification envoyée sur GitHub remet le site en ligne tout seul.
+
 ### Options (les mêmes que pour le client, voir `client/README.md`)
 
 - **Bucket R2** : liaison `PHOTOS` → le **même** bucket que le client.
