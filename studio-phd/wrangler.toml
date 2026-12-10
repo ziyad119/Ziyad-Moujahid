@@ -13,13 +13,14 @@ binding = "AI"
 [[d1_databases]]
 binding = "DB"
 database_name = "studio-phd"
-database_id = "REMPLACE_PAR_L_ID_D1"
+database_id = "30752cac-bece-4710-9f85-0def3ce031da"
 
 # Vidéos sauvegardées dans les comptes : stockage R2
 #   npx wrangler r2 bucket create studio-phd-media
-[[r2_buckets]]
-binding = "MEDIA"
-bucket_name = "studio-phd-media"
+# (à décommenter une fois R2 activé dans le tableau de bord et le bucket créé)
+# [[r2_buckets]]
+# binding = "MEDIA"
+# bucket_name = "studio-phd-media"
 
 # Réglages facultatifs (pas secrets)
 [vars]
