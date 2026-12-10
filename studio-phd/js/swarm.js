@@ -4,17 +4,18 @@
 window.Studio = window.Studio || {};
 (function () {
   'use strict';
-  const AGENTS = 100000;
-  const AW = 160, AH = 90; // taille d'analyse
-  const SAMPLES = 24;      // images échantillonnées par clip
+  // Puissance : « standard » = 100 000 agents sur des images 160×90 ; « max » = 1 000 000 agents sur des images 320×180.
+  const POWER = { standard: { agents: 100000, w: 160, h: 90, samples: 24 }, max: { agents: 1000000, w: 320, h: 180, samples: 40 } };
+  let AGENTS = 100000, AW = 160, AH = 90, SAMPLES = 24;
 
   const workerSrc = `
   self.onmessage = function (e) {
     var m = e.data, d = m.data, p = m.prev, w = m.w, h = m.h;
     function L(arr, i) { var q = i * 4; return (0.2126 * arr[q] + 0.7152 * arr[q + 1] + 0.0722 * arr[q + 2]) / 255; }
     var res = { sum: 0, sq: 0, sat: 0, mot: 0, sharp: 0, n: 0, ns: 0 };
-    for (var k = 0; k < m.tasks.length; k++) {            // une itération = un micro-agent
-      var a = m.tasks[k][0], b = m.tasks[k][1];
+    var N = w * h;
+    for (var k = m.k0; k < m.k1; k++) {                  // une itération = un micro-agent (une tranche de l'image)
+      var a = Math.floor(N * k / m.T), b = Math.floor(N * (k + 1) / m.T);
       for (var i = a; i < b; i++) {
         var q = i * 4, r = d[q], g = d[q + 1], bl = d[q + 2];
         var l = (0.2126 * r + 0.7152 * g + 0.0722 * bl) / 255;
@@ -28,11 +29,13 @@ window.Studio = window.Studio || {};
         }
       }
     }
-    self.postMessage({ id: m.id, res: res, count: m.tasks.length, g0: m.g0, wid: m.wid });
+    self.postMessage({ id: m.id, res: res, count: m.k1 - m.k0, g0: m.g0, wid: m.wid });
   };`;
 
   const Swarm = {
-    AGENTS,
+    POWER,
+    get AGENTS() { return AGENTS; },
+    setPower(name) { const p = POWER[name] || POWER.standard; AGENTS = p.agents; AW = p.w; AH = p.h; SAMPLES = p.samples; },
     cores: Math.min(16, Math.max(2, navigator.hardwareConcurrency || 4)),
     workers: [],
     init() {
@@ -71,9 +74,8 @@ window.Studio = window.Studio || {};
         f.acc = { sum: 0, sq: 0, sat: 0, mot: 0, sharp: 0, n: 0, ns: 0 };
         const per = Math.ceil(T / this.cores);
         for (let w = 0; w < this.cores; w++) {
-          const tasks = [];
-          for (let k = w * per; k < Math.min(T, (w + 1) * per); k++) tasks.push([Math.floor(N * k / T), Math.floor(N * (k + 1) / T)]);
-          if (tasks.length) jobs.push({ fi, tasks, g0: g + w * per });
+          const k0 = w * per, k1 = Math.min(T, (w + 1) * per);
+          if (k1 > k0) jobs.push({ fi, k0, k1, T, g0: g + k0 });
         }
         g += T;
       });
@@ -91,10 +93,10 @@ window.Studio = window.Studio || {};
             for (const k in r) a[k] += r[k];
             done += e.data.count;
             onAgents && onAgents(e.data.g0, e.data.count, wid);
-            onProgress && onProgress(done, AGENTS, `${done.toLocaleString('fr-FR')} micro-agents ont fini leur analyse`);
+            onProgress && onProgress(done, AGENTS, `${done.toLocaleString()} micro-agents ont fini leur analyse`);
             launch(wid);
           };
-          wk.postMessage({ id, data: f.data, prev: f.prev, w: AW, h: AH, tasks: j.tasks, g0: j.g0, wid });
+          wk.postMessage({ id, data: f.data, prev: f.prev, w: AW, h: AH, k0: j.k0, k1: j.k1, T: j.T, g0: j.g0, wid });
         };
         for (let w = 0; w < this.workers.length; w++) launch(w);
       });

@@ -53,3 +53,15 @@ python3 -m http.server 8080
 - `functions/api/chat.js` et `functions/api/feedback.js` : le serveur (IA et remarques).
 - `manifest.webmanifest`, `sw.js`, `icons/` : l'installation comme une application.
 - `_headers` : les protections de sécurité.
+
+## Version 2 — nouveautés
+
+- **Robot vocal** : messages vocaux (maintenir le micro), conversation vocale en direct, réponses lues à voix haute, français / arabe / espagnol / anglais et d'autres langues. Il peut modifier **tout** le montage (clips, textes, couleurs, musique, format…).
+- **Montage manuel complet** : timeline avec règle, glisser pour réordonner, tirer pour couper, diviser, dupliquer, vitesse, rotation, miroir, recadrage, zoom, textes animés, logo, annuler / rétablir, raccourcis clavier.
+- **Comptes** : inscription manuelle, Google, Apple, mot de passe oublié, sauvegarde des vidéos et des projets, suppression du compte.
+- **Paramètres** : 12 sections (général, montage, auto-montage, robot, audio, export, compte, stockage, raccourcis, serveur, remarques, à propos), thème clair / sombre.
+- **Export avec attente** : la vidéo se prépare (chargement, rendu, finalisation) et n'est donnée que quand elle est prête.
+- **Essaim** : Standard 100 000 ou Max 1 000 000 micro-agents (vrais calculs, compteur honnête).
+
+### Connecteurs / secrets à brancher (voir `wrangler.toml`)
+Cloudflare D1 (`DB`), R2 (`MEDIA`), Workers AI (`AI`) ; secrets : `ANTHROPIC_API_KEY`, `GOOGLE_CLIENT_ID/SECRET`, `APPLE_*`, `RESEND_API_KEY` + `MAIL_FROM`, `ADMIN_TOKEN`.

@@ -1,16 +1,34 @@
 # Cloudflare Pages : `npx wrangler pages deploy .` depuis ce dossier
 name = "studio-phd"
 compatibility_date = "2026-11-01"
+compatibility_flags = ["nodejs_compat"]
 pages_build_output_dir = "."
 
-# IA du robot (Workers AI, incluse dans le compte Cloudflare)
+# IA du robot + transcription vocale (Workers AI, incluse dans le compte Cloudflare)
 [ai]
 binding = "AI"
 
-# Remarques des visiteurs (optionnel) : crée un KV puis mets son id ici
-# [[kv_namespaces]]
-# binding = "FEEDBACK"
-# id = "REMPLACE_PAR_L_ID_DU_KV"
+# Comptes, sessions, projets, remarques : base D1
+#   npx wrangler d1 create studio-phd   → copie l'id ci-dessous
+[[d1_databases]]
+binding = "DB"
+database_name = "studio-phd"
+database_id = "REMPLACE_PAR_L_ID_D1"
 
-# Le jeton admin pour lire les remarques se met en SECRET (jamais ici) :
-#   npx wrangler pages secret put ADMIN_TOKEN
+# Vidéos sauvegardées dans les comptes : stockage R2
+#   npx wrangler r2 bucket create studio-phd-media
+[[r2_buckets]]
+binding = "MEDIA"
+bucket_name = "studio-phd-media"
+
+# Réglages facultatifs (pas secrets)
+[vars]
+QUOTA_MB = "2048"
+MAX_UPLOAD_MB = "95"
+
+# SECRETS (jamais ici) — npx wrangler pages secret put NOM :
+#   ANTHROPIC_API_KEY            robot Claude (sinon IA Cloudflare)
+#   GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET      connexion Google
+#   APPLE_CLIENT_ID / APPLE_TEAM_ID / APPLE_KEY_ID / APPLE_PRIVATE_KEY   connexion Apple
+#   RESEND_API_KEY / MAIL_FROM   e-mails « mot de passe oublié »
+#   ADMIN_TOKEN                  lire les remarques (16 caractères minimum)

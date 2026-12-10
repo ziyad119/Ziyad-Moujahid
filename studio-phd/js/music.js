@@ -3,7 +3,14 @@ window.Studio = window.Studio || {};
 (function () {
   'use strict';
   const SR = 44100;
-  const PROG = [[57, 60, 64, 69], [53, 57, 60, 65], [48, 52, 55, 60], [55, 59, 62, 67]]; // Am F C G
+  // Ambiances : accords, instruments, batterie
+  const STYLES = {
+    cinematique: { prog: [[57, 60, 64, 69], [53, 57, 60, 65], [48, 52, 55, 60], [55, 59, 62, 67]], pad: 0.022, arp: 0.03, wave: 'square', kick: 1, hat: 0.12, snare: 0.35, bass: 1 },
+    chill: { prog: [[62, 65, 69, 72], [55, 59, 62, 65], [60, 64, 67, 71], [57, 60, 64, 67]], pad: 0.026, arp: 0.02, wave: 'triangle', kick: 0.6, hat: 0.06, snare: 0.15, bass: 0.8 },
+    pop: { prog: [[60, 64, 67, 72], [55, 59, 62, 67], [57, 60, 64, 69], [53, 57, 60, 65]], pad: 0.018, arp: 0.035, wave: 'square', kick: 1.1, hat: 0.16, snare: 0.45, bass: 1.1 },
+    epique: { prog: [[50, 57, 62, 65], [46, 53, 58, 62], [48, 55, 60, 64], [45, 52, 57, 61]], pad: 0.03, arp: 0.025, wave: 'sawtooth', kick: 1.3, hat: 0.1, snare: 0.5, bass: 1.2 },
+    lofi: { prog: [[62, 65, 69, 72], [59, 62, 65, 69], [57, 60, 64, 67], [55, 59, 62, 65]], pad: 0.02, arp: 0.015, wave: 'triangle', kick: 0.8, hat: 0.07, snare: 0.25, bass: 0.9 },
+  };
   const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
 
   function noiseBuffer(ctx) {
@@ -12,7 +19,8 @@ window.Studio = window.Studio || {};
     return b;
   }
 
-  async function synth(duration, bpm) {
+  async function synth(duration, bpm, styleName) {
+    const ST = STYLES[styleName] || STYLES.cinematique, PROG = ST.prog;
     const dur = Math.max(2, duration + 0.5);
     const ctx = new OfflineAudioContext(2, Math.ceil(SR * dur), SR);
     const beat = 60 / bpm, bar = beat * 4;
@@ -39,7 +47,7 @@ window.Studio = window.Studio || {};
         [-6, 6].forEach(det => {
           const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = mtof(m); o.detune.value = det;
           const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.setValueAtTime(700, t0); f.frequency.linearRampToValueAtTime(1500, t0 + bar * 0.5); f.frequency.linearRampToValueAtTime(800, t0 + bar);
-          const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(0.022, t0 + 0.25); g.gain.setValueAtTime(0.022, t0 + bar - 0.2); g.gain.linearRampToValueAtTime(0.0001, t0 + bar + 0.05);
+          const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(ST.pad, t0 + 0.25); g.gain.setValueAtTime(ST.pad, t0 + bar - 0.2); g.gain.linearRampToValueAtTime(0.0001, t0 + bar + 0.05);
           o.connect(f).connect(g); g.connect(master); g.connect(delay);
           o.start(t0); o.stop(t0 + bar + 0.1);
         });
@@ -47,15 +55,15 @@ window.Studio = window.Studio || {};
       // basse
       for (let i = 0; i < 8; i++) {
         const t = t0 + i * beat / 2; const o = ctx.createOscillator(); o.type = 'triangle'; o.frequency.value = mtof(chord[0] - 24);
-        const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(i % 2 ? 0.12 : 0.2, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + beat / 2);
+        const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime((i % 2 ? 0.12 : 0.2) * ST.bass, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + beat / 2);
         o.connect(g).connect(master); o.start(t); o.stop(t + beat / 2 + 0.02);
       }
       // arpège
       for (let i = 0; i < 8; i++) {
         const t = t0 + i * beat / 2; const m = chord[[0, 2, 1, 3, 2, 1, 3, 2][i]] + 12;
-        const o = ctx.createOscillator(); o.type = 'square'; o.frequency.value = mtof(m);
+        const o = ctx.createOscillator(); o.type = ST.wave; o.frequency.value = mtof(m);
         const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 2400;
-        const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.03, t + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, t + beat * 0.45);
+        const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(ST.arp, t + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, t + beat * 0.45);
         o.connect(f).connect(g); g.connect(master); g.connect(delay); o.start(t); o.stop(t + beat * 0.5);
       }
       // batterie (entre après la 1re mesure)
@@ -63,15 +71,15 @@ window.Studio = window.Studio || {};
       for (let i = 0; i < 4; i++) {
         const t = t0 + i * beat;
         const k = ctx.createOscillator(); k.frequency.setValueAtTime(140, t); k.frequency.exponentialRampToValueAtTime(40, t + 0.15);
-        const kg = ctx.createGain(); kg.gain.setValueAtTime(0.9, t); kg.gain.exponentialRampToValueAtTime(0.0001, t + 0.3);
+        const kg = ctx.createGain(); kg.gain.setValueAtTime(0.9 * ST.kick, t); kg.gain.exponentialRampToValueAtTime(0.0001, t + 0.3);
         k.connect(kg).connect(master); k.start(t); k.stop(t + 0.32);
         const h = ctx.createBufferSource(); h.buffer = nb; const hf = ctx.createBiquadFilter(); hf.type = 'highpass'; hf.frequency.value = 7000;
         const hg = ctx.createGain(); const th = t + beat / 2;
-        hg.gain.setValueAtTime(0.12, th); hg.gain.exponentialRampToValueAtTime(0.0001, th + 0.06);
+        hg.gain.setValueAtTime(ST.hat, th); hg.gain.exponentialRampToValueAtTime(0.0001, th + 0.06);
         h.connect(hf).connect(hg).connect(master); h.start(th, Math.random() * 0.5, 0.08);
         if (i % 2 === 1) {
           const s = ctx.createBufferSource(); s.buffer = nb; const sf = ctx.createBiquadFilter(); sf.type = 'bandpass'; sf.frequency.value = 1800;
-          const sg = ctx.createGain(); sg.gain.setValueAtTime(0.35, t); sg.gain.exponentialRampToValueAtTime(0.0001, t + 0.18);
+          const sg = ctx.createGain(); sg.gain.setValueAtTime(ST.snare, t); sg.gain.exponentialRampToValueAtTime(0.0001, t + 0.18);
           s.connect(sf).connect(sg); sg.connect(master); sg.connect(delay); s.start(t, Math.random() * 0.5, 0.2);
         }
       }
@@ -79,5 +87,5 @@ window.Studio = window.Studio || {};
     return ctx.startRendering();
   }
 
-  Studio.Music = { synth };
+  Studio.Music = { synth, STYLES };
 })();
