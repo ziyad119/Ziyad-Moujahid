@@ -1,0 +1,9 @@
+# Worker public : site de la carte d'identité RP
+name = "worker-emergency-hamburg"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+
+[[d1_databases]]
+binding = "DB"                         # ne pas changer : le code utilise env.DB
+database_name = "atlas-rp"
+database_id = "REMPLACE_PAR_L_ID_DE_TA_BASE_D1"   # même base que worker-admin

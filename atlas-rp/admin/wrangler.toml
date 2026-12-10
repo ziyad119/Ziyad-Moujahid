@@ -1,0 +1,14 @@
+# Worker admin : espace patron / staff / développeurs
+name = "worker-admin"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+
+[[d1_databases]]
+binding = "DB"                         # ne pas changer : le code utilise env.DB
+database_name = "atlas-rp"
+database_id = "REMPLACE_PAR_L_ID_DE_TA_BASE_D1"   # même base que worker-emergency-hamburg
+
+# Facultatif, pour « mot de passe oublié » par e-mail :
+# [vars]
+# MAIL_FROM = "Atlas RP <noreply@ton-domaine.com>"
+# Et le secret (jamais dans ce fichier) : npx wrangler secret put RESEND_API_KEY
