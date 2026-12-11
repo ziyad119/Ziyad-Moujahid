@@ -1,8 +1,5 @@
-/*!
- * French Crepes · Staff area script
- * PIN login, orders, menu & prices, opening hours, texts and photos. Saves through js/data.js.
- * Build: v1.0.0 · December 2026
- */
+// French Crepes – staff area script
+// Everything the manager can change. Saves through data.js.
 
 let D = fcLoad();
 const $ = (s) => document.querySelector(s),
@@ -246,7 +243,7 @@ $("#saveContent").onclick = () => {
 };
 
 /* photos */
-const pl = ["Savoury crêpe", "Sweet crêpe", "Coffee", "The kiosk"];
+const pl = ["Savoury crêpe", "Sweet crêpe", "Coffee", "The shop (top of the home page)"];
 function renderPhotos() {
   $("#photos").innerHTML = pl
     .map(

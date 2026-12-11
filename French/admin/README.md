@@ -25,8 +25,8 @@ for example `https://your-domain/admin/`. The "View site" link goes to `../`.
 ## Access
 
 - Default PIN: **1234**. Change it on first login in **Settings**.
-- The PIN is a simple lock for a demo. Before real customer data is stored,
-  add proper sign-in (for example Supabase Auth or Cloudflare Access).
+- The PIN is a basic lock. If the shop starts storing customer details here,
+  switch to a proper sign-in (for example Supabase Auth or Cloudflare Access).
 
 ## Good to know
 

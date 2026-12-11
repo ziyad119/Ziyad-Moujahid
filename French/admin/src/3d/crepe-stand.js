@@ -1,24 +1,13 @@
-/*!
- * French Crepes · 3D crêpe stand
- * A small real-time scene built with Three.js, in the classic 3D pipeline order:
- *
- *   1. BLOCKOUT   grey boxes that fix proportions, camera and composition
- *   2. MODEL      the final shapes (counter, awning, griddles, crêpes, props)
- *   3. COLOR      flat brand colours on every part
- *   4. TEXTURE    hand-made canvas textures (wood, stripes, cobbles, crêpe)
- *   5. MATERIALS  physically based materials (roughness, metalness, reflections)
- *   6. SKY        gradient sky dome, sun, clouds, fog and outdoor lighting
- *
- * mount(container, { stage }) shows the scene at any stage; "sky" is the final look.
- * Everything is generated in code: no 3D files or image downloads are needed.
- */
+// The little crêpe stand, in three.js.
+//
+// Built in the usual order: blockout, model, color, texture, materials, sky.
+// mount(el, { stage }) can show any of those steps; "sky" is the finished look.
+// No 3D files or images to load, everything is drawn here.
 import * as THREE from "three";
 
 export const STAGES = ["blockout", "model", "color", "texture", "materials", "sky"];
 
-/* ------------------------------------------------------------------ */
-/* 3. COLOR · brand palette (same values as css/style.css)             */
-/* ------------------------------------------------------------------ */
+// Colours, same as css/style.css
 const C = {
   cream: "#fbf5ea",
   paper: "#fffdf8",
@@ -41,9 +30,7 @@ const C = {
   skyHorizon: "#fde7c4",
 };
 
-/* ------------------------------------------------------------------ */
-/* 4. TEXTURE · procedural canvas textures                             */
-/* ------------------------------------------------------------------ */
+// Textures, drawn on a canvas
 function canvasTexture(size, draw, { repeat = [1, 1], srgb = true } = {}) {
   const cv = document.createElement("canvas");
   cv.width = cv.height = size;
@@ -189,10 +176,8 @@ const TEX = {
     }),
 };
 
-/* ------------------------------------------------------------------ */
-/* 5. MATERIALS · one recipe per surface, resolved per stage           */
-/* ------------------------------------------------------------------ */
-// Each recipe: colour, optional texture, and PBR values for the "materials" stage.
+// Materials: one recipe per surface. Colour, maybe a texture, and the
+// roughness/metalness values used from the "materials" step onwards.
 const RECIPES = {
   wood: { color: C.wood, map: "wood", roughness: 0.75, metalness: 0 },
   woodDark: { color: C.woodDark, map: "wood", roughness: 0.6, metalness: 0 },
@@ -251,9 +236,7 @@ function makeMaterials(stage, envMap) {
   return cache;
 }
 
-/* ------------------------------------------------------------------ */
-/* 1. BLOCKOUT · proportions only                                      */
-/* ------------------------------------------------------------------ */
+// Blockout: plain grey boxes to get sizes and camera right
 function buildBlockout() {
   const g = new THREE.Group();
   const mat = new THREE.MeshLambertMaterial({ color: "#9a9a9a" });
@@ -281,9 +264,7 @@ function buildBlockout() {
   return g;
 }
 
-/* ------------------------------------------------------------------ */
-/* 2. MODEL · final geometry                                           */
-/* ------------------------------------------------------------------ */
+// Model
 function buildModel(M) {
   const g = new THREE.Group();
   const add = (geo, mat, x = 0, y = 0, z = 0, rot = [0, 0, 0], shadow = true) => {
@@ -418,9 +399,7 @@ function buildModel(M) {
   return g;
 }
 
-/* ------------------------------------------------------------------ */
-/* 6. SKY · gradient dome, sun, clouds, fog                            */
-/* ------------------------------------------------------------------ */
+// Sky: gradient dome, sun glow, clouds
 function buildSky() {
   const g = new THREE.Group();
   const dome = new THREE.Mesh(
@@ -464,9 +443,7 @@ function buildSky() {
   return g;
 }
 
-/* ------------------------------------------------------------------ */
-/* Steam over the griddles (sprites rising and fading)                 */
-/* ------------------------------------------------------------------ */
+// A bit of steam over the griddles
 function buildSteam() {
   const g = new THREE.Group();
   const tex = TEX.cloud();
@@ -490,9 +467,7 @@ function buildSteam() {
   return g;
 }
 
-/* ------------------------------------------------------------------ */
-/* Scene assembly                                                      */
-/* ------------------------------------------------------------------ */
+// Putting it together
 export function supportsWebGL() {
   try {
     const c = document.createElement("canvas");

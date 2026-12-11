@@ -1,8 +1,5 @@
-/*!
- * French Crepes · Staff area styles
- * Dashboard, forms and PIN screen for the restaurant manager.
- * Build: v1.0.0 · December 2026
- */
+// French Crepes – staff area styles
+// PIN screen and dashboard.
 
 :root {
   --cream: #fbf5ea;
@@ -385,9 +382,7 @@ label {
   }
 }
 
-/* ------------------------------------------------------------------ */
-/* 3D background behind the PIN screen (js/login-3d.js)                */
-/* ------------------------------------------------------------------ */
+/* 3D background behind the PIN screen (js/login-3d.js) */
 #login {
   position: relative;
   overflow: hidden;

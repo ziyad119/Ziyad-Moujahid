@@ -1,8 +1,4 @@
-/*!
- * French Crepes · 3D background for the staff login
- * Shows the 3D crêpe stand behind the PIN box, with buttons to view each
- * production step: blockout, model, color, texture, materials, sky.
- */
+// 3D stand behind the PIN box, with a button for each step of the build.
 import { mount, supportsWebGL, STAGES } from "./crepe-stand.js";
 
 const login = document.getElementById("login");

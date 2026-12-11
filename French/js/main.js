@@ -1,8 +1,5 @@
-/*!
- * French Crepes · Public website script
- * Renders menu, opening hours, reviews and the WhatsApp order basket from js/data.js.
- * Build: v1.0.0 · December 2026
- */
+// French Crepes – site script
+// Menu, opening hours, reviews and the WhatsApp basket. Content comes from data.js.
 
 const D = fcLoad();
 const $ = (s) => document.querySelector(s),

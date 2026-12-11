@@ -63,4 +63,4 @@ To rebuild after editing `src/3d/`: `npx esbuild src/3d/hero-3d.js --bundle --mi
 Performance: animation pauses when the scene is off screen, lighter settings on phones,
 no animation when "reduce motion" is on. Without WebGL the original illustration stays.
 
-Add `?stage=blockout` (or `model`, `color`, `texture`, `materials`) to the address to show one step.
+A real photo of the shop takes its place when there is one: upload it in the staff area ("The shop") or save it as `assets/img/shop.jpg`. Add `?stage=blockout` (or `model`, `color`, `texture`, `materials`) to the address to show one step.
