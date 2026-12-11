@@ -11,7 +11,7 @@ public/
 ├── 404.html              "Page not found" page
 ├── css/style.css         All styles and animations
 ├── src/3d/               Readable source of the 3D scene
-├── js/hero-3d.js    3D scene, ready to use (built from src/3d/)
+├── js/hero-3d.js         3D scene, ready to use (built from src/3d/)
 ├── js/data.js            Default content (menu, prices, hours, reviews) + storage helpers
 ├── js/main.js            Page logic (rendering, open/closed status, WhatsApp order)
 ├── assets/img/           Favicon, app icons, social share image

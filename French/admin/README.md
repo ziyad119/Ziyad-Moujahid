@@ -10,7 +10,7 @@ admin/
 ├── index.html            Staff area (PIN screen + dashboard)
 ├── css/admin.css         Styles
 ├── src/3d/               Readable source of the 3D scene
-├── js/login-3d.js   3D scene, ready to use (built from src/3d/)
+├── js/login-3d.js        3D scene, ready to use (built from src/3d/)
 ├── js/data.js            Shared content + storage helpers (same file as the public site)
 ├── js/admin.js           Dashboard logic
 ├── assets/img/           Favicon
