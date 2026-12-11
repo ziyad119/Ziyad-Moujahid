@@ -267,7 +267,7 @@ window.Studio = window.Studio || {};
   let autoBusy = false;
   async function autoMontage() {
     if (autoBusy) return;
-    if (!E.clips.length) { toast('Ajoute d\'abord des vidéos ou des photos, ou prends-en dans la galerie.'); location.hash = '#studio'; return; }
+    if (!E.clips.length) { toast('Envoie d\'abord tes photos ou tes vidéos.'); location.hash = '#studio'; return; }
     if (pending) { toast('⏳ Patiente un peu : tes vidéos se préparent encore…'); while (pending) await sleep(300); }
     autoBusy = true; E.pause(); $('#autoBtn').disabled = true; resetSwarm();
     // les vidéos sont analysées entièrement : on part du fichier complet
@@ -341,7 +341,7 @@ window.Studio = window.Studio || {};
   function syncTpl() { document.querySelectorAll('#tplChips button').forEach(b => b.classList.toggle('on', b.dataset.tpl === currentTpl)); }
   function buildTpl() {
     const box = $('#tplChips'); if (!box) return;
-    Object.entries(TEMPLATES).forEach(([k, T]) => box.appendChild(UI.el('button', { type: 'button', 'data-tpl': k, text: T.label, onclick: () => { if (!E.clips.length) { currentTpl = k; syncTpl(); toast(`Modèle ${T.label} choisi : il sera appliqué à l'auto-montage.`); return; } applyTemplate(k); } })));
+    Object.entries(TEMPLATES).forEach(([k, T]) => box.appendChild(UI.el('button', { type: 'button', 'data-tpl': k, text: T.label, onclick: () => { if (!E.clips.length) { currentTpl = k; syncTpl(); toast(`Modèle ${T.label} choisi ✓ Envoie maintenant tes photos et vidéos : le montage démarrera tout seul.`); return; } if (lastAnalysis && lastAnalysis.sources.length === sourcesFromClips().length && lastAnalysis.sources.every(x => M.get(x.clip.src))) { applyTemplate(k); return; } currentTpl = k; syncTpl(); if (!autoBusy) autoMontage(); } })));
   }
 
   /* ---------- actions du robot (vérifiées une par une) ---------- */
@@ -743,8 +743,7 @@ window.Studio = window.Studio || {};
     };
     Scenes.videos.forEach(s => mk(s, $('#galVideos')));
     Scenes.photos.forEach(s => mk(s, $('#galPhotos')));
-    const mg = $('#miniGal');
-    Scenes.all.forEach(s => { const m = sceneMedia(s); mg.appendChild(UI.el('button', { type: 'button', title: `${s.name} — ${Studio.t('gallery.add')}`, onclick: () => { addScene(s); scheduleAuto(); } }, UI.el('img', { src: m.thumb, alt: s.name }))); });
+    const mg = $('#miniGal'); if (mg) Scenes.all.forEach(s => { const m = sceneMedia(s); mg.appendChild(UI.el('button', { type: 'button', title: `${s.name} — ${Studio.t('gallery.add')}`, onclick: () => { addScene(s); scheduleAuto(); } }, UI.el('img', { src: m.thumb, alt: s.name }))); });
   }
   function animateGallery() {
     const t0 = performance.now();

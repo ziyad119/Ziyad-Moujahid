@@ -91,7 +91,6 @@
   <nav class="nav" aria-label="Navigation principale">
     <a href="#accueil" data-route="accueil" data-i18n="nav.home">Accueil</a>
     <a href="#studio" data-route="studio" data-i18n="nav.studio">Studio</a>
-    <a href="#galerie" data-route="galerie" data-i18n="nav.gallery">Galerie</a>
     <a href="#videos" data-route="videos" data-i18n="nav.videos">Mes vidéos</a>
     <a href="#parametres" data-route="parametres" data-i18n="nav.settings">Paramètres</a>
   </nav>
@@ -115,7 +114,6 @@
       <p class="lead" data-i18n="hero.sub">Glisse tes vidéos…</p>
       <div class="cta">
         <a class="btn lg" href="#studio" data-route="studio"><svg><use href="#i-sparkles"/></svg><span data-i18n="hero.cta">Commencer un montage</span></a>
-        <a class="btn ghost lg" href="#galerie" data-route="galerie"><span data-i18n="hero.cta2">Voir la galerie</span></a>
       </div>
       <p class="note" data-i18n="hero.note">Gratuit · Tes vidéos restent sur ton appareil</p>
     </div>
@@ -168,20 +166,20 @@
     <!-- colonne gauche : médias + auto-montage -->
     <aside class="side left">
       <div class="card">
-        <h3><svg><use href="#i-folder"/></svg><span data-i18n="studio.media">Médias</span></h3>
+        <h3><svg><use href="#i-sparkles"/></svg><span>Ton film en 2 gestes</span></h3>
+        <div class="tpl-wrap"><span class="tpl-lbl"><b class="stepn">1</b> Choisis ton modèle</span><div class="chips tpl" id="tplChips" aria-label="Modèles de montage"></div></div>
+        <span class="tpl-lbl"><b class="stepn">2</b> Envoie tes photos et vidéos — le montage démarre tout seul</span>
         <label class="drop" id="drop">
           <input type="file" id="fileIn" accept="video/*,image/*" multiple hidden>
           <svg><use href="#i-upload"/></svg>
           <b data-i18n="studio.drop">Glisse tes vidéos et photos ici</b>
           <span data-i18n="studio.dropHint">ou clique pour choisir</span>
         </label>
-        <div class="mini-gal" id="miniGal" aria-label="Médias offerts"></div>
       </div>
       <div class="card auto">
         <h3><svg><use href="#i-sparkles"/></svg><span data-i18n="studio.auto">Auto-montage</span></h3>
-        <div class="tpl-wrap"><span class="tpl-lbl" data-i18n="studio.tpl">Modèle</span><div class="chips tpl" id="tplChips" aria-label="Modèles de montage"></div></div>
         <label class="fld"><span data-i18n="studio.idea">Ton idée (facultatif)</span><input id="ideaIn" maxlength="200" data-i18n-ph="studio.ideaPh"></label>
-        <div class="seg" id="powerSeg" role="radiogroup" aria-label="Puissance">
+        <div class="seg" id="powerSeg" role="radiogroup" aria-label="Puissance" hidden>
           <button type="button" data-power="standard" class="on">Standard · 100 000</button>
           <button type="button" data-power="max">Max · 1 000 000</button>
         </div>

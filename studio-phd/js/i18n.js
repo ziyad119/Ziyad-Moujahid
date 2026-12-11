@@ -11,7 +11,7 @@ window.Studio = window.Studio || {};
       'hero.sub': 'Glisse tes vidéos. 100 000 agents analysent chaque image, choisissent les meilleurs moments, corrigent les couleurs et coupent en rythme avec la musique. Tu gardes la main sur tout.',
       'hero.cta': 'Commencer un montage', 'hero.cta2': 'Voir la galerie',
       'hero.note': 'Gratuit · Tes vidéos restent sur ton appareil · Fonctionne hors-ligne une fois installé',
-      'steps.title': 'Trois étapes, c\'est tout', 'steps.1': 'Ajoute tes vidéos et photos', 'steps.1d': 'Depuis ton téléphone ou ton ordinateur, ou prends-en dans la galerie offerte.',
+      'steps.title': 'Trois étapes, c\'est tout', 'steps.1': 'Ajoute tes vidéos et photos', 'steps.1d': 'Depuis ton téléphone ou ton ordinateur : choisis un modèle, envoie tes photos, le montage démarre tout seul.',
       'steps.2': 'Clique sur Auto-montage', 'steps.2d': 'L\'essaim d\'agents analyse tout et monte ton film en quelques secondes.',
       'steps.3': 'Ajuste et exporte', 'steps.3d': 'Dis tes remarques au robot ou retouche à la main, puis télécharge en Full HD.',
       'feat.title': 'Tout ce qu\'il faut pour un montage réussi',

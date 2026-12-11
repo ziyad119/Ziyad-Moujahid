@@ -79,7 +79,12 @@ window.Studio = window.Studio || {};
       const isVid = c.type === 'video', isAnim = c.type === 'scene' && m.scene && m.scene.kind === 'video';
       const D = isVid ? (m.duration || c.out || 5) : isAnim ? 30 : 0;
       const mo = (isVid || isAnim) ? moments(r.frames, D) : [{ t: 0, score: r.score, motion: r.motion }];
-      const maxm = isVid ? Math.max(1, Math.min(mo.length, Math.floor(D / 1.6) + 1)) : isAnim ? Math.min(4, mo.length) : (sources.length < 3 ? 2 : 1);
+      const nSrc = sources.length;
+      const maxm = isVid ? Math.max(1, Math.min(mo.length, Math.floor(D / 1.6) + 1)) : isAnim ? Math.min(4, mo.length) : (nSrc <= 3 ? 3 : nSrc <= 10 ? 2 : 1);
+      if (!isVid && !isAnim) {
+        if (r.frames && r.frames[0] && r.frames[0].fx != null) { mo[0].fx = r.frames[0].fx; mo[0].fy = r.frames[0].fy; }
+        for (let k = 1; k < maxm; k++) mo.push(Object.assign({}, mo[0])); // une photo peut donner plusieurs plans (cadrages différents)
+      }
       const w = isVid ? Math.sqrt(D) : isAnim ? 2 : 1;
       return { i, c, m, r, isVid, isAnim, D, mo, maxm, w, auto: autoOf(r) };
     });
@@ -89,11 +94,22 @@ window.Studio = window.Studio || {};
     let bars = Math.max(3, Math.round(T / (4 * beat))), plan = makePlan(bars, P, beat);
     for (let g = 0; g < 80; g++) {
       if (plan.length < S.length && bars < 64) bars++;
-      else if (plan.length > totalMax && bars > 3) bars--;
+      else if (plan.length > totalMax * 2.2 && bars > 3) bars--;
       else break;
       plan = makePlan(bars, P, beat);
     }
-    while (plan.length > totalMax && plan.length > 1) { const k = plan.findIndex((p, j) => j > 0 && p.sec === plan[j - 1].sec); if (k < 0) break; plan[k - 1].beats += plan[k].beats; plan.splice(k, 1); }
+    // fusionne le plan le plus court avec son voisin le plus court (de préférence dans la même section)
+    const mergeShortest = () => {
+      let k = -1, kv = 1e9;
+      plan.forEach((p, j) => { const v = p.beats + (plan[j - 1] && plan[j - 1].sec === p.sec ? 0 : 0.5); if (v < kv) { kv = v; k = j; } });
+      const a = plan[k - 1], b = plan[k + 1];
+      const j = !a ? k + 1 : !b ? k - 1 : (a.sec === plan[k].sec && (b.sec !== plan[k].sec || a.beats <= b.beats)) ? k - 1 : k + 1;
+      plan[j].beats += plan[k].beats; plan.splice(k, 1);
+    };
+    // photos seules : un plan doit durer assez longtemps pour qu'on la voie (≈ 1 s minimum)
+    const onlyStills = S.every(s => !s.isVid && !s.isAnim);
+    if (onlyStills) { const minB = Math.ceil(0.95 / beat); while (plan.length > 1 && plan.some(p => p.beats < minB)) mergeShortest(); }
+    while (plan.length > totalMax && plan.length > 1) mergeShortest();
 
     // combien de plans pour chaque rush
     const n = plan.length, quota = S.map(() => 0);
@@ -112,7 +128,7 @@ window.Studio = window.Studio || {};
     });
     picks.sort((a, b) => a.pos - b.pos || a.s.i - b.s.i);
     for (let k = 1; k < picks.length - 1; k++) if (picks[k].s === picks[k - 1].s && picks[k + 1].s !== picks[k].s && S.length > 1) { const x = picks[k]; picks[k] = picks[k + 1]; picks[k + 1] = x; }
-    while (picks.length < plan.length) plan.pop();
+    while (picks.length < plan.length && plan.length > 1) mergeShortest();
     while (plan.length < picks.length) picks.pop();
 
     // accroche : le meilleur moment en teaser, avant l'histoire
@@ -166,7 +182,13 @@ window.Studio = window.Studio || {};
         c.vzoom = slot.beats >= 4 && sp === 1 && !c.ramp;
         if (p.mo.fx != null) { c.focus = +p.mo.fx.toFixed(3); c.focusY = +p.mo.fy.toFixed(3); } // recadrage intelligent sur le sujet
       } else if (s.isAnim) { c.dur = +L.toFixed(3); c.offset = +p.mo.t.toFixed(2); }
-      else { c.dur = +L.toFixed(3); c.kenburns = true; if (quota[s.i] > 1 && prev && prev.src !== c.src && clips.some(x => x.src === c.src)) c.zoom = 1.18; }
+      else {
+        c.dur = +L.toFixed(3); c.kenburns = true;
+        if (p.mo.fx != null) { c.focus = +p.mo.fx.toFixed(3); c.focusY = +p.mo.fy.toFixed(3); }
+        // même photo réutilisée : nouveau cadrage (plan serré décalé), comme un second angle
+        const seenN = clips.filter(x => x.src === c.src).length;
+        if (seenN) { c.zoom = seenN === 1 ? 1.35 : 1.18; c.px = +((seenN === 1 ? 1 : -1) * dir * 0.06).toFixed(2); c.py = seenN === 1 ? -0.03 : 0.03; }
+      }
       clips.push(c);
     });
     // les transitions démarrent sur le temps : on rallonge chaque plan de la durée de la transition qui le suit
