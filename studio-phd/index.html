@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Studio PHD — montage vidéo automatique</title>
+<meta name="description" content="Studio PHD : monte tes vidéos automatiquement ou à la main, avec un robot qui te parle dans ta langue. Gratuit, installable, fonctionne hors-ligne.">
+<meta name="theme-color" content="#ffffff" id="themeColor">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Studio PHD — montage vidéo automatique">
+<meta property="og:description" content="Monte tes vidéos en un clic, avec un robot qui te parle dans ta langue. Gratuit et installable.">
+<meta property="og:image" content="https://studio-phd.pages.dev/apercu.png">
+<meta property="og:url" content="https://studio-phd.pages.dev/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://studio-phd.pages.dev/">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<!-- Icônes (un seul jeu, dessiné à la main, trait 1.8) -->
+<svg width="0" height="0" class="sprite" aria-hidden="true">
+  <defs>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.8v14.4a1 1 0 0 0 1.5.86l11.2-7.2a1 1 0 0 0 0-1.72L8.5 3.94A1 1 0 0 0 7 4.8z" fill="currentColor"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><rect x="6" y="4.5" width="4" height="15" rx="1.2" fill="currentColor"/><rect x="14" y="4.5" width="4" height="15" rx="1.2" fill="currentColor"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15V4m0 0L7.5 8.5M12 4l4.5 4.5"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></symbol>
+    <symbol id="i-sparkles" viewBox="0 0 24 24"><path d="M10 3.5l1.6 4.4 4.4 1.6-4.4 1.6L10 15.5l-1.6-4.4L4 9.5l4.4-1.6z"/><path d="M18 14l.8 2.2 2.2.8-2.2.8L18 20l-.8-2.2-2.2-.8 2.2-.8z"/></symbol>
+    <symbol id="i-scissors" viewBox="0 0 24 24"><circle cx="6" cy="6.5" r="2.6"/><circle cx="6" cy="17.5" r="2.6"/><path d="M8.2 8l11.3 9.5M8.2 16l11.3-9.5"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4.5h6V7"/></symbol>
+    <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></symbol>
+    <symbol id="i-redo" viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></symbol>
+    <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6H8l1.5-2h5L16 6h1.5A2.5 2.5 0 0 1 20 8.5v8a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5z"/><circle cx="12" cy="12.5" r="3.5"/></symbol>
+    <symbol id="i-expand" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
+    <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></symbol>
+    <symbol id="i-wave" viewBox="0 0 24 24"><path d="M3 12h2M7 8v8M11 5v14M15 8v8M19 10.5v3M21 12h0"/></symbol>
+    <symbol id="i-send" viewBox="0 0 24 24"><path d="M5 12l14-7-5 15-2.5-6.5z"/><path d="M11.5 13.5L19 5"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="4"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 0 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 0 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 0 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 0 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
+    <symbol id="i-film" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4"/></symbol>
+    <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="9" cy="9.5" r="1.8"/><path d="M21 16l-5.5-5.5L6 20"/></symbol>
+    <symbol id="i-text" viewBox="0 0 24 24"><path d="M5 6V4.5h14V6M12 4.5v15M9 19.5h6"/></symbol>
+    <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 18V5.5l11-2V16"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></symbol>
+    <symbol id="i-palette" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.7-.9 1.4-1.9-.4-1.3.4-2.6 1.8-2.6H17a4 4 0 0 0 4-4c0-5-4-9.5-9-9.5z"/><circle cx="7.5" cy="11" r="1.2" fill="currentColor"/><circle cx="10.5" cy="7" r="1.2" fill="currentColor"/><circle cx="15" cy="7.5" r="1.2" fill="currentColor"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></symbol>
+    <symbol id="i-save" viewBox="0 0 24 24"><path d="M5 4h11l3 3v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3.5 7.5A2.5 2.5 0 0 1 6 5h3.5l2 2.5H18a2.5 2.5 0 0 1 2.5 2.5v7A2.5 2.5 0 0 1 18 19.5H6A2.5 2.5 0 0 1 3.5 17z"/></symbol>
+    <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7 18.5a4.5 4.5 0 0 1-.6-9A6 6 0 0 1 18 8.5a4.5 4.5 0 0 1-.5 10z"/></symbol>
+    <symbol id="i-bot" viewBox="0 0 24 24"><rect x="4" y="7.5" width="16" height="12" rx="4"/><path d="M12 7.5V4.5"/><circle cx="12" cy="3.5" r="1.2"/><circle cx="9" cy="13" r="1.4" fill="currentColor"/><circle cx="15" cy="13" r="1.4" fill="currentColor"/><path d="M9.5 16.5h5M2 12v3M22 12v3"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-left" viewBox="0 0 24 24"><path d="M14.5 6l-6 6 6 6"/></symbol>
+    <symbol id="i-right" viewBox="0 0 24 24"><path d="M9.5 6l6 6-6 6"/></symbol>
+    <symbol id="i-volume" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></symbol>
+    <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.7 5.6 3.7 9s-1.2 6.4-3.7 9c-2.5-2.6-3.7-5.6-3.7-9S9.5 5.6 12 3z"/></symbol>
+    <symbol id="i-keyboard" viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6 10h0M9.5 10h0M13 10h0M16.5 10h0M6.5 14h11"/></symbol>
+    <symbol id="i-server" viewBox="0 0 24 24"><rect x="4" y="3.5" width="16" height="7" rx="2"/><rect x="4" y="13.5" width="16" height="7" rx="2"/><path d="M7.5 7h0M7.5 17h0M11 7h5.5M11 17h5.5"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24"><path d="M20 12a7.5 7.5 0 0 1-11 6.6L4.5 20l1.3-4A7.5 7.5 0 1 1 20 12z"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.5h0"/></symbol>
+    <symbol id="i-cpu" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><rect x="9.5" y="9.5" width="5" height="5" rx="1"/><path d="M9 3v3M15 3v3M9 18v3M15 18v3M3 9h3M3 15h3M18 9h3M18 15h3"/></symbol>
+    <symbol id="i-google" viewBox="0 0 24 24"><path d="M21.6 12.2c0-.7-.1-1.4-.2-2H12v3.8h5.4a4.6 4.6 0 0 1-2 3v2.5h3.2c1.9-1.7 3-4.3 3-7.3z" fill="#4285F4" stroke="none"/><path d="M12 22c2.7 0 5-.9 6.6-2.5l-3.2-2.5c-.9.6-2 1-3.4 1-2.6 0-4.8-1.8-5.6-4.1H3.1v2.6A10 10 0 0 0 12 22z" fill="#34A853" stroke="none"/><path d="M6.4 13.9a6 6 0 0 1 0-3.8V7.5H3.1a10 10 0 0 0 0 9z" fill="#FBBC05" stroke="none"/><path d="M12 6c1.5 0 2.8.5 3.8 1.5l2.9-2.9A10 10 0 0 0 3.1 7.5l3.3 2.6C7.2 7.8 9.4 6 12 6z" fill="#EA4335" stroke="none"/></symbol>
+    <symbol id="i-apple" viewBox="0 0 24 24"><path d="M16.4 12.7c0-2.4 2-3.6 2.1-3.7a4.6 4.6 0 0 0-3.6-1.9c-1.5-.2-3 .9-3.7.9-.8 0-2-.9-3.2-.9a4.8 4.8 0 0 0-4.1 2.5c-1.8 3-.5 7.5 1.2 10 .8 1.2 1.8 2.6 3.1 2.5 1.3 0 1.7-.8 3.2-.8s1.9.8 3.2.8 2.2-1.2 3-2.4a10 10 0 0 0 1.3-2.7c-.1 0-2.5-1-2.5-4.3zM14 5.6a4.3 4.3 0 0 0 1-3.1 4.4 4.4 0 0 0-2.9 1.5 4 4 0 0 0-1 3 3.7 3.7 0 0 0 2.9-1.4z" fill="currentColor" stroke="none"/></symbol>
+  </defs>
+</svg>
+
+<!-- Animation d'ouverture -->
+<div id="splash" aria-hidden="true">
+  <div class="splash-in">
+    <svg class="splash-logo" viewBox="0 0 120 120"><defs><linearGradient id="sg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6d5dfc"/><stop offset=".55" stop-color="#e14bb5"/><stop offset="1" stop-color="#ff8a3d"/></linearGradient></defs>
+      <rect class="sl-box" x="10" y="10" width="100" height="100" rx="28" fill="url(#sg)"/>
+      <path class="sl-play" d="M50 38v44l36-22z" fill="#fff"/></svg>
+    <div class="splash-word">Studio <b>PHD</b></div>
+    <div class="splash-bar"><i></i></div>
+  </div>
+</div>
+
+<a class="skip" href="#main">Aller au contenu</a>
+
+<header class="top">
+  <a class="brand" href="#accueil" data-route="accueil" aria-label="Studio PHD — accueil">
+    <span class="logo"><svg viewBox="0 0 120 120"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6d5dfc"/><stop offset=".55" stop-color="#e14bb5"/><stop offset="1" stop-color="#ff8a3d"/></linearGradient></defs><rect x="6" y="6" width="108" height="108" rx="30" fill="url(#lg)"/><path d="M50 36v48l38-24z" fill="#fff"/></svg></span>
+    <span class="brand-name">Studio <b>PHD</b></span>
+  </a>
+  <nav class="nav" aria-label="Navigation principale">
+    <a href="#accueil" data-route="accueil" data-i18n="nav.home">Accueil</a>
+    <a href="#studio" data-route="studio" data-i18n="nav.studio">Studio</a>
+    <a href="#galerie" data-route="galerie" data-i18n="nav.gallery">Galerie</a>
+    <a href="#videos" data-route="videos" data-i18n="nav.videos">Mes vidéos</a>
+    <a href="#parametres" data-route="parametres" data-i18n="nav.settings">Paramètres</a>
+  </nav>
+  <div class="top-right">
+    <button class="pill server-pill" id="serverPill" type="button" title="État du serveur"><span class="dot"></span><span id="serverTxt">…</span></button>
+    <select id="langSel" class="lang" aria-label="Langue"></select>
+    <button class="icon-btn" id="themeBtn" type="button" title="Thème clair / sombre"><svg><use href="#i-moon"/></svg></button>
+    <button class="btn ghost sm" id="installBtn" type="button" hidden><svg><use href="#i-download"/></svg><span data-i18n="nav.install">Installer l'app</span></button>
+    <a class="btn sm" id="accBtn" href="#compte" data-route="compte"><svg><use href="#i-user"/></svg><span id="accTxt" data-i18n="nav.login">Se connecter</span></a>
+  </div>
+</header>
+
+<main id="main">
+
+<!-- ================= ACCUEIL ================= -->
+<section class="view" id="view-accueil">
+  <div class="hero wrap">
+    <div class="hero-txt">
+      <p class="kicker" data-i18n="hero.kicker">Montage vidéo automatique · directement dans ton navigateur</p>
+      <h1 data-i18n="hero.title">Ton film, monté comme par un pro.</h1>
+      <p class="lead" data-i18n="hero.sub">Glisse tes vidéos…</p>
+      <div class="cta">
+        <a class="btn lg" href="#studio" data-route="studio"><svg><use href="#i-sparkles"/></svg><span data-i18n="hero.cta">Commencer un montage</span></a>
+        <a class="btn ghost lg" href="#galerie" data-route="galerie"><span data-i18n="hero.cta2">Voir la galerie</span></a>
+      </div>
+      <p class="note" data-i18n="hero.note">Gratuit · Tes vidéos restent sur ton appareil</p>
+    </div>
+    <div class="hero-demo">
+      <div class="device">
+        <canvas id="heroCv" width="960" height="540" aria-label="Démonstration animée"></canvas>
+        <div class="demo-tl" id="demoTl"><i></i><i></i><i></i><i></i><i></i><b class="demo-head"></b></div>
+      </div>
+      <div class="float-card fc1"><svg><use href="#i-cpu"/></svg><div><b id="heroAgents">1 000 000</b><span>micro-agents disponibles</span></div></div>
+      <div class="float-card fc2"><svg><use href="#i-bot"/></svg><div><b>« Plus lumineux ! »</b><span>Le robot l'a fait.</span></div></div>
+    </div>
+  </div>
+
+  <div class="stats wrap">
+    <div><b>4K</b><span>export jusqu'en 2160p</span></div>
+    <div><b>60 i/s</b><span>fluidité maximale</span></div>
+    <div><b>4 langues</b><span>+ le robot comprend les autres</span></div>
+    <div><b>0 €</b><span>sans filigrane imposé</span></div>
+  </div>
+
+  <div class="wrap block">
+    <h2 data-i18n="steps.title">Trois étapes, c'est tout</h2>
+    <ol class="steps">
+      <li><span class="n">1</span><h3 data-i18n="steps.1">Ajoute tes vidéos et photos</h3><p data-i18n="steps.1d"></p></li>
+      <li><span class="n">2</span><h3 data-i18n="steps.2">Clique sur Auto-montage</h3><p data-i18n="steps.2d"></p></li>
+      <li><span class="n">3</span><h3 data-i18n="steps.3">Ajuste et exporte</h3><p data-i18n="steps.3d"></p></li>
+    </ol>
+  </div>
+
+  <div class="wrap block">
+    <h2 data-i18n="feat.title">Tout ce qu'il faut pour un montage réussi</h2>
+    <div class="features">
+      <article><svg><use href="#i-sparkles"/></svg><h3 data-i18n="feat.auto"></h3><p data-i18n="feat.autod"></p></article>
+      <article><svg><use href="#i-scissors"/></svg><h3 data-i18n="feat.manual"></h3><p data-i18n="feat.manuald"></p></article>
+      <article><svg><use href="#i-mic"/></svg><h3 data-i18n="feat.bot"></h3><p data-i18n="feat.botd"></p></article>
+      <article><svg><use href="#i-film"/></svg><h3 data-i18n="feat.export"></h3><p data-i18n="feat.exportd"></p></article>
+      <article><svg><use href="#i-cloud"/></svg><h3 data-i18n="feat.cloud"></h3><p data-i18n="feat.cloudd"></p></article>
+      <article><svg><use href="#i-download"/></svg><h3 data-i18n="feat.install"></h3><p data-i18n="feat.installd"></p></article>
+    </div>
+  </div>
+  <div class="wrap block cta-band">
+    <div><h2>Prêt à monter ton premier film ?</h2><p>Aucune inscription nécessaire pour essayer.</p></div>
+    <a class="btn lg light" href="#studio" data-route="studio"><svg><use href="#i-play"/></svg><span data-i18n="hero.cta">Commencer un montage</span></a>
+  </div>
+</section>
+
+<!-- ================= STUDIO ================= -->
+<section class="view" id="view-studio">
+  <div class="studio">
+    <!-- colonne gauche : médias + auto-montage -->
+    <aside class="side left">
+      <div class="card">
+        <h3><svg><use href="#i-folder"/></svg><span data-i18n="studio.media">Médias</span></h3>
+        <label class="drop" id="drop">
+          <input type="file" id="fileIn" accept="video/*,image/*" multiple hidden>
+          <svg><use href="#i-upload"/></svg>
+          <b data-i18n="studio.drop">Glisse tes vidéos et photos ici</b>
+          <span data-i18n="studio.dropHint">ou clique pour choisir</span>
+        </label>
+        <div class="mini-gal" id="miniGal" aria-label="Médias offerts"></div>
+      </div>
+      <div class="card auto">
+        <h3><svg><use href="#i-sparkles"/></svg><span data-i18n="studio.auto">Auto-montage</span></h3>
+        <div class="tpl-wrap"><span class="tpl-lbl" data-i18n="studio.tpl">Modèle</span><div class="chips tpl" id="tplChips" aria-label="Modèles de montage"></div></div>
+        <label class="fld"><span data-i18n="studio.idea">Ton idée (facultatif)</span><input id="ideaIn" maxlength="200" data-i18n-ph="studio.ideaPh"></label>
+        <div class="seg" id="powerSeg" role="radiogroup" aria-label="Puissance">
+          <button type="button" data-power="standard" class="on">Standard · 100 000</button>
+          <button type="button" data-power="max">Max · 1 000 000</button>
+        </div>
+        <div class="swarm">
+          <canvas id="swarmCv" width="400" height="250" aria-label="Activité des agents"></canvas>
+          <div class="swarm-num"><b id="swarmCount">0</b> <span id="swarmTotal">/ 100 000</span> <span data-i18n="studio.agents">micro-agents</span></div>
+        </div>
+        <div class="swarm-meta"><span id="swarmCores"></span><span id="swarmLog"></span></div>
+        <button class="btn block-btn" id="autoBtn" type="button"><svg><use href="#i-sparkles"/></svg><span data-i18n="studio.autoBtn">Lancer l'auto-montage</span></button>
+      </div>
+    </aside>
+
+    <!-- centre : lecteur + timeline -->
+    <div class="center">
+      <div class="player">
+        <div class="stage" id="stage">
+          <canvas id="screen" aria-label="Aperçu du montage"></canvas>
+          <div class="empty" id="emptyHint"><svg><use href="#i-film"/></svg><p data-i18n="studio.empty">Ajoute des vidéos ou des photos pour commencer.</p></div>
+        </div>
+        <div class="transport">
+          <button class="play" id="playBtn" type="button" title="Lecture / pause (Espace)"><svg><use href="#i-play"/></svg></button>
+          <span class="time" id="timeLbl">0:00 / 0:00</span>
+          <div class="tools">
+            <button type="button" class="icon-btn" id="undoBtn" data-i18n-title="tool.undo"><svg><use href="#i-undo"/></svg></button>
+            <button type="button" class="icon-btn" id="redoBtn" data-i18n-title="tool.redo"><svg><use href="#i-redo"/></svg></button>
+            <span class="sep"></span>
+            <button type="button" class="icon-btn" id="splitBtn" data-i18n-title="tool.split"><svg><use href="#i-scissors"/></svg></button>
+            <button type="button" class="icon-btn" id="dupBtn" data-i18n-title="tool.dup"><svg><use href="#i-copy"/></svg></button>
+            <button type="button" class="icon-btn" id="delBtn" data-i18n-title="tool.del"><svg><use href="#i-trash"/></svg></button>
+            <span class="sep"></span>
+            <button type="button" class="icon-btn" id="snapBtn" data-i18n-title="tool.snap"><svg><use href="#i-camera"/></svg></button>
+            <button type="button" class="icon-btn" id="fullBtn" data-i18n-title="tool.full"><svg><use href="#i-expand"/></svg></button>
+          </div>
+          <div class="fmt">
+            <select id="aspectSel" aria-label="Format"><option value="16:9">16:9 YouTube</option><option value="9:16">9:16 TikTok</option><option value="1:1">1:1 Carré</option><option value="4:5">4:5 Instagram</option></select>
+            <select id="resSel" aria-label="Qualité"><option value="720">720p</option><option value="1080">1080p</option><option value="1440">1440p</option><option value="2160">4K</option></select>
+          </div>
+        </div>
+      </div>
+
+      <div class="tl-card">
+        <div class="tl-head">
+          <b data-i18n="studio.timeline">Timeline</b><span class="muted" id="tlInfo"></span>
+          <div class="tl-zoom"><svg><use href="#i-sliders"/></svg><input type="range" id="tlZoom" min="20" max="200" value="70" aria-label="Zoom de la timeline"></div>
+        </div>
+        <div class="tl-scroll" id="tlScroll">
+          <div class="tl-inner" id="tlInner">
+            <div class="ruler" id="ruler"></div>
+            <div class="track vtrack" id="vTrack" aria-label="Piste vidéo"></div>
+            <div class="track ttrack" id="tTrack" aria-label="Piste textes"></div>
+            <div class="playhead" id="playhead"><i></i></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- droite : inspecteur -->
+    <aside class="side right">
+      <div class="tabs" role="tablist" id="inspTabs">
+        <button type="button" data-tab="clip" class="on"><svg><use href="#i-film"/></svg><span>Clip</span></button>
+        <button type="button" data-tab="style"><svg><use href="#i-palette"/></svg><span>Style</span></button>
+        <button type="button" data-tab="texts"><svg><use href="#i-text"/></svg><span data-i18n="studio.texts">Textes</span></button>
+        <button type="button" data-tab="audio"><svg><use href="#i-music"/></svg><span>Son</span></button>
+        <button type="button" data-tab="export"><svg><use href="#i-download"/></svg><span data-i18n="studio.export">Exporter</span></button>
+      </div>
+      <div class="insp" id="insp-clip"></div>
+      <div class="insp" id="insp-style" hidden></div>
+      <div class="insp" id="insp-texts" hidden></div>
+      <div class="insp" id="insp-audio" hidden></div>
+      <div class="insp" id="insp-export" hidden></div>
+    </aside>
+  </div>
+</section>
+
+<!-- ================= GALERIE ================= -->
+<section class="view" id="view-galerie">
+  <div class="wrap">
+    <div class="page-head"><h1 data-i18n="gallery.title">Galerie offerte</h1><p class="lead" data-i18n="gallery.sub"></p></div>
+    <h2 class="h-sec"><svg><use href="#i-film"/></svg><span data-i18n="gallery.videos">Vidéos</span></h2>
+    <div class="grid" id="galVideos"></div>
+    <h2 class="h-sec"><svg><use href="#i-image"/></svg><span data-i18n="gallery.photos">Photos</span></h2>
+    <div class="grid" id="galPhotos"></div>
+  </div>
+</section>
+
+<!-- ================= MES VIDÉOS ================= -->
+<section class="view" id="view-videos">
+  <div class="wrap">
+    <div class="page-head"><h1 data-i18n="videos.title">Mes vidéos</h1><p class="lead" data-i18n="videos.sub"></p></div>
+    <div id="videosGuest" class="card center-card">
+      <svg class="big"><use href="#i-cloud"/></svg>
+      <p data-i18n="videos.needAccount"></p>
+      <a class="btn" href="#compte" data-route="compte"><span data-i18n="acc.register">Créer un compte</span></a>
+    </div>
+    <div id="videosUser" hidden>
+      <div class="card storage"><div><b data-i18n="videos.used">Espace utilisé</b> <span id="storeTxt"></span></div><div class="bar"><i id="storeBar"></i></div></div>
+      <h2 class="h-sec"><svg><use href="#i-film"/></svg><span data-i18n="videos.exports">Vidéos exportées</span></h2>
+      <div class="grid" id="myExports"></div>
+      <h2 class="h-sec"><svg><use href="#i-folder"/></svg><span data-i18n="videos.projects">Projets</span></h2>
+      <div class="list" id="myProjects"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= PARAMÈTRES ================= -->
+<section class="view" id="view-parametres">
+  <div class="wrap settings">
+    <aside class="set-nav" id="setNav" aria-label="Sections des paramètres"></aside>
+    <div class="set-body">
+      <div class="set-search"><input id="setSearch" type="search" placeholder="Rechercher un réglage…" aria-label="Rechercher un réglage"></div>
+      <div id="setBody"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= COMPTE ================= -->
+<section class="view" id="view-compte">
+  <div class="auth-wrap">
+    <div class="auth card" id="authBox">
+      <!-- connexion -->
+      <form id="fLogin" class="aform" novalidate>
+        <h1 data-i18n="acc.login">Connexion</h1>
+        <div class="oauth">
+          <a class="btn oauth-btn" href="api/auth/google" id="gBtn"><svg><use href="#i-google"/></svg><span data-i18n="acc.google">Continuer avec Google</span></a>
+          <a class="btn oauth-btn apple" href="api/auth/apple" id="aBtn"><svg><use href="#i-apple"/></svg><span data-i18n="acc.apple">Continuer avec Apple</span></a>
+        </div>
+        <div class="or"><span data-i18n="acc.or">ou avec ton e-mail</span></div>
+        <label class="fld"><span data-i18n="acc.email">Adresse e-mail</span><input name="email" type="email" autocomplete="email" required></label>
+        <label class="fld"><span data-i18n="acc.password">Mot de passe</span><span class="pw"><input name="password" type="password" autocomplete="current-password" required><button type="button" class="eye" aria-label="Afficher le mot de passe">👁</button></span></label>
+        <p class="err" role="alert"></p>
+        <button class="btn block-btn" type="submit" data-i18n="acc.loginBtn">Se connecter</button>
+        <p class="links"><a href="#compte" data-auth="forgot" data-i18n="acc.forgot">Mot de passe oublié ?</a></p>
+        <p class="links"><span data-i18n="acc.noAccount">Pas encore de compte ?</span> <a href="#compte" data-auth="register" data-i18n="acc.register">Créer un compte</a></p>
+      </form>
+      <!-- inscription -->
+      <form id="fRegister" class="aform" novalidate hidden>
+        <h1 data-i18n="acc.register">Créer un compte</h1>
+        <div class="oauth">
+          <a class="btn oauth-btn" href="api/auth/google"><svg><use href="#i-google"/></svg><span data-i18n="acc.google">Continuer avec Google</span></a>
+          <a class="btn oauth-btn apple" href="api/auth/apple"><svg><use href="#i-apple"/></svg><span data-i18n="acc.apple">Continuer avec Apple</span></a>
+        </div>
+        <div class="or"><span data-i18n="acc.or">ou avec ton e-mail</span></div>
+        <label class="fld"><span data-i18n="acc.name">Ton prénom</span><input name="name" autocomplete="given-name" maxlength="60"></label>
+        <label class="fld"><span data-i18n="acc.email">Adresse e-mail</span><input name="email" type="email" autocomplete="email" required></label>
+        <label class="fld"><span data-i18n="acc.password">Mot de passe</span><span class="pw"><input name="password" type="password" autocomplete="new-password" required minlength="8"><button type="button" class="eye" aria-label="Afficher le mot de passe">👁</button></span></label>
+        <div class="meter"><i></i></div>
+        <small class="muted" data-i18n="acc.passHint">8 caractères minimum, avec une lettre et un chiffre.</small>
+        <label class="check"><input type="checkbox" name="ok" required> <span>J'accepte que mes données servent uniquement à faire fonctionner mon compte.</span></label>
+        <p class="err" role="alert"></p>
+        <button class="btn block-btn" type="submit" data-i18n="acc.registerBtn">Créer mon compte</button>
+        <p class="links"><span data-i18n="acc.haveAccount">Déjà un compte ?</span> <a href="#compte" data-auth="login" data-i18n="acc.login">Connexion</a></p>
+      </form>
+      <!-- mot de passe oublié -->
+      <form id="fForgot" class="aform" novalidate hidden>
+        <h1 data-i18n="acc.forgot">Mot de passe oublié ?</h1>
+        <p class="muted">Entre ton adresse : tu recevras un lien pour choisir un nouveau mot de passe (valable 1 heure).</p>
+        <label class="fld"><span data-i18n="acc.email">Adresse e-mail</span><input name="email" type="email" autocomplete="email" required></label>
+        <p class="err" role="alert"></p><p class="ok" role="status"></p>
+        <button class="btn block-btn" type="submit" data-i18n="acc.sendLink">Recevoir le lien</button>
+        <p class="links"><a href="#compte" data-auth="login" data-i18n="acc.back">Retour à la connexion</a></p>
+      </form>
+      <!-- nouveau mot de passe -->
+      <form id="fReset" class="aform" novalidate hidden>
+        <h1 data-i18n="acc.newPass">Nouveau mot de passe</h1>
+        <label class="fld"><span data-i18n="acc.newPass">Nouveau mot de passe</span><span class="pw"><input name="password" type="password" autocomplete="new-password" required minlength="8"><button type="button" class="eye" aria-label="Afficher le mot de passe">👁</button></span></label>
+        <div class="meter"><i></i></div>
+        <p class="err" role="alert"></p>
+        <button class="btn block-btn" type="submit" data-i18n="acc.savePass">Enregistrer</button>
+      </form>
+      <!-- profil -->
+      <div id="profile" hidden>
+        <div class="prof-head"><span class="avatar" id="avatar">?</span><div><h1 id="profName"></h1><p class="muted" id="profMail"></p></div></div>
+        <div class="prof-links">
+          <a class="btn ghost" href="#videos" data-route="videos"><svg><use href="#i-film"/></svg><span data-i18n="nav.videos">Mes vidéos</span></a>
+          <a class="btn ghost" href="#parametres/compte" data-route="parametres"><svg><use href="#i-gear"/></svg><span data-i18n="nav.settings">Paramètres</span></a>
+        </div>
+        <button class="btn ghost danger-txt block-btn" type="button" id="logoutBtn" data-i18n="acc.logout">Se déconnecter</button>
+      </div>
+      <p class="offline-note muted" id="authOffline" hidden>Les comptes ont besoin du serveur. Ce site tourne en mode local : tu peux tout monter et exporter sans compte.</p>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap foot-in">
+    <span class="brand-name">Studio <b>PHD</b></span>
+    <span class="muted" data-i18n="footer.made">Conçu avec soin pour les créateurs.</span>
+    <a href="#parametres/serveur" data-route="parametres" class="foot-srv"><img src="icons/server.svg" alt="" width="22" height="22"><span id="footSrv">Serveur</span></a>
+  </div>
+</footer>
+
+<!-- Robot -->
+<button class="bot-fab" id="botFab" type="button" aria-label="Parler au robot"><svg><use href="#i-bot"/></svg><span class="fab-ping"></span></button>
+<section class="chat" id="chat" hidden aria-label="Robot PHD">
+  <header class="chat-head">
+    <span class="bot-av"><svg><use href="#i-bot"/></svg></span>
+    <div><b data-i18n="chat.title">Robot PHD</b> <small id="botMode" class="muted"></small><small class="online">● en ligne</small></div>
+    <button class="icon-btn" id="talkBtn" type="button" data-i18n-title="chat.talk"><svg><use href="#i-wave"/></svg></button>
+    <button class="icon-btn" id="chatClose" type="button" data-i18n-title="common.close"><svg><use href="#i-x"/></svg></button>
+  </header>
+  <div class="talk" id="talkPanel" hidden>
+    <div class="orb" id="talkOrb" data-state="listen"><i></i><i></i><i></i></div>
+    <p id="talkLabel"></p>
+    <button class="btn ghost sm" id="talkStop" type="button">Terminer la conversation</button>
+  </div>
+  <div class="msgs" id="msgs" aria-live="polite"></div>
+  <div class="quick" id="quick"></div>
+  <form class="chat-form" id="chatForm">
+    <button class="icon-btn mic" id="micBtn" type="button" data-i18n-title="chat.hold"><svg><use href="#i-mic"/></svg></button>
+    <textarea id="chatIn" rows="1" maxlength="2000" data-i18n-ph="chat.ph"></textarea>
+    <button class="icon-btn send" type="submit" aria-label="Envoyer"><svg><use href="#i-send"/></svg></button>
+  </form>
+</section>
+
+<!-- Export -->
+<div class="overlay" id="exportBar" hidden>
+  <div class="card ex-card">
+    <h3>Rendu en cours</h3>
+    <p id="exportLbl" class="muted"></p>
+    <div class="bar big"><i id="exportFill"></i></div>
+    <button class="btn ghost" id="exportCancel" type="button" data-i18n="common.cancel">Annuler</button>
+  </div>
+</div>
+
+<!-- Boîte de dialogue générique -->
+<dialog id="dlg"><form method="dialog" class="dlg-in"><h3 id="dlgTitle"></h3><p id="dlgText" class="muted"></p><input id="dlgInput" hidden><div class="dlg-btns"><button class="btn ghost" value="cancel" data-i18n="common.cancel">Annuler</button><button class="btn" value="ok" id="dlgOk">OK</button></div></form></dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="js/i18n.js"></script>
+<script src="js/scenes.js"></script>
+<script src="js/music.js"></script>
+<script src="js/swarm.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/settings.js"></script>
+<script src="js/chat.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/editor.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
