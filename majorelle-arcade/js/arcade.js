@@ -52,8 +52,8 @@
     { id: 'roidunes', nom: 'Roi des dunes', desc: 'Courir 2 000 m dans Dune Dash.', test: function (p) { return (p.records.dune || 0) >= 2000; } },
     { id: 'artisan', nom: 'Maître artisan', desc: 'Atteindre le niveau 10 de Zellige.', test: function (p) { return (p.records.zellige || 0) >= 10; } },
     { id: 'allumeur', nom: 'Allumeur de lanternes', desc: 'Faire 1 500 points aux Lanternes.', test: function (p) { return (p.records.lanternes || 0) >= 1500; } },
-    { id: 'satellite', nom: 'Satellite', desc: 'Faire 40 points dans Orbite.', test: function (p) { return (p.records.orbite || 0) >= 40; } },
-    { id: 'memoire', nom: 'Mémoire d\'éléphant', desc: 'Faire 900 points au Mémoire du souk.', test: function (p) { return (p.records.souk || 0) >= 900; } },
+    { id: 'satellite', nom: 'Satellite', desc: 'Faire 60 points dans Orbite.', test: function (p) { return (p.records.orbite || 0) >= 60; } },
+    { id: 'memoire', nom: 'Mémoire d\'éléphant', desc: 'Faire 1500 points à la Mémoire du souk.', test: function (p) { return (p.records.souk || 0) >= 1500; } },
     { id: 'fidele', nom: 'Fidèle au rendez-vous', desc: 'Réussir le défi du jour 3 jours de suite.', test: function (p) { return (p.defi.serie || 0) >= 3; } },
     { id: 'maitre', nom: 'Maître de l\'arcade', desc: 'Atteindre le niveau 8.', test: function (p) { return niveau(p.xp) >= 8; } }
   ];

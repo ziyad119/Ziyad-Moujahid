@@ -259,6 +259,8 @@
   const ap = generer(taille, 'zellige-niv-' + niveauJeu); grille = ap.tuiles; source = ap.centre; propager(); debutT = performance.now();
   pret = true;
   requestAnimationFrame(boucle);
+  // lien direct depuis l'accueil : zellige.html#defi
+  if (location.hash === '#defi') coque.lancer('defi');
   // accès pour les tests automatiques
   window.__zellige = () => ({ grille, taille, geo, par });
 }

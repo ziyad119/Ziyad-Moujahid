@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Majorelle Arcade</title>
+  <meta name="claude:search" content="Majorelle Arcade : une salle de mini-jeux aux couleurs du Maroc, à jouer sur téléphone ou ordinateur. Course du fennec dans les dunes, casse-tête de zellige avec défi du jour, lanternes à allumer, comète en orbite et mémoire du souk. Profil, niveaux, records et badges enregistrés sur l'appareil.">
+  <meta name="description" content="Cinq mini-jeux aux couleurs du Maroc : Dune Dash, Zellige, Lanternes, Orbite et Mémoire du souk. Niveaux, records, badges et défi du jour.">
+  <meta name="theme-color" content="#120e3d">
+  <link rel="icon" href="icone.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;700;800&display=swap">
+  <link rel="stylesheet" href="css/arcade.css">
+</head>
+<body class="accueil">
+  <header class="entete">
+    <div class="entete-int">
+      <a class="logo" href="#haut" id="logo">Majorelle Arcade</a>
+      <a class="joueur-mini" href="#profil" id="joueur-mini"><span id="mini-pseudo">Joueur</span><span class="niv" id="mini-niv">Niv. 1</span></a>
+    </div>
+  </header>
+
+  <main id="haut">
+    <section class="bande heros">
+      <div class="conteneur heros-int">
+        <div>
+          <span class="surtitre">Salle de jeux · ouverte jour et nuit</span>
+          <h1>Le souk des <span class="dore">mini-jeux</span></h1>
+          <p class="intro">Cinq jeux rapides aux couleurs de Marrakech. Bats tes records, monte de niveau, débloque des badges et relève le défi du jour. Rien à installer, ça marche sur ton téléphone.</p>
+          <div class="heros-actions">
+            <a class="bouton bouton-safran" href="#jeux" id="btn-jouer">Choisir un jeu</a>
+            <a class="bouton bouton-clair" href="jeux/zellige.html#defi" id="btn-defi">Défi du jour</a>
+          </div>
+          <div class="heros-chiffres" id="chiffres"></div>
+        </div>
+        <div class="heros-art" aria-hidden="true" id="heros-art"></div>
+      </div>
+    </section>
+
+    <section class="bande" id="jeux" aria-labelledby="t-jeux">
+      <div class="conteneur">
+        <span class="surtitre">Les portes du riad</span>
+        <h2 id="t-jeux">Choisis ton jeu</h2>
+        <div class="grille-jeux" id="grille-jeux"></div>
+      </div>
+    </section>
+
+    <section class="bande" aria-labelledby="t-defi">
+      <div class="conteneur">
+        <div class="panneau defi" id="defi"></div>
+      </div>
+    </section>
+
+    <section class="bande" id="profil" aria-labelledby="t-profil">
+      <div class="conteneur deux-col">
+        <div class="panneau carte-joueur" id="carte-joueur"></div>
+        <div>
+          <span class="surtitre">Ta collection</span>
+          <h2 id="t-badges">Badges</h2>
+          <p class="intro" id="badges-txt"></p>
+          <div class="grille-badges" id="grille-badges"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="pied">
+    <div class="conteneur">
+      <span>Majorelle Arcade · fait avec des carreaux de zellige et beaucoup de thé à la menthe.</span>
+      <span>Ta progression est gardée sur cet appareil. <button class="lien" id="btn-reset" type="button">Tout effacer</button></span>
+    </div>
+  </footer>
+
+  <script src="js/arcade.js"></script>
+  <script src="js/accueil.js"></script>
+</body>
+</html>
