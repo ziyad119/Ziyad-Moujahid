@@ -384,3 +384,82 @@ label {
     grid-template-columns: repeat(4, 1fr);
   }
 }
+
+/* ------------------------------------------------------------------ */
+/* 3D background behind the PIN screen (js/login-3d.js)                */
+/* ------------------------------------------------------------------ */
+#login {
+  position: relative;
+  overflow: hidden;
+}
+#bg3d {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  opacity: 0;
+  transition: opacity 1s;
+}
+#bg3d.is-3d {
+  opacity: 1;
+}
+#bg3d canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+#login .lbox {
+  position: relative;
+  z-index: 1;
+}
+#login.has-3d .lbox {
+  background: rgba(255, 255, 255, 0.86);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 30px 60px -20px rgba(42, 29, 20, 0.35);
+}
+.stages {
+  position: absolute;
+  z-index: 1;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 6px;
+  padding: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.8);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  max-width: calc(100% - 24px);
+  overflow-x: auto;
+}
+.stages button {
+  border: 0;
+  background: transparent;
+  border-radius: 999px;
+  padding: 7px 12px;
+  font:
+    600 13px Inter,
+    system-ui,
+    sans-serif;
+  color: var(--ink, #2a1d14);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.stages button b {
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: rgba(42, 29, 20, 0.1);
+  font-size: 11px;
+}
+.stages button[aria-pressed="true"] {
+  background: #2a1d14;
+  color: #fff;
+}
+.stages button[aria-pressed="true"] b {
+  background: rgba(255, 255, 255, 0.2);
+}
