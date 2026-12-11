@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Staff area · French Crepes</title>
+    <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,800&family=Inter:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="css/admin.css" />
+  </head>
+  <body>
+    <div id="login">
+      <div class="lbox" id="lbox">
+        <div style="font-size: 42px">🥞</div>
+        <h1>Staff area</h1>
+        <p>Enter your 4-digit PIN</p>
+        <div class="pin">
+          <input inputmode="numeric" maxlength="1" /><input inputmode="numeric" maxlength="1" /><input
+            inputmode="numeric"
+            maxlength="1"
+          /><input inputmode="numeric" maxlength="1" />
+        </div>
+        <p class="muted">Default PIN: 1234 (change it in Settings)</p>
+      </div>
+    </div>
+
+    <div id="app">
+      <div class="top">
+        <h1>🥞 French Crepes · Admin</h1>
+        <div>
+          <a href="../" target="_blank" rel="noopener">View site ↗</a><a href="#" id="logout">Log out</a>
+        </div>
+      </div>
+      <div class="layout">
+        <div class="tabs" id="tabs">
+          <button class="on" data-p="dash">📊 Dashboard</button>
+          <button data-p="orders">🧾 Orders</button>
+          <button data-p="menu">🍽️ Menu &amp; prices</button>
+          <button data-p="hours">🕒 Opening hours</button>
+          <button data-p="content">✏️ Text &amp; photos</button>
+          <button data-p="settings">⚙️ Settings</button>
+        </div>
+
+        <!-- dashboard -->
+        <div class="panel on" id="p-dash">
+          <div class="kpis">
+            <div class="kpi"><b id="kNew">0</b><small>New orders</small></div>
+            <div class="kpi"><b id="kToday">0</b><small>Orders today</small></div>
+            <div class="kpi"><b id="kRev">£0</b><small>Takings today (orders)</small></div>
+            <div class="kpi"><b id="kItems">0</b><small>Items on the menu</small></div>
+          </div>
+          <div class="card">
+            <h2>Quick actions</h2>
+            <div class="grid">
+              <div class="row">
+                <label class="switch"><input type="checkbox" id="qClosed" /><span></span></label>
+                <div>
+                  <b>Closed today</b>
+                  <div class="muted">Shows “Closed” on the site, e.g. holiday or sick day.</div>
+                </div>
+              </div>
+              <div class="row">
+                <label class="switch"><input type="checkbox" id="qAnn" /><span></span></label>
+                <div style="flex: 1">
+                  <b>Announcement banner</b
+                  ><input
+                    id="qAnnText"
+                    style="margin-top: 6px"
+                    placeholder="e.g. New: Nutella & chestnut crêpe!"
+                  />
+                </div>
+              </div>
+              <button class="btn green" id="qSave">Save</button>
+            </div>
+          </div>
+          <div class="card">
+            <h2>Latest orders</h2>
+            <div id="dashOrders"></div>
+          </div>
+        </div>
+
+        <!-- orders -->
+        <div class="panel" id="p-orders">
+          <div class="card">
+            <div class="row" style="justify-content: space-between; margin-bottom: 12px">
+              <h2 style="margin: 0">Orders</h2>
+              <button class="btn light" id="clearDone">Clear completed</button>
+            </div>
+            <p class="muted" style="margin-bottom: 12px">
+              Orders customers sent through the website’s WhatsApp ordering. Tap to move them along: New →
+              Ready → Collected.
+            </p>
+            <div id="orderList"></div>
+          </div>
+        </div>
+
+        <!-- menu -->
+        <div class="panel" id="p-menu">
+          <div class="card">
+            <div class="row" style="justify-content: space-between; margin-bottom: 6px">
+              <h2 style="margin: 0">Menu &amp; prices</h2>
+              <button class="btn" id="addItem">+ Add item</button>
+            </div>
+            <div class="row" style="margin: 8px 0">
+              <label class="switch"><input type="checkbox" id="pConf" /><span></span></label
+              ><span>Prices are confirmed (hides the “indicative prices” note)</span>
+            </div>
+            <div id="menuList"></div>
+            <button class="btn green" id="saveMenu" style="margin-top: 14px; width: 100%">Save menu</button>
+          </div>
+        </div>
+
+        <!-- hours -->
+        <div class="panel" id="p-hours">
+          <div class="card">
+            <h2>Opening hours</h2>
+            <div id="hoursList"></div>
+            <button class="btn green" id="saveHours" style="margin-top: 14px; width: 100%">Save hours</button>
+          </div>
+        </div>
+
+        <!-- content -->
+        <div class="panel" id="p-content">
+          <div class="card grid">
+            <h2>Text on the website</h2>
+            <div><label>Headline</label><input id="cTag" /></div>
+            <div><label>Introduction</label><textarea id="cIntro" rows="3"></textarea></div>
+            <div class="grid two">
+              <div><label>Phone (as shown)</label><input id="cPhone" /></div>
+              <div><label>WhatsApp number (international, digits only)</label><input id="cIntl" /></div>
+              <div><label>Address line 1</label><input id="cA1" /></div>
+              <div><label>Address line 2</label><input id="cA2" /></div>
+              <div><label>Facebook link</label><input id="cFb" /></div>
+              <div><label>Instagram link</label><input id="cIg" placeholder="https://instagram.com/…" /></div>
+              <div><label>Google rating</label><input id="cRating" type="number" step=".1" /></div>
+              <div><label>Number of Google reviews</label><input id="cRevs" type="number" /></div>
+            </div>
+            <button class="btn green" id="saveContent">Save text</button>
+          </div>
+          <div class="card">
+            <h2>Photos</h2>
+            <p class="muted" style="margin-bottom: 12px">
+              Tap a square to upload a photo (best: square, under 1 MB).
+            </p>
+            <div class="photos" id="photos"></div>
+          </div>
+        </div>
+
+        <!-- settings -->
+        <div class="panel" id="p-settings">
+          <div class="card grid">
+            <h2>Security</h2>
+            <div><label>New 4-digit PIN</label><input id="newPin" inputmode="numeric" maxlength="4" /></div>
+            <button class="btn" id="savePin">Change PIN</button>
+          </div>
+          <div class="card grid">
+            <h2>Backup</h2>
+            <p class="muted">Download all site data, or restore it on another device.</p>
+            <div class="row">
+              <button class="btn light" id="exportBtn">⬇️ Download backup</button
+              ><label class="btn light" style="margin: 0; color: var(--ink)"
+                >⬆️ Restore<input type="file" id="importBtn" accept=".json" hidden
+              /></label>
+            </div>
+            <button class="btn red" id="resetBtn">Reset everything to default</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="toast" id="toast"></div>
+
+    <script src="js/data.js" defer></script>
+    <script src="js/admin.js" defer></script>
+    <script type="module" src="js/login-3d.js"></script>
+  </body>
+</html>

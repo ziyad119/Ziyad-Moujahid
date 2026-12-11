@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>French Crepes</title>
+  <clipPath id="r"><rect width="64" height="64" rx="14"/></clipPath>
+  <g clip-path="url(#r)">
+    <rect width="22" height="64" fill="#1f3a8a"/>
+    <rect x="21" width="22" height="64" fill="#fffdf8"/>
+    <rect x="42" width="22" height="64" fill="#c8323c"/>
+  </g>
+  <circle cx="32" cy="32" r="19" fill="#e8a33d" stroke="#2a1d14" stroke-width="3"/>
+  <circle cx="32" cy="32" r="12" fill="none" stroke="#c47f22" stroke-width="2.5" stroke-dasharray="5 4"/>
+  <circle cx="32" cy="32" r="4.5" fill="#c47f22"/>
+</svg>

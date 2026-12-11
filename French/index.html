@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>French Crepes · Fresh French crêpes in Tottenham, London N15</title>
+    <meta
+      name="description"
+      content="Fresh French crêpes, sweet and savoury, made in front of you at 290 West Green Road, London N15. Coffee, takeaway, outdoor seating and WhatsApp pre-orders. Rated 4.8★ on Google."
+    />
+    <meta name="theme-color" content="#fbf5ea" />
+    <meta property="og:title" content="French Crepes · Tottenham, London" />
+    <meta property="og:description" content="Real French crêpes, made in front of you. 4.8★ on Google." />
+    <meta name="author" content="French Crepes" />
+    <meta name="robots" content="index, follow" />
+    <meta name="format-detection" content="telephone=yes" />
+    <meta property="og:type" content="restaurant" />
+    <meta property="og:site_name" content="French Crepes" />
+    <meta property="og:locale" content="en_GB" />
+    <meta property="og:image" content="assets/img/og-image.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="French Crepes · Tottenham, London" />
+    <meta name="twitter:description" content="Real French crêpes, made in front of you. 4.8★ on Google." />
+    <meta name="twitter:image" content="assets/img/og-image.jpg" />
+    <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg" />
+    <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png" />
+    <link rel="manifest" href="site.webmanifest" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,800;1,9..144,600&family=Inter:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "Restaurant",
+        "name": "French Crepes",
+        "servesCuisine": "French crêpes",
+        "telephone": "+447485125572",
+        "address": {
+          "@type": "PostalAddress",
+          "streetAddress": "290 West Green Road",
+          "addressLocality": "London",
+          "postalCode": "N15 3QR",
+          "addressCountry": "GB"
+        },
+        "aggregateRating": { "@type": "AggregateRating", "ratingValue": "4.8", "reviewCount": "78" }
+      }
+    </script>
+    <link rel="stylesheet" href="css/style.css" />
+  </head>
+  <body>
+    <div id="loader"><div class="pan">🥞</div></div>
+
+    <div class="announce" id="announce" hidden><div class="track" id="announceTrack"></div></div>
+
+    <nav id="nav">
+      <div class="wrap">
+        <a href="#top" class="logo"
+          ><span class="flag"><i></i><i></i><i></i></span><span data-f="name">French Crepes</span></a
+        >
+        <div class="links">
+          <a href="#menu">Menu</a><a href="#order">Order</a><a href="#reviews">Reviews</a
+          ><a href="#visit">Visit</a>
+        </div>
+        <button class="cart-btn" id="cartBtn" aria-label="Open your order">
+          🛍️ <span class="n" id="cartN">0</span>
+        </button>
+      </div>
+    </nav>
+
+    <header class="hero" id="top">
+      <div class="blob b1"></div>
+      <div class="blob b2"></div>
+      <div class="wrap">
+        <div>
+          <span class="badge rv"
+            ><span class="stars">★★★★★</span> <span id="ratingBadge">4.8 on Google · 78 reviews</span></span
+          >
+          <h1 id="heroTitle">Real French crêpes, made in front of you.</h1>
+          <p class="lead rv d2" data-f="intro"></p>
+          <div class="ctas rv d3">
+            <a class="btn primary" href="#menu">See the menu</a>
+            <a class="btn wa" id="waHero" target="_blank" rel="noopener">💬 Order on WhatsApp</a>
+            <a class="btn ghost" id="dirHero" target="_blank" rel="noopener">📍 Directions</a>
+          </div>
+          <div class="status rv d4"><span class="dot" id="dot"></span><span id="statusText">…</span></div>
+          <div class="stats rv d4">
+            <div class="stat"><b data-count="4.8" data-dec="1">0</b><small>Google rating</small></div>
+            <div class="stat"><b data-count="78">0</b><small>happy reviews</small></div>
+            <div class="stat"><b>100%</b><small>made to order</small></div>
+          </div>
+        </div>
+        <div class="art rv d2" aria-hidden="true">
+          <div class="plate"></div>
+          <div class="spin">
+            <svg viewBox="0 0 400 400">
+              <defs>
+                <radialGradient id="cg" cx="50%" cy="45%" r="60%">
+                  <stop offset="0" stop-color="#f6d08a" />
+                  <stop offset=".7" stop-color="#e5a24a" />
+                  <stop offset="1" stop-color="#b8702a" />
+                </radialGradient>
+              </defs>
+              <path
+                d="M95 250 Q120 120 210 105 Q300 95 315 175 Q325 250 255 290 Q170 330 95 250Z"
+                fill="url(#cg)"
+              />
+              <path
+                d="M95 250 Q200 215 315 175 Q300 260 255 290 Q170 330 95 250Z"
+                fill="#d98f3a"
+                opacity=".55"
+              />
+              <g fill="#c97a2c" opacity=".35">
+                <circle cx="170" cy="170" r="7" />
+                <circle cx="230" cy="150" r="5" />
+                <circle cx="260" cy="210" r="8" />
+                <circle cx="190" cy="250" r="6" />
+                <circle cx="140" cy="215" r="4" />
+              </g>
+              <path
+                d="M120 238 Q200 200 300 182"
+                stroke="#5a2e12"
+                stroke-width="9"
+                fill="none"
+                stroke-linecap="round"
+                opacity=".85"
+              />
+              <g>
+                <circle cx="150" cy="232" r="13" fill="#d7263d" />
+                <circle cx="205" cy="212" r="13" fill="#e0384c" />
+                <circle cx="262" cy="196" r="12" fill="#d7263d" />
+                <path d="M145 220 l5 -8 l5 8z M200 200 l5 -8 l5 8z M257 184 l5 -8 l5 8z" fill="#3c8d3c" />
+              </g>
+              <g fill="#f7e9b8">
+                <ellipse cx="178" cy="222" rx="10" ry="6" />
+                <ellipse cx="236" cy="203" rx="10" ry="6" />
+              </g>
+              <g fill="#fff" opacity=".9">
+                <circle cx="160" cy="150" r="2.5" />
+                <circle cx="185" cy="135" r="2" />
+                <circle cx="240" cy="125" r="2.5" />
+                <circle cx="280" cy="150" r="2" />
+                <circle cx="215" cy="160" r="2" />
+              </g>
+            </svg>
+          </div>
+          <div class="sticker s1">🥞 Freshly made to order</div>
+          <div class="sticker s3">☕ Great coffee</div>
+          <div class="sticker s2">🌶️ Homemade chilli sauce</div>
+        </div>
+      </div>
+    </header>
+
+    <section id="about">
+      <div class="wrap">
+        <span class="eyebrow rv">Why locals love us</span>
+        <h2 class="rv d1">A little taste of France on West Green Road</h2>
+        <p class="sub rv d2">
+          People keep calling us a little gem. No fuss, just good crêpes, good coffee and a friendly hello.
+        </p>
+        <div class="features">
+          <div class="feat rv d1">
+            <div class="ic">👨‍🍳</div>
+            <h3>Cooked in front of you</h3>
+            <p>We make every crêpe on the hotplate when you order. Crispy edges, soft middle.</p>
+          </div>
+          <div class="feat rv d2">
+            <div class="ic">🧀</div>
+            <h3>Generous fillings</h3>
+            <p>Ham, cheese, egg, mushrooms, chicken, tuna… plus fresh salad and our homemade chilli sauce.</p>
+          </div>
+          <div class="feat rv d3">
+            <div class="ic">💷</div>
+            <h3>Honest prices</h3>
+            <p>Big crêpes, fair prices. Take it away or grab a table outside.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="menu">
+      <div class="wrap">
+        <span class="eyebrow rv">Our menu</span>
+        <h2 class="rv d1">Sweet, savoury &amp; coffee</h2>
+        <p class="sub rv d2">
+          Tap <b>+</b> to add to your order, then send it to us on WhatsApp. We'll have it ready when you
+          arrive.
+        </p>
+        <div class="tabs rv d3" role="tablist">
+          <button class="tab active" data-cat="savoury">🧀 Savoury</button>
+          <button class="tab" data-cat="sweet">🍫 Sweet</button>
+          <button class="tab" data-cat="drinks">☕ Drinks</button>
+        </div>
+        <div class="menu-grid" id="menuGrid"></div>
+        <p class="note" id="priceNote" hidden>
+          Prices shown are indicative and may change. Please check in store.
+        </p>
+        <div class="gallery" id="gallery"></div>
+      </div>
+    </section>
+
+    <section id="order">
+      <div class="wrap">
+        <span class="eyebrow rv">Skip the queue</span>
+        <h2 class="rv d1">Order ahead in 3 taps</h2>
+        <div class="steps">
+          <div class="step rv d1">
+            <h3>Pick your crêpes</h3>
+            <p>Add sweet or savoury crêpes and drinks from the menu.</p>
+          </div>
+          <div class="step rv d2">
+            <h3>Choose a pickup time</h3>
+            <p>Tell us when you'll pass by and add any special request.</p>
+          </div>
+          <div class="step rv d3">
+            <h3>Send on WhatsApp</h3>
+            <p>Your order goes straight to us. Pay and collect at the kiosk.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="reviews">
+      <div class="wrap">
+        <span class="eyebrow rv">Reviews</span>
+        <h2 class="rv d1">What our customers say</h2>
+        <div class="score rv d2">
+          <div class="big" data-count="4.8" data-dec="1">0</div>
+          <div>
+            <div class="stars" style="font-size: 24px">★★★★★</div>
+            <div class="sub" id="revCount">78 reviews on Google</div>
+          </div>
+        </div>
+      </div>
+      <div class="marquee" id="marquee"></div>
+    </section>
+
+    <section id="visit">
+      <div class="wrap">
+        <span class="eyebrow rv">Visit us</span>
+        <h2 class="rv d1">Come and say bonjour</h2>
+        <p class="sub rv d2">
+          On West Green Road, a short walk from Turnpike Lane station and Downhills Park.
+        </p>
+        <div class="visit-grid">
+          <div class="card rv d1">
+            <div class="addr"><span data-f="address1"></span><br /><span data-f="address2"></span></div>
+            <ul class="hours" id="hours"></ul>
+            <div class="ctas">
+              <a class="btn primary" id="callBtn">📞 <span data-f="phone"></span></a>
+              <a class="btn ghost" id="dirVisit" target="_blank" rel="noopener">Directions</a>
+            </div>
+          </div>
+          <div class="map rv d2">
+            <iframe
+              loading="lazy"
+              title="Map"
+              src="https://www.google.com/maps?q=French+Crepes,+290+West+Green+Rd,+London+N15+3QR&output=embed"
+            ></iframe>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      <div class="wrap">
+        © <span id="yr"></span> <span data-f="name"></span> · <span data-f="address1"></span>,
+        <span data-f="address2"></span><br />
+        <a id="fbLink" target="_blank" rel="noopener">Facebook</a
+        ><a id="igLink" target="_blank" rel="noopener" hidden>Instagram</a>·<a href="admin/" rel="nofollow"
+          >Staff</a
+        >
+      </div>
+    </footer>
+
+    <div class="bar">
+      <a id="barCall"><span>📞</span>Call</a>
+      <a id="barWa" target="_blank" rel="noopener"><span>💬</span>WhatsApp</a>
+      <button id="barCart">
+        <span>🛍️</span><span style="font-size: 12px; white-space: nowrap">Order · <b id="barN">0</b></span>
+      </button>
+      <a id="barDir" target="_blank" rel="noopener"><span>📍</span>Map</a>
+    </div>
+
+    <div class="overlay" id="overlay"></div>
+    <aside class="drawer" id="drawer" aria-label="Your order">
+      <header>
+        <h3>Your order</h3>
+        <button class="x" id="closeCart" aria-label="Close">×</button>
+      </header>
+      <div class="cart-items" id="cartItems"></div>
+      <div class="cart-foot">
+        <div class="total"><span>Total</span><span id="cartTotal">£0.00</span></div>
+        <input id="oName" placeholder="Your name" autocomplete="name" />
+        <select id="oTime"></select>
+        <textarea id="oNote" rows="2" placeholder="Special requests (e.g. extra chilli, no onion)"></textarea>
+        <button class="btn wa" id="sendOrder" style="justify-content: center">
+          💬 Send order on WhatsApp
+        </button>
+      </div>
+    </aside>
+    <div class="toast" id="toast"></div>
+
+    <script src="js/data.js" defer></script>
+    <script src="js/main.js" defer></script>
+    <script type="module" src="js/hero-3d.js"></script>
+  </body>
+</html>
