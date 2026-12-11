@@ -179,7 +179,7 @@
     });
 
     // Noms des constellations
-    if (opts.noms.checked) {
+    if (opts.noms.checked && (solH.alt < -4 || (etat.selection && etat.selection.type === 'constellation'))) {
       K.constellations.forEach(function (c) {
         var ids = {}, sx = 0, sy = 0, n = 0, haut = 0;
         c.lignes.forEach(function (l) { ids[l[0]] = 1; ids[l[1]] = 1; });
@@ -191,6 +191,7 @@
         if (haut / n < 0.5) return;
         var x = sx / n, y = sy / n;
         var sel = etat.selection && etat.selection.type === 'constellation' && etat.selection.c === c;
+        if (solH.alt >= -4 && !sel) return;
         etiquette(c.nom.toUpperCase(), x, y + 18, sel ? '#f5c96a' : 'rgba(155,170,255,0.75)', W < 500 ? 9 : 11, 'center', true, sel ? 100 : 10);
         cibles.push({ x: x, y: y + 14, r: 30, type: 'constellation', c: c, prio: 0 });
       });
@@ -266,6 +267,9 @@
     // Informations
     var etatTxt = solH.alt > 0 ? '☀️ Il fait jour' : solH.alt > -6 ? '🌆 Crépuscule' : solH.alt > -12 ? '🌌 Crépuscule nautique' : solH.alt > -18 ? '🌃 Presque nuit noire' : '🌌 Nuit noire';
     document.getElementById('etat-ciel').textContent = etatTxt + ' · ' + etat.lieu.nom;
+    document.getElementById('voir-nuit').hidden = solH.alt < -12;
+    var ecartTZ = Math.abs(-d.getTimezoneOffset() / 60 - etat.lieu.lon / 15);
+    document.getElementById('note-heure').hidden = ecartTZ < 2.5;
     document.getElementById('heure-affichee').textContent = NE.heure(d);
     document.getElementById('date-affichee').textContent = NE.dateLongue(d) + (etat.decalage ? ' (' + (etat.decalage > 0 ? '+' : '') + formatDuree(etat.decalage) + ')' : '');
 
@@ -536,6 +540,13 @@
   inDate.addEventListener('change', depuisChamps);
   inHeure.addEventListener('change', depuisChamps);
   curseur.addEventListener('input', function () { etat.decalage = +curseur.value; majChamps(); planifier(); });
+  document.getElementById('voir-nuit').addEventListener('click', function () {
+    var d = dateCourante(), minuit = new Date(d); minuit.setHours(0, 0, 0, 0);
+    var rs = A.riseSet(function (jd) { return A.sun(jd); }, etat.lieu.lat, etat.lieu.lon, minuit, -0.833);
+    var cible = rs.set ? new Date(rs.set.getTime() + 105 * 60000) : new Date(minuit.getTime() + 22 * 3600000);
+    etat.base = cible; etat.decalage = 0; curseur.value = 0; majChamps(); planifier();
+    NE.toast('🌙 Le ciel ' + (rs.set ? '1 h 45 après le coucher du Soleil' : 'à 22 h'));
+  });
   document.getElementById('maintenant').addEventListener('click', function () {
     etat.base = new Date(); etat.decalage = 0; curseur.value = 0; majChamps(); planifier();
   });

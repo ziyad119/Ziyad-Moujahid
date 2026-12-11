@@ -187,36 +187,37 @@
       c.fillStyle = halo; c.fillRect(0, 0, taille, taille);
     }
 
-    // face sombre
+    // face sombre, avec une faible « lumière cendrée »
     c.beginPath(); c.arc(cx, cy, R, 0, Math.PI * 2);
-    c.fillStyle = '#1a1d2e'; c.fill();
+    var gs = c.createRadialGradient(cx - R * 0.2, cy - R * 0.2, R * 0.2, cx, cy, R);
+    gs.addColorStop(0, '#23273b'); gs.addColorStop(1, '#141626');
+    c.fillStyle = gs; c.fill();
+    c.strokeStyle = 'rgba(200,205,235,0.10)'; c.lineWidth = 1; c.stroke();
 
     // face éclairée
     var e = ((elongation % 360) + 360) % 360;
     var croissante = e < 180;
     var k = Math.cos(e * Math.PI / 180); // 1 nouvelle, -1 pleine
-    c.save();
-    c.beginPath();
-    // demi-disque éclairé (à droite si croissante, vu de l'hémisphère nord)
     var signe = opts.sud ? -1 : 1;
     var droite = croissante ? signe : -signe;
-    c.arc(cx, cy, R, -Math.PI / 2, Math.PI / 2, droite < 0);
+    var chemin = new Path2D();
+    // demi-disque éclairé (à droite si croissante, vu de l'hémisphère nord)
+    chemin.arc(cx, cy, R, -Math.PI / 2, Math.PI / 2, droite < 0);
     // terminateur : ellipse de demi-largeur R*|k|
-    c.ellipse(cx, cy, R * Math.abs(k), R, 0, Math.PI / 2, -Math.PI / 2, (k > 0) === (droite > 0));
-    c.closePath();
+    chemin.ellipse(cx, cy, Math.max(0.01, R * Math.abs(k)), R, 0, Math.PI / 2, -Math.PI / 2, (k > 0) === (droite > 0));
+    chemin.closePath();
     var g = c.createRadialGradient(cx - R * 0.3, cy - R * 0.3, R * 0.1, cx, cy, R);
     g.addColorStop(0, '#fffaf0'); g.addColorStop(0.7, '#e9e1cc'); g.addColorStop(1, '#bdb39a');
-    c.fillStyle = g; c.fill();
-    c.restore();
+    c.fillStyle = g; c.fill(chemin);
 
-    // mers lunaires (taches sombres, approximatives)
-    c.save();
-    c.beginPath(); c.arc(cx, cy, R, 0, Math.PI * 2); c.clip();
-    c.globalCompositeOperation = 'source-atop';
-    var mers = [[-0.25, -0.35, 0.22], [0.12, -0.25, 0.18], [0.28, 0.05, 0.16], [-0.35, 0.1, 0.2], [-0.05, 0.25, 0.12], [0.3, -0.4, 0.1], [-0.1, -0.05, 0.1]];
-    c.fillStyle = 'rgba(80,80,90,0.18)';
-    mers.forEach(function (m) { c.beginPath(); c.arc(cx + m[0] * R, cy + m[1] * R, m[2] * R, 0, Math.PI * 2); c.fill(); });
-    c.restore();
+    // mers lunaires (taches sombres approximatives), seulement sur la partie éclairée
+    if (R > 14) {
+      c.save(); c.clip(chemin);
+      var mers = [[-0.25, -0.35, 0.22], [0.12, -0.25, 0.18], [0.28, 0.05, 0.16], [-0.35, 0.1, 0.2], [-0.05, 0.25, 0.12], [0.3, -0.4, 0.1], [-0.1, -0.05, 0.1]];
+      c.fillStyle = 'rgba(110,100,85,0.22)';
+      mers.forEach(function (m) { c.beginPath(); c.arc(cx + m[0] * R, cy + m[1] * R, m[2] * R, 0, Math.PI * 2); c.fill(); });
+      c.restore();
+    }
   }
 
   window.NE = {
@@ -224,3 +225,8 @@
     heure: heure, dateLongue: dateLongue, dateCourte: dateCourte, toast: toast, dessinerLune: dessinerLune
   };
 })();
+
+/* Hors connexion : enregistre le service worker quand le site est servi en https/localhost */
+if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+  window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () { /* pas grave */ }); });
+}

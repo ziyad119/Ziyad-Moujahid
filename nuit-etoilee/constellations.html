@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Constellations — Nuit Étoilée</title>
+  <meta name="description" content="Les plus belles constellations : mythes, anecdotes et astuces pour les retrouver dans le ciel.">
+  <meta name="theme-color" content="#05060f">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='26' fill='%23f5c96a'/%3E%3Ccircle cx='44' cy='26' r='24' fill='%2305060f'/%3E%3C/svg%3E">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icone.svg">
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    .filtres { display: flex; flex-wrap: wrap; gap: 8px; margin: 22px 0 14px; }
+    .filtres button { min-height: 40px; padding: 6px 14px; border-radius: 999px; border: 1px solid var(--bord); background: rgba(255,255,255,.04); color: var(--texte); cursor: pointer; font: 500 .93rem var(--corps); }
+    .filtres button.actif { background: var(--or); color: #1a1300; border-color: var(--or); font-weight: 600; }
+    .recherche { max-width: 360px; margin-bottom: 22px; }
+    .const-carte { cursor: pointer; text-align: left; font: inherit; color: inherit; width: 100%; padding: 16px; }
+    .const-carte svg { width: 100%; height: auto; aspect-ratio: 4 / 3; display: block; border-radius: 12px; background: radial-gradient(circle at 50% 40%, #141a3d, #070914); margin-bottom: 12px; }
+    .const-carte h3 { margin: 0; font-size: 1.25rem; }
+    .const-carte .latin { color: var(--doux); font-style: italic; font-size: .9rem; }
+    .const-carte .puces { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+    .modale svg { width: 100%; height: auto; aspect-ratio: 4 / 3; border-radius: 14px; background: radial-gradient(circle at 50% 40%, #141a3d, #070914); }
+    .modale h2 { margin: 14px 0 2px; }
+    .vide { color: var(--doux); text-align: center; padding: 40px 0; display: none; }
+    svg .ligne { stroke: rgba(150,170,255,.55); stroke-width: 1.4; }
+    svg .ligne-anim { stroke-dasharray: 400; stroke-dashoffset: 400; animation: trace 1.6s ease forwards; }
+    @keyframes trace { to { stroke-dashoffset: 0; } }
+    @media (prefers-reduced-motion: reduce) { svg .ligne-anim { stroke-dashoffset: 0; stroke-dasharray: none; } }
+    svg text { fill: rgba(220,225,255,.8); font: 500 11px system-ui, sans-serif; }
+  </style>
+</head>
+<body data-page="constellations">
+  <a class="saut" href="#contenu">Aller au contenu</a>
+  <canvas id="fond-etoiles" aria-hidden="true"></canvas>
+  <header class="entete"></header>
+
+  <main id="contenu" class="section" style="padding-top:28px">
+    <div class="conteneur">
+      <span class="surtitre">Le livre d'images du ciel</span>
+      <h1 style="font-size:clamp(2rem,5vw,3rem)">Les constellations</h1>
+      <p class="intro">Depuis des milliers d'années, les peuples relient les étoiles pour y lire des histoires. Il existe officiellement 88 constellations : voici les plus belles, avec leurs légendes et la meilleure façon de les reconnaître.</p>
+
+      <div class="filtres" id="filtres" role="group" aria-label="Filtrer par saison">
+        <button class="actif" data-f="">Toutes</button>
+        <button data-f="Hiver">❄️ Hiver</button>
+        <button data-f="Printemps">🌸 Printemps</button>
+        <button data-f="Été">☀️ Été</button>
+        <button data-f="Automne">🍂 Automne</button>
+        <button data-f="Toute">🔄 Toute l'année</button>
+        <button data-f="Sud">🧭 Ciel du sud</button>
+      </div>
+      <div class="recherche">
+        <label for="cherche" class="sr-only">Rechercher</label>
+        <input type="text" id="cherche" placeholder="Rechercher : Orion, Véga, chasseur…" autocomplete="off">
+      </div>
+
+      <div class="grille grille-3" id="liste"></div>
+      <p class="vide" id="vide">Aucune constellation ne correspond. Essaie un autre mot !</p>
+    </div>
+  </main>
+
+  <div class="voile" id="voile" role="dialog" aria-modal="true" aria-labelledby="m-titre">
+    <div class="modale" id="modale"></div>
+  </div>
+
+  <footer class="pied"></footer>
+
+  <script src="js/stars.js"></script>
+  <script src="js/commun.js"></script>
+  <script src="js/constellations.js"></script>
+</body>
+</html>
