@@ -315,7 +315,7 @@ window.Studio = window.Studio || {};
       return sz;
     },
     animate(anim, lt, d, txt) {
-      const fin = clamp(lt / 0.6, 0, 1), fout = clamp((d - lt) / 0.5, 0, 1);
+      const fin = clamp(lt / Math.min(0.6, d * 0.15), 0, 1), fout = clamp((d - lt) / Math.min(0.5, d * 0.12), 0, 1);
       const r = { alpha: Math.min(fin, fout), dy: 0, scale: 1, text: txt };
       if (anim === 'glisse') r.dy = (1 - ease(fin)) * 0.04;
       if (anim === 'pop') { r.scale = fin < 1 ? 0.6 + 0.4 * (1 - Math.pow(1 - fin, 3)) + Math.sin(fin * Math.PI) * 0.08 : 1; }

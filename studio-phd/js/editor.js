@@ -268,7 +268,8 @@ window.Studio = window.Studio || {};
     },
 
     insp_texts() {
-      const out = [UI.el('button', { type: 'button', class: 'btn block-btn', onclick: () => this.addText() }, UI.icon('plus'), t_('studio.addText'))];
+      const out = [UI.el('button', { type: 'button', class: 'btn block-btn', onclick: () => this.addText() }, UI.icon('plus'), t_('studio.addText')),
+        UI.el('p'), UI.el('button', { type: 'button', class: 'btn ghost block-btn', onclick: () => Studio.App.autoSubtitles() }, UI.icon('sparkles'), 'Sous-titres automatiques (IA)')];
       if (!E.texts.length) out.push(UI.el('p', { class: 'hint', text: 'Ajoute des textes animés n\'importe où dans ta vidéo : ils apparaissent sur la piste orange de la timeline, que tu peux glisser.' }));
       E.texts.forEach(x => out.push(UI.el('button', { type: 'button', class: 'btn ghost sm block-btn', style: 'justify-content:flex-start;margin-top:6px' + (this.selText() === x ? ';border-color:var(--brand);color:var(--brand)' : ''), onclick: () => this.select('text', x.id) }, 'T  ' + x.text.slice(0, 30) + `  (${x.start.toFixed(1)}–${x.end.toFixed(1)} s)`)));
       const x = this.selText();

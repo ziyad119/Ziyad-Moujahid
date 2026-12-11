@@ -12,5 +12,12 @@ export const onRequestPost = handle(async ({ request, env }) => {
   let b64 = ''; for (let i = 0; i < buf.length; i += 0x8000) b64 += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000));
   const lang = (new URL(request.url).searchParams.get('lang') || '').slice(0, 2);
   const r = await env.AI.run('@cf/openai/whisper-large-v3-turbo', { audio: btoa(b64), ...(/^[a-z]{2}$/.test(lang) ? { language: lang } : {}) });
-  return json({ text: String(r?.text || '').trim().slice(0, 2000), lang: r?.transcription_info?.language || lang });
+  const out = { text: String(r?.text || '').trim().slice(0, 4000), lang: r?.transcription_info?.language || lang };
+  // pour les sous-titres automatiques : morceaux de phrases avec leur moment
+  if (new URL(request.url).searchParams.get('segments') === '1') {
+    out.segments = (Array.isArray(r?.segments) ? r.segments : []).slice(0, 300)
+      .map(s => ({ start: Number(s.start) || 0, end: Number(s.end) || 0, text: String(s.text || '').trim().slice(0, 200) }))
+      .filter(s => s.text && s.end > s.start);
+  }
+  return json(out);
 });

@@ -9,7 +9,7 @@ import { z } from 'zod';
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
 import { json, err, handle, readJson, limited, currentUser } from '../_lib.js';
 
-const OPS = ['set', 'clip', 'clip_remove', 'clip_move', 'clip_split', 'clip_duplicate', 'text_add', 'text_edit', 'text_remove',
+const OPS = ['auto_subtitles', 'set', 'clip', 'clip_remove', 'clip_move', 'clip_split', 'clip_duplicate', 'text_add', 'text_edit', 'text_remove',
   'auto_montage', 'add_gallery', 'play', 'seek', 'export', 'undo', 'redo', 'navigate'];
 const Answer = z.object({
   reply: z.string(),
@@ -28,6 +28,7 @@ Actions possibles (champ op, target, value — value est toujours une chaîne) :
 - clip_remove (target N), clip_move (target N, value = nouvelle position), clip_split (target N, value = secondes depuis le début du clip), clip_duplicate (target N).
 - text_add : value = JSON {"text","start","end","x","y","size","color","style","anim"} (x,y entre 0 et 1, size en % de la hauteur 2–20, style classique|boite|neon|ombre|contour, anim fondu|glisse|pop|machine|zoom|rebond|mots|flottant).
 - text_edit : target "N.propriété" (text,start,end,x,y,size,color,style,anim). text_remove : target N.
+- auto_subtitles (écrit automatiquement les sous-titres à partir de la voix des clips vidéo, avec l'IA Whisper).
 - auto_montage (lance l'analyse des 100 000 agents et le montage auto), add_gallery (value = id d'un média de la galerie : v-ocean, v-neon, v-aurora, v-galaxy, v-rain, v-gold, p-dawn, p-desert, p-lake, p-nebula, p-beach, p-dusk), play, seek (value = secondes), export, undo, redo, navigate (value = accueil|studio|galerie|videos|parametres|compte).
 Pour une simple discussion, renvoie actions = [].`;
 

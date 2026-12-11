@@ -156,6 +156,7 @@ window.Studio = window.Studio || {};
       const idea = $('#ideaIn').value.trim();
       if (idea) interpret(idea, true);
       Ed.refresh(true); Ed.commit(); E.seek(0); syncFormat();
+      if (innerWidth < 900) setTimeout(() => $('#stage').scrollIntoView({ behavior: 'smooth', block: 'start' }), 300); // sur téléphone, on montre directement le résultat
       const secs = ((performance.now() - t0) / 1000).toFixed(1);
       $('#swarmLog').textContent = `✅ ${fmtN(A)} micro-agents · ${Swarm.cores} cœurs · ${secs} s. Montage prêt : ${fmt(E.total)}.`;
       Chat.notify(`✨ Montage terminé ! ${fmtN(A)} micro-agents ont analysé tes ${E.clips.length} clip(s) en ${secs} s : meilleurs passages choisis, lumière et couleurs corrigées, coupes calées sur le tempo de la musique. Appuie sur ▶ pour regarder, et dis-moi ce que tu veux changer.`);
@@ -262,6 +263,7 @@ window.Studio = window.Studio || {};
         else if (op === 'undo') { if (Ed.undo()) done.push('annulé'); }
         else if (op === 'redo') { if (Ed.redo()) done.push('rétabli'); }
         else if (op === 'navigate') { if (['accueil', 'studio', 'galerie', 'videos', 'parametres', 'compte'].includes(v)) { later.push(() => (location.hash = '#' + v)); done.push('page ' + v); } }
+        else if (op === 'auto_subtitles') { later.push(() => autoSubtitles()); done.push('sous-titres automatiques'); }
         else if (op === 'auto_montage') { later.push(() => autoMontage()); done.push('auto-montage lancé'); }
         else if (op === 'play') { later.push(() => E.play()); done.push('lecture'); }
         else if (op === 'seek') { const x = parseFloat(v); if (isFinite(x)) later.push(() => E.seek(x)); }
@@ -332,6 +334,7 @@ window.Studio = window.Studio || {};
     if (silent) return done;
     if (/(lance|fais|refais|commence).{0,15}(montage|monter)|auto-?montage|monte (ma|la|mes|les) vid|start the edit|edit my video|lanza la edición|ابدأ المونتاج/.test(t)) { autoMontage(); done.push('Auto-montage lancé'); }
     if (/^(lis|joue|play|lecture|reproduce|شغل)/.test(t.trim()) && E.clips.length) { E.play(); done.push('Lecture'); }
+    if (/sous-?titres? auto|auto-?sous-?titre|auto(matic)? (sub|caption)|subt[ií]tulos autom|ترجمة تلقائية/.test(t)) { autoSubtitles(); done.push('Sous-titres automatiques lancés'); }
     if (/export|t[ée]l[ée]charge|download|descarga|تصدير|تحميل/.test(t)) { doExport(); done.push('Export lancé'); }
     if (/annule|undo|deshacer|تراجع/.test(t) && !done.length) { if (Ed.undo()) done.push('Dernière modification annulée'); }
     return done;
@@ -344,6 +347,68 @@ window.Studio = window.Studio || {};
       texts: E.texts.map((x, i) => ({ n: i + 1, text: x.text, start: x.start, end: x.end, x: x.x, y: x.y, size: x.size, color: x.color, style: x.style, anim: x.anim })),
       settings: s, selected: Ed.sel, loggedIn: !!Auth.user,
     };
+  }
+
+  /* ---------- sous-titres automatiques (la voix de tes vidéos devient du texte, avec l'IA Whisper) ---------- */
+  const audioCache = new Map();
+  async function audio16k(m) {
+    if (audioCache.has(m.id)) return audioCache.get(m.id);
+    let buf = null;
+    try {
+      const blob = m.file || await (await fetch(m.url)).blob();
+      if (blob.size > 400 * 1048576) throw new Error('big');
+      E.ensureAudio();
+      const dec = await E.audio.decodeAudioData(await blob.arrayBuffer());
+      const off = new OfflineAudioContext(1, Math.ceil(dec.duration * 16000), 16000);
+      const src = off.createBufferSource(); src.buffer = dec; src.connect(off.destination); src.start();
+      buf = (await off.startRendering()).getChannelData(0);
+    } catch (e) { buf = null; }
+    audioCache.set(m.id, buf); return buf;
+  }
+  function wav16(samples) {
+    const n = samples.length, b = new ArrayBuffer(44 + n * 2), v = new DataView(b), w = (o, s) => [...s].forEach((ch, i) => v.setUint8(o + i, ch.charCodeAt(0)));
+    w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVE'); w(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+    v.setUint32(24, 16000, true); v.setUint32(28, 32000, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, n * 2, true);
+    for (let i = 0; i < n; i++) v.setInt16(44 + i * 2, clamp(samples[i], -1, 1) * 0x7fff, true);
+    return new Blob([b], { type: 'audio/wav' });
+  }
+  let subBusy = false;
+  async function autoSubtitles() {
+    if (subBusy) return;
+    const vids = E.clips.filter(c => c.type === 'video' && !c.muted);
+    if (!vids.length) { toast('Pas de clip vidéo avec du son à sous-titrer.'); return; }
+    subBusy = true; E.pause(); E.layout();
+    const lang = (Prefs.get('voiceLang', '') || '').slice(0, 2);
+    let made = 0, failed = 0;
+    E.texts = E.texts.filter(x => !x.autoSub);
+    try {
+      for (let i = 0; i < vids.length; i++) {
+        const c = vids[i], m = M.get(c.src); toast(`📝 Sous-titres : clip ${i + 1}/${vids.length}…`);
+        const pcm = m && await audio16k(m); if (!pcm) { failed++; continue; }
+        const a = Math.floor(c.in * 16000), b = Math.min(pcm.length, Math.floor(Math.min(c.out, c.in + 120) * 16000));
+        if (b - a < 8000) continue;
+        const r = await fetch('api/transcribe?segments=1&lang=' + encodeURIComponent(lang), { method: 'POST', headers: { 'Content-Type': 'audio/wav' }, body: wav16(pcm.subarray(a, b)) });
+        if (r.status === 503) { toast('Les sous-titres automatiques ont besoin de l\'IA du serveur (en ligne).'); return; }
+        if (!r.ok) { failed++; continue; }
+        const d = await r.json(), sp = c.speed || 1;
+        const segs = d.segments && d.segments.length ? d.segments : (d.text ? [{ start: 0, end: (b - a) / 16000, text: d.text }] : []);
+        segs.forEach(sg => {
+          // les longues phrases sont coupées en morceaux faciles à lire
+          const words = sg.text.split(/\s+/).filter(Boolean), parts = [];
+          for (let k = 0; k < words.length; k += 7) parts.push(words.slice(k, k + 7).join(' '));
+          const step = (sg.end - sg.start) / Math.max(1, parts.length);
+          parts.forEach((txt, k) => {
+            const s0 = c.start + (sg.start + k * step) / sp, s1 = c.start + (sg.start + (k + 1) * step) / sp;
+            if (s0 >= c.start + c.len) return;
+            E.texts.push({ id: newId(), text: txt, start: +s0.toFixed(2), end: +Math.min(s1, c.start + c.len).toFixed(2), x: 0.5, y: E.settings.aspect === '9:16' ? 0.72 : 0.86, size: 5.5, color: '#ffffff', style: 'boite', anim: 'mots', autoSub: true });
+            made++;
+          });
+        });
+      }
+      Ed.refresh(true); Ed.commit();
+      toast(made ? `✅ ${made} sous-titre(s) ajouté(s) — modifiables dans l'onglet Textes.` : failed ? 'Impossible de lire le son de ces vidéos.' : 'Aucune parole détectée dans tes vidéos.');
+    } catch (e) { toast('Sous-titres : ' + e.message); }
+    finally { subBusy = false; }
   }
 
   /* ---------- export, avec attente jusqu'à ce que la vidéo soit prête ---------- */
@@ -606,7 +671,7 @@ window.Studio = window.Studio || {};
   }
 
   Object.assign(App, {
-    toast, newId, addMediaFile, addScene, autoMontage, interpret, applyActions, context, summary: () => JSON.stringify(context()).slice(0, 2000),
+    toast, newId, autoSubtitles, applyTemplate, TEMPLATES, addMediaFile, addScene, autoMontage, interpret, applyActions, context, summary: () => JSON.stringify(context()).slice(0, 2000),
     doExport, saveProject, newProject, loadProject, autosave, syncFormat, syncPower, setLang, status, renderFeedback: () => Settings.current === 'remarques' && Settings.render(),
     TRANS_LIST: () => Ed.TRANS,
   });
