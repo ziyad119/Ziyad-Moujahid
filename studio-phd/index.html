@@ -199,7 +199,14 @@
       <div class="player">
         <div class="stage" id="stage">
           <canvas id="screen" aria-label="Aperçu du montage"></canvas>
+          <div class="live-tag" id="liveTag" hidden></div>
           <div class="empty" id="emptyHint"><svg><use href="#i-film"/></svg><p data-i18n="studio.empty">Ajoute des vidéos ou des photos pour commencer.</p></div>
+        </div>
+        <div class="live" id="live" hidden aria-live="polite">
+          <div class="live-head"><span class="live-dot"></span><b>Salle de montage en direct</b>
+            <button type="button" class="btn ghost sm" id="liveSkip">Passer ⏩</button><button type="button" class="icon-btn" id="liveClose" aria-label="Fermer"><svg><use href="#i-x"/></svg></button></div>
+          <ol class="live-steps" id="liveSteps"></ol>
+          <p class="live-txt" id="liveTxt"></p>
         </div>
         <div class="transport">
           <button class="play" id="playBtn" type="button" title="Lecture / pause (Espace)"><svg><use href="#i-play"/></svg></button>

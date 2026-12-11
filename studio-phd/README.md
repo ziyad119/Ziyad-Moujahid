@@ -77,3 +77,9 @@ Cloudflare D1 (`DB`), R2 (`MEDIA`), Workers AI (`AI`) ; secrets : `ANTHROPIC_API
 - **Textes** : animations Rebond, Mot par mot, Flottant ; titres TikTok, Minimal, Karaoké.
 - **Auto-montage plus malin** : plusieurs meilleurs moments tirés d'une longue vidéo, transitions choisies selon l'image.
 - Le robot connaît tout ça (« modèle mariage », « mets des fuites de lumière »…).
+
+## Salle de montage en direct
+
+Quand tu lances l'auto-montage, tu vois le robot travailler comme un monteur professionnel, en 8 étapes :
+dérushage → sélection des meilleurs passages → bout-à-bout sur la timeline → rythme et coupes sur le tempo → étalonnage (volet avant / après) → mixage son → habillage (titres) → contrôle qualité, puis le film se lance.
+Bouton « Passer » pour aller directement au résultat ; option dans Paramètres → Auto-montage → « Montage en direct ».

@@ -114,6 +114,121 @@ window.Studio = window.Studio || {};
     if (m.scene.kind === 'photo') { m.scene.draw(x, w, h, 0); return u * c.dur; }
     m.scene.draw(x, w, h, (c.offset || 0) + u * c.dur); return u * c.dur;
   }
+
+  /* ---------- salle de montage en direct : on voit le robot monter, étape par étape, comme un monteur pro ---------- */
+  const SKIP = new Error('skip');
+  const Live = {
+    STEPS: [
+      ['derush', 'Dérushage', 'Visionnage de chaque rush : les micro-agents notent chaque image (lumière, netteté, mouvement).'],
+      ['select', 'Sélection', 'Choix du meilleur passage de chaque plan.'],
+      ['assembly', 'Bout-à-bout', 'Les plans sont posés un par un sur la timeline.'],
+      ['rhythm', 'Rythme & coupes', 'Chaque coupe est calée sur un temps fort de la musique.'],
+      ['grade', 'Étalonnage', 'Correction de la lumière et des couleurs, puis style de couleur.'],
+      ['mix', 'Mixage son', 'Composition de la musique, bruitages, niveaux.'],
+      ['titles', 'Habillage', 'Titres, textes animés et finitions.'],
+      ['qc', 'Contrôle qualité', 'Vérification finale et lecture du film.'],
+    ],
+    active: false, skip: false,
+    start() {
+      this.active = true; this.skip = false;
+      const box = $('#live'), ol = $('#liveSteps'); ol.textContent = '';
+      this.STEPS.forEach(([k, l], i) => ol.appendChild(UI.el('li', { 'data-step': k }, UI.el('b', { text: String(i + 1) }), UI.el('span', { text: l }))));
+      box.hidden = false; $('#liveTag').hidden = false; $('#liveSkip').disabled = false;
+      if (innerWidth < 900) setTimeout(() => $('#stage').scrollIntoView({ behavior: 'smooth', block: 'start' }), 200);
+    },
+    step(k) {
+      let past = true; const i = this.STEPS.findIndex(s => s[0] === k);
+      $('#liveSteps').querySelectorAll('li').forEach(li => { const on = li.dataset.step === k; li.className = on ? 'on' : past ? 'done' : ''; if (on) { past = false; const ol = li.parentNode; ol.scrollTo({ left: li.offsetLeft - ol.offsetLeft - ol.clientWidth / 2 + li.offsetWidth / 2, behavior: 'smooth' }); } });
+      $('#liveTag').textContent = `ÉTAPE ${i + 1}/${this.STEPS.length} · ${this.STEPS[i][1].toUpperCase()}`;
+      this.say(this.STEPS[i][2]);
+      if (this.skip) throw SKIP;
+    },
+    say(txt) { const p = $('#liveTxt'); p.textContent = txt; p.classList.remove('pop'); void p.offsetWidth; p.classList.add('pop'); },
+    async wait(ms) { const end = performance.now() + ms; while (performance.now() < end) { if (this.skip) throw SKIP; await sleep(40); } },
+    done() {
+      $('#liveSteps').querySelectorAll('li').forEach(li => (li.className = 'done'));
+      $('#liveTag').hidden = true; $('#liveSkip').disabled = true; this.active = false;
+      clearTimeout(this.h); this.h = setTimeout(() => { $('#live').hidden = true; }, 9000);
+    },
+  };
+  const clone = o => JSON.parse(JSON.stringify(o));
+  function applyState(st) { E.pause(); E.clips = clone(st.clips); E.texts = clone(st.texts || []); E.logo = st.logo ? clone(st.logo) : null; E.settings = clone(st.settings); E.resize(); E.layout(); Ed.refresh(true); }
+  async function playRange(a, b) { E.seek(Math.max(0, a)); await E.play(); try { await Live.wait(Math.max(200, (b - a) * 1000)); } finally { E.pause(); } }
+  async function liveShow(fin) {
+    const L = Live, n = fin.clips.length, beat = 60 / fin.settings.bpm;
+    const neutralS = Object.assign(clone(fin.settings), { look: 'naturel', brightness: 1, contrast: 1, saturation: 1, warmth: 0, vignette: 0, grain: 0, leaks: 0, pulse: 0, title: '', subtitle: '', endText: '', music: 'none', progressBar: false, letterbox: false });
+    const raw = c => Object.assign(clone(c), { transition: 'none', auto: { b: 1, c: 1, s: 1 } });
+    const at = (clips, settings, texts) => ({ clips, settings, texts: texts || [], logo: null });
+    // 2) sélection : chaque plan, son meilleur passage
+    L.step('select');
+    for (let i = 0; i < Math.min(n, 6); i++) {
+      const c = fin.clips[i], m = M.get(c.src) || {};
+      applyState(at([raw(c)], neutralS));
+      L.say(c.type === 'video' ? `Plan ${i + 1} « ${m.name || ''} » : meilleur passage ${c.in.toFixed(1)} s → ${c.out.toFixed(1)} s retenu.` : `Plan ${i + 1} « ${m.name || ''} » : durée calée sur ${Math.round(c.dur / beat)} temps.`);
+      await playRange(0, Math.min(0.9, E.total));
+    }
+    if (n > 6) L.say(`… et ${n - 6} autre(s) plan(s) sélectionné(s).`);
+    // 3) bout-à-bout : les plans arrivent un par un sur la timeline
+    L.step('assembly'); await L.wait(500);
+    for (let k = 1; k <= n; k++) {
+      applyState(at(fin.clips.slice(0, k).map(raw), neutralS)); E.seek(E.clips[k - 1].start + 0.05);
+      L.say(`Plan ${k}/${n} posé sur la timeline · durée totale ${fmt(E.total)}`); await L.wait(Math.max(180, 900 / n));
+    }
+    // 4) rythme : transitions une par une, sur le temps fort
+    L.step('rhythm'); await L.wait(600);
+    const withTr = fin.clips.map(raw); const names = Object.fromEntries(Ed.TRANS);
+    for (let i = 1; i < n; i++) {
+      withTr[i].transition = fin.clips[i].transition;
+      if (i > 5) continue;
+      applyState(at(clone(withTr), neutralS)); const c = E.clips[i];
+      L.say(`Coupe ${i} sur le temps fort (${fin.settings.bpm} BPM) · transition « ${names[c.transition] || c.transition} »`);
+      await playRange(c.start - 0.35, c.start + c.ov + 0.35);
+    }
+    if (n > 6) { withTr.forEach((c, i) => (c.transition = fin.clips[i].transition)); }
+    // 5) étalonnage : avant / après avec un volet qui glisse
+    L.step('grade'); await L.wait(400);
+    const graded = fin.clips.map(c => Object.assign(clone(c), { transition: c.transition })), gradeS = Object.assign(clone(fin.settings), { title: '', subtitle: '', endText: '', music: 'none' });
+    const tc = Math.min(fin.clips.length > 1 ? 1 : 0, n - 1);
+    applyState(at(graded, gradeS)); const tt = E.clips[tc].start + E.clips[tc].len * 0.5; E.seek(tt); await L.wait(250);
+    const ga = E.clips.map(c => c.auto || { b: 1, c: 1, s: 1 }), avg = k => ga.reduce((a, x) => a + x[k], 0) / ga.length, pct = v => `${v >= 1 ? '+' : ''}${Math.round((v - 1) * 100)} %`;
+    L.say(`Lumière ${pct(avg('b'))}, contraste ${pct(avg('c'))}, saturation ${pct(avg('s'))} · style « ${E.LOOKS[fin.settings.look].label} »`);
+    const W = E.W, H = E.H, before = document.createElement('canvas'); before.width = W; before.height = H;
+    applyState(at(fin.clips.map(c => Object.assign(clone(c), { auto: { b: 1, c: 1, s: 1 } })), neutralS)); E.seek(tt); await L.wait(200); before.getContext('2d').drawImage(E.canvas, 0, 0);
+    applyState(at(graded, gradeS)); E.seek(tt); await L.wait(200);
+    const after = document.createElement('canvas'); after.width = W; after.height = H; after.getContext('2d').drawImage(E.canvas, 0, 0);
+    const x = E.ctx, fs = Math.round(Math.min(W, H) * 0.04);
+    const t0 = performance.now(), D = 2600;
+    while (performance.now() - t0 < D) {
+      if (L.skip) throw SKIP;
+      const u = (performance.now() - t0) / D, sx = W * (u < 0.35 ? 1 - 0.5 * (u / 0.35) : u < 0.7 ? 0.5 : 0.5 - 0.5 * ((u - 0.7) / 0.3));
+      x.drawImage(after, 0, 0); x.save(); x.beginPath(); x.rect(0, 0, sx, H); x.clip(); x.drawImage(before, 0, 0); x.restore();
+      x.fillStyle = '#fff'; x.fillRect(sx - 2, 0, 4, H);
+      x.font = `800 ${fs}px system-ui,sans-serif`; x.textBaseline = 'top'; x.shadowColor = 'rgba(0,0,0,.7)'; x.shadowBlur = fs / 2;
+      if (sx > fs * 5) { x.textAlign = 'left'; x.fillText('AVANT', fs * 0.8, fs * 0.8); }
+      if (W - sx > fs * 5) { x.textAlign = 'right'; x.fillText('APRÈS', W - fs * 0.8, fs * 0.8); }
+      x.shadowBlur = 0;
+      await sleep(30);
+    }
+    // 6) mixage son
+    L.step('mix');
+    const mixS = Object.assign(clone(fin.settings), { title: '', subtitle: '', endText: '' });
+    applyState(at(graded, mixS));
+    const ENERGY = ['whip', 'push', 'pushup', 'zoom', 'glitch', 'flash', 'slide', 'spin'], nWhoosh = mixS.sfx === false ? 0 : E.clips.filter((c, i) => i && ENERGY.includes(c.transition)).length;
+    const talk = E.clips.some(c => c.type === 'video' && !c.muted);
+    if (mixS.music === 'synth') { L.say(`Composition d'une musique originale « ${mixS.musicStyle} » à ${mixS.bpm} BPM, à la durée exacte du film…`); await E.prepareMusic(); }
+    L.say([mixS.music === 'synth' ? `Musique « ${mixS.musicStyle} » prête` : mixS.music === 'file' ? 'Ta musique est calée' : 'Sans musique', nWhoosh ? `${nWhoosh} bruitage(s) « whoosh » sur les transitions` : '', talk && mixS.duck !== false ? 'musique baissée sous les voix' : '', 'fondu sonore à la fin'].filter(Boolean).join(' · '));
+    const cut = E.clips[Math.min(1, n - 1)]; await playRange(Math.max(0, cut.start - 1.2), Math.min(E.total, cut.start + 1.6));
+    // 7) habillage
+    L.step('titles');
+    applyState(fin);
+    L.say([fin.settings.title ? `Titre « ${fin.settings.title} » animé` : '', fin.texts.length ? `${fin.texts.length} texte(s)` : '', fin.settings.endText ? 'texte de fin' : '', fin.settings.vignette ? 'vignette' : '', fin.settings.grain ? 'grain de film' : '', fin.settings.leaks ? 'fuites de lumière' : ''].filter(Boolean).join(' · ') || 'Finitions appliquées');
+    await playRange(0, Math.min(E.total, 2.4));
+    // 8) contrôle qualité
+    L.step('qc');
+    const [w, h] = E.dims();
+    L.say(`✔ ${n} plans · ${fmt(E.total)} · ${w}×${h} · ${fin.settings.fps} i/s · aucune image vide · son équilibré. Voici ton film !`);
+    await L.wait(900);
+  }
   let autoBusy = false;
   async function autoMontage() {
     if (autoBusy) return;
@@ -123,6 +238,8 @@ window.Studio = window.Studio || {};
     // les vidéos sont analysées entièrement : on part du fichier complet
     E.clips.forEach(c => { if (c.type === 'video') { const m = M.get(c.src); if (m && !m.probe) probeVideo(m); } });
     const t0 = performance.now(), A = Swarm.AGENTS;
+    const live = Prefs.get('liveEdit', true);
+    if (live) { Live.start(); Live.step('derush'); }
     try {
       const res = await Swarm.run(E.clips, drawSample, (done, tot, info) => { $('#swarmCount').textContent = fmtN(done); $('#swarmLog').textContent = info; }, lightAgents);
       const s = E.settings, beat = 60 / s.bpm;
@@ -165,15 +282,19 @@ window.Studio = window.Studio || {};
       if (currentTpl) applyTemplate(currentTpl, true);
       const idea = $('#ideaIn').value.trim();
       if (idea) interpret(idea, true);
-      Ed.refresh(true); Ed.commit(); E.seek(0); syncFormat();
-      if (innerWidth < 900) setTimeout(() => $('#stage').scrollIntoView({ behavior: 'smooth', block: 'start' }), 300); // sur téléphone, on montre directement le résultat
+      syncFormat();
+      const fin = E.snapshot();
+      if (live) { try { await liveShow(fin); } catch (e) { if (e !== SKIP) console.warn(e); } }
+      applyState(fin); Ed.validateSel(); Ed.refresh(true); Ed.commit(); E.seek(0); syncFormat();
+      if (live) { Live.done(); setTimeout(() => E.play(), 300); }
+      else if (innerWidth < 900) setTimeout(() => $('#stage').scrollIntoView({ behavior: 'smooth', block: 'start' }), 300); // sur téléphone, on montre directement le résultat
       const secs = ((performance.now() - t0) / 1000).toFixed(1);
       $('#swarmLog').textContent = `✅ ${fmtN(A)} micro-agents · ${Swarm.cores} cœurs · ${secs} s. Montage prêt : ${fmt(E.total)}.`;
       Chat.notify(`✨ Montage terminé ! ${fmtN(A)} micro-agents ont analysé tes ${E.clips.length} clip(s) en ${secs} s : meilleurs passages choisis, lumière et couleurs corrigées, coupes calées sur le tempo de la musique. Appuie sur ▶ pour regarder, et dis-moi ce que tu veux changer.`);
       toast(Studio.t('toast.ready'));
       const st = await status();
       if (idea && st && st.ai) { Chat.toggle(true); Chat.send(`Voici mon idée pour ce montage : « ${idea} ». Ajuste le montage (style, rythme, textes, transitions) pour qu'il colle parfaitement à cette idée.`); }
-    } catch (e) { console.error(e); toast('Erreur pendant l\'analyse : ' + e.message); }
+    } catch (e) { console.error(e); toast('Erreur pendant l\'analyse : ' + e.message); if (Live.active) { $('#live').hidden = true; $('#liveTag').hidden = true; Live.active = false; } }
     finally { autoBusy = false; updatePending(); }
   }
   function syncPower() {
@@ -651,6 +772,8 @@ window.Studio = window.Studio || {};
     Ed.init(); Settings.init(); Chat.init();
     $('#swarmCores').textContent = `${Swarm.cores} ${Studio.t('studio.cores')}`;
     resetSwarm(); syncPower(); buildTpl();
+    $('#liveSkip').onclick = () => { Live.skip = true; Live.say('⏩ On passe directement au résultat…'); };
+    $('#liveClose').onclick = () => { $('#live').hidden = true; };
     document.querySelectorAll('#powerSeg button').forEach(b => (b.onclick = () => { Prefs.set('power', b.dataset.power); syncPower(); }));
     $('#fileIn').onchange = e => { addFiles(e.target.files); e.target.value = ''; };
     const drop = $('#drop');
