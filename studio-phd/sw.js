@@ -1,5 +1,5 @@
 /* Studio PHD — service worker : l'app marche même sans Internet une fois installée. */
-const CACHE = 'studio-phd-v2';
+const CACHE = 'studio-phd-v3';
 const SHELL = ['./', 'index.html', 'css/style.css', 'js/i18n.js', 'js/scenes.js', 'js/music.js', 'js/swarm.js', 'js/engine.js', 'js/settings.js', 'js/chat.js', 'js/auth.js', 'js/editor.js', 'js/app.js', 'icons/server.svg',
   'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });

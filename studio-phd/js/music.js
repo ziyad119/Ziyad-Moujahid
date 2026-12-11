@@ -19,7 +19,7 @@ window.Studio = window.Studio || {};
     return b;
   }
 
-  async function synth(duration, bpm, styleName) {
+  async function synth(duration, bpm, styleName, cuts) {
     const ST = STYLES[styleName] || STYLES.cinematique, PROG = ST.prog;
     const dur = Math.max(2, duration + 0.5);
     const ctx = new OfflineAudioContext(2, Math.ceil(SR * dur), SR);
@@ -68,6 +68,18 @@ window.Studio = window.Studio || {};
       }
       // batterie (entre après la 1re mesure)
       if (b === 0) continue;
+      if (b % 4 === 1) { // cymbale au début de chaque phrase musicale
+        const cr = ctx.createBufferSource(); cr.buffer = nb; const cf = ctx.createBiquadFilter(); cf.type = 'highpass'; cf.frequency.value = 5000;
+        const cg = ctx.createGain(); cg.gain.setValueAtTime(ST.hat * 1.4, t0); cg.gain.exponentialRampToValueAtTime(0.0001, t0 + 1.6);
+        cr.connect(cf).connect(cg); cg.connect(master); cg.connect(delay); cr.start(t0, 0, 1);
+      }
+      if (b % 4 === 0) { // roulement de caisse claire à la fin de la phrase
+        for (let j = 0; j < 4; j++) {
+          const t = t0 + 3 * beat + j * beat / 4, s = ctx.createBufferSource(); s.buffer = nb; const sf = ctx.createBiquadFilter(); sf.type = 'bandpass'; sf.frequency.value = 1800 + j * 200;
+          const sg = ctx.createGain(); sg.gain.setValueAtTime(ST.snare * (0.4 + j * 0.15), t); sg.gain.exponentialRampToValueAtTime(0.0001, t + 0.1);
+          s.connect(sf).connect(sg).connect(master); s.start(t, Math.random() * 0.5, 0.12);
+        }
+      }
       for (let i = 0; i < 4; i++) {
         const t = t0 + i * beat;
         const k = ctx.createOscillator(); k.frequency.setValueAtTime(140, t); k.frequency.exponentialRampToValueAtTime(40, t + 0.15);
@@ -84,6 +96,14 @@ window.Studio = window.Studio || {};
         }
       }
     }
+    // effets sonores « whoosh » calés sur les transitions énergiques
+    (cuts || []).forEach(ct => {
+      const a = Math.max(0, ct - 0.4), e = ct + 0.15; if (e > dur) return;
+      const w = ctx.createBufferSource(); w.buffer = nb; const wf = ctx.createBiquadFilter(); wf.type = 'bandpass'; wf.Q.value = 1.2;
+      wf.frequency.setValueAtTime(400, a); wf.frequency.exponentialRampToValueAtTime(5000, ct); wf.frequency.exponentialRampToValueAtTime(1200, e);
+      const wg = ctx.createGain(); wg.gain.setValueAtTime(0.0001, a); wg.gain.exponentialRampToValueAtTime(0.35, ct); wg.gain.exponentialRampToValueAtTime(0.0001, e);
+      w.connect(wf).connect(wg); wg.connect(ctx.destination); wg.connect(delay); w.start(a, Math.random() * 0.3, e - a + 0.05);
+    });
     return ctx.startRendering();
   }
 

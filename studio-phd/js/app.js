@@ -143,13 +143,16 @@ window.Studio = window.Studio || {};
           }
           c.in = +best.toFixed(2); c.out = +(best + L).toFixed(2);
         } else c.dur = +((c.type === 'scene' && m.scene.kind === 'video' ? 8 : 5) * beat).toFixed(2);
-        c.transition = i === 0 ? 'fade' : r.motion > 0.05 ? (i % 2 ? 'zoom' : 'flash') : ['fade', 'slide', 'fade', 'blur', 'wipe', 'spin'][i % 6];
+        // transition choisie selon le contenu : grand écart de lumière → passage au noir, beaucoup de mouvement → transition énergique
+        const prev = res[i - 1], dl = prev ? Math.abs(prev.mean - r.mean) : 0;
+        c.transition = i === 0 ? 'fade' : dl > 0.25 ? 'dip' : r.motion > 0.05 ? ['whip', 'zoom', 'push', 'flash'][i % 4] : ['fade', 'push', 'fade', 'blur', 'iris', 'whip'][i % 6];
       });
       s.transDur = +beat.toFixed(3);
       if (s.look === 'naturel' && Prefs.get('autoLook', true)) s.look = 'cinema';
       s.vignette = Math.max(s.vignette, 0.3); s.grain = s.grain || 0.04;
       if (s.music === 'none') s.music = 'synth';
       if (Prefs.get('autoTitle', true)) { if (!s.title) s.title = 'Mon film'; if (!s.endText) s.endText = 'Merci d\'avoir regardé'; }
+      if (currentTpl) applyTemplate(currentTpl, true);
       const idea = $('#ideaIn').value.trim();
       if (idea) interpret(idea, true);
       Ed.refresh(true); Ed.commit(); E.seek(0); syncFormat();
@@ -168,15 +171,50 @@ window.Studio = window.Studio || {};
     $('#swarmTotal').textContent = '/ ' + fmtN(Swarm.AGENTS);
   }
 
+  /* ---------- modèles de montage en un clic ---------- */
+  const TEMPLATES = {
+    tiktok: { label: '📱 TikTok', aspect: '9:16', look: 'vif', bpm: 128, musicStyle: 'pop', titleStyle: 'tiktok', trans: ['whip', 'glitch', 'zoom', 'push', 'flash'], transDur: 0.3, beats: [4, 4, 8], pulse: 0.6, leaks: 0, vignette: 0.15, grain: 0.02, progressBar: true, letterbox: 'auto' },
+    vlog: { label: '🎒 Vlog', aspect: '16:9', look: 'doux', bpm: 104, musicStyle: 'chill', titleStyle: 'minimal', trans: ['push', 'fade', 'whip', 'fade'], transDur: 0.45, beats: [6, 8, 8], pulse: 0, leaks: 0.25, vignette: 0.2, grain: 0.03, progressBar: false, letterbox: 'auto' },
+    cinema: { label: '🎬 Cinéma', aspect: '16:9', look: 'cinema', bpm: 84, musicStyle: 'cinematique', titleStyle: 'elegant', trans: ['dip', 'fade', 'blur', 'fade'], transDur: 0.9, beats: [8, 10], pulse: 0, leaks: 0.15, vignette: 0.4, grain: 0.05, progressBar: false, letterbox: true },
+    mariage: { label: '💍 Mariage', aspect: '16:9', look: 'pastel', bpm: 76, musicStyle: 'cinematique', titleStyle: 'elegant', trans: ['fade', 'blur', 'iris', 'fade'], transDur: 1.1, beats: [8, 10], pulse: 0, leaks: 0.45, vignette: 0.3, grain: 0.03, progressBar: false, letterbox: true },
+    pub: { label: '🛍️ Pub produit', aspect: '1:1', look: 'vif', bpm: 120, musicStyle: 'pop', titleStyle: 'impact', trans: ['push', 'zoom', 'rideau', 'flash'], transDur: 0.35, beats: [4, 6], pulse: 0.35, leaks: 0, vignette: 0.1, grain: 0, progressBar: false, letterbox: false },
+    voyage: { label: '✈️ Voyage', aspect: '16:9', look: 'desert', bpm: 110, musicStyle: 'epique', titleStyle: 'classique', trans: ['whip', 'push', 'zoom', 'fade', 'pushup'], transDur: 0.5, beats: [6, 6, 4], pulse: 0.2, leaks: 0.3, vignette: 0.3, grain: 0.03, progressBar: false, letterbox: 'auto' },
+    sport: { label: '⚡ Sport', aspect: '16:9', look: 'drame', bpm: 140, musicStyle: 'epique', titleStyle: 'impact', trans: ['glitch', 'whip', 'flash', 'zoom'], transDur: 0.25, beats: [4, 4, 2, 6], pulse: 0.8, leaks: 0, vignette: 0.35, grain: 0.04, progressBar: false, letterbox: 'auto' },
+    souvenir: { label: '📼 Souvenirs', aspect: '16:9', look: 'film', bpm: 90, musicStyle: 'lofi', titleStyle: 'machine', trans: ['dip', 'fade', 'blur'], transDur: 0.8, beats: [6, 8], pulse: 0, leaks: 0.5, vignette: 0.45, grain: 0.09, progressBar: false, letterbox: 'auto' },
+  };
+  let currentTpl = '';
+  function applyTemplate(name, quiet) {
+    const T = TEMPLATES[name]; if (!T) return false;
+    const s = E.settings;
+    ['aspect', 'look', 'bpm', 'musicStyle', 'titleStyle', 'transDur', 'pulse', 'leaks', 'vignette', 'grain', 'progressBar', 'letterbox'].forEach(k => { s[k] = T[k]; });
+    if (s.music === 'none') s.music = 'synth';
+    const beat = 60 / s.bpm;
+    E.clips.forEach((c, i) => {
+      c.transition = i === 0 ? 'fade' : T.trans[(i - 1) % T.trans.length];
+      const want = T.beats[i % T.beats.length] * beat;
+      if (c.type === 'video') { const m = M.get(c.src), D = (m && m.duration) || c.out, sp = c.speed || 1, L = Math.min(D, want * sp); if (c.in + L > D) c.in = Math.max(0, D - L); c.out = +(c.in + L).toFixed(2); }
+      else c.dur = +want.toFixed(2);
+    });
+    currentTpl = name; syncTpl();
+    Ed.refresh(true); Ed.commit(); syncFormat(); E.seek(0);
+    if (!quiet) toast(`Modèle ${T.label} appliqué ✓`);
+    return true;
+  }
+  function syncTpl() { document.querySelectorAll('#tplChips button').forEach(b => b.classList.toggle('on', b.dataset.tpl === currentTpl)); }
+  function buildTpl() {
+    const box = $('#tplChips'); if (!box) return;
+    Object.entries(TEMPLATES).forEach(([k, T]) => box.appendChild(UI.el('button', { type: 'button', 'data-tpl': k, text: T.label, onclick: () => { if (!E.clips.length) { currentTpl = k; syncTpl(); toast(`Modèle ${T.label} choisi : il sera appliqué à l'auto-montage.`); return; } applyTemplate(k); } })));
+  }
+
   /* ---------- actions du robot (vérifiées une par une) ---------- */
-  const NUM = { brightness: [0.5, 1.6], contrast: [0.5, 1.8], saturation: [0, 2], warmth: [-0.3, 0.3], vignette: [0, 0.8], grain: [0, 0.25], transDur: [0.2, 2], musicVol: [0, 1.5], videoVol: [0, 1.5], bpm: [60, 160] };
-  const ENUM = { look: Object.keys(E.LOOKS), music: ['synth', 'file', 'none'], musicStyle: ['cinematique', 'chill', 'pop', 'epique', 'lofi'], aspect: ['16:9', '9:16', '1:1', '4:5'], res: ['720', '1080', '1440', '2160'], fps: ['24', '30', '60'], fit: ['cover', 'contain', 'blur'], titleStyle: ['classique', 'neon', 'machine', 'impact', 'elegant'], bitrate: ['standard', 'high', 'max'], container: ['auto', 'webm'], letterbox: ['auto', 'true', 'false'] };
+  const NUM = { brightness: [0.5, 1.6], contrast: [0.5, 1.8], saturation: [0, 2], warmth: [-0.3, 0.3], vignette: [0, 0.8], grain: [0, 0.25], transDur: [0.2, 2], leaks: [0, 1], pulse: [0, 1], musicVol: [0, 1.5], videoVol: [0, 1.5], bpm: [60, 160] };
+  const ENUM = { look: Object.keys(E.LOOKS), music: ['synth', 'file', 'none'], musicStyle: ['cinematique', 'chill', 'pop', 'epique', 'lofi'], aspect: ['16:9', '9:16', '1:1', '4:5'], res: ['720', '1080', '1440', '2160'], fps: ['24', '30', '60'], fit: ['cover', 'contain', 'blur'], titleStyle: ['classique', 'neon', 'machine', 'impact', 'elegant', 'tiktok', 'minimal', 'karaoke'], duck: ['true', 'false'], sfx: ['true', 'false'], progressBar: ['true', 'false'], bitrate: ['standard', 'high', 'max'], container: ['auto', 'webm'], letterbox: ['auto', 'true', 'false'] };
   const TXT = { title: 60, subtitle: 80, endText: 60 };
   const CLIPNUM = { in: [0, 1e5], out: [0, 1e5], dur: [0.3, 60], speed: [0.25, 4], volume: [0, 2], zoom: [1, 3], px: [-0.5, 0.5], py: [-0.5, 0.5] };
   const CLIPADJ = { brightness: 'b', contrast: 'c', saturation: 's' };
   const TRANS_KEYS = Ed.TRANS.map(t => t[0]);
   const bool = v => v === true || v === 'true' || v === '1' || v === 'oui';
-  const TEXTKEYS = { text: 's', start: 'n', end: 'n', x: 'n', y: 'n', size: 'n', color: 'c', style: ['classique', 'boite', 'neon', 'ombre', 'contour'], anim: ['fondu', 'glisse', 'pop', 'machine', 'zoom'] };
+  const TEXTKEYS = { text: 's', start: 'n', end: 'n', x: 'n', y: 'n', size: 'n', color: 'c', style: ['classique', 'boite', 'neon', 'ombre', 'contour'], anim: ['fondu', 'glisse', 'pop', 'machine', 'zoom', 'rebond', 'mots', 'flottant'] };
   function textProp(x, k, v) {
     const T = TEXTKEYS[k]; if (!T) return false;
     if (T === 's') x[k] = String(v).slice(0, 140);
@@ -194,8 +232,9 @@ window.Studio = window.Studio || {};
       try {
         if (op === 'set') {
           if (NUM[tg]) { const n = parseFloat(v); if (!isFinite(n)) return; E.settings[tg] = +clamp(n, ...NUM[tg]).toFixed(3); }
-          else if (ENUM[tg]) { if (!ENUM[tg].includes(v)) return; E.settings[tg] = tg === 'res' || tg === 'fps' ? +v : tg === 'letterbox' ? (v === 'auto' ? 'auto' : v === 'true') : v; }
+          else if (ENUM[tg]) { if (!ENUM[tg].includes(v)) return; E.settings[tg] = tg === 'res' || tg === 'fps' ? +v : tg === 'letterbox' ? (v === 'auto' ? 'auto' : v === 'true') : tg === 'duck' || tg === 'sfx' || tg === 'progressBar' ? v === 'true' : v; }
           else if (TXT[tg]) E.settings[tg] = v.slice(0, TXT[tg]);
+          else if (tg === 'template') { if (!TEMPLATES[v]) return; later.push(() => applyTemplate(v, true)); done.push(`modèle ${v}`); return; }
           else return;
           changed = true; done.push(`${tg} → ${v}`);
         } else if (op === 'clip') {
@@ -246,7 +285,10 @@ window.Studio = window.Studio || {};
     if (mf) { s.endText = mf[1].trim(); done.push(`Texte de fin : « ${s.endText} »`); }
     const mt = text.match(/(?:ajoute|add|añade|أضف)\s+(?:le |un |the |a |el )?(?:texte|text|texto|نص)\s*[:=]\s*(.{1,100})/i);
     if (mt) { E.texts.push({ id: newId(), text: mt[1].trim(), start: +E.t.toFixed(2), end: +(E.t + 3).toFixed(2), x: 0.5, y: 0.82, size: 7, color: '#ffffff', style: 'boite', anim: 'pop' }); done.push(`Texte « ${mt[1].trim()} » ajouté`); }
-    if (!m && !ms && !mf && !mt) {
+    const mtp = t.match(/(?:mod[eè]le|template|plantilla|قالب)\s*:?\s*([a-zé]+)/);
+    if (mtp) { const k = { 'cinéma': 'cinema', 'sports': 'sport', 'voyages': 'voyage', 'travel': 'voyage', 'wedding': 'mariage', 'boda': 'mariage', 'souvenirs': 'souvenir', 'memories': 'souvenir', 'ad': 'pub', 'publicité': 'pub' }[mtp[1]] || mtp[1];
+      if (TEMPLATES[k]) { applyTemplate(k, true); done.push(`Modèle ${TEMPLATES[k].label}`); } }
+    if (!m && !ms && !mf && !mt && !done.length) {
       if (/trop sombre|plus (lumineux|clair)|[ée]claire|brighter|too dark|más (brillo|luz|claro)|أكثر إضاءة|اضاءة|ضو/.test(t)) bump('brightness', 0.1, 'Image plus lumineuse');
       else if (/trop (lumineux|clair)|plus sombre|assombri|darker|too bright|más oscuro|أغمق|أكثر ظلام/.test(t)) bump('brightness', -0.1, 'Image plus sombre');
       if (/(plus de|augmente|more).{0,10}contrast|trop fade/.test(t)) bump('contrast', 0.1, 'Plus de contraste');
@@ -533,7 +575,7 @@ window.Studio = window.Studio || {};
     E.init($('#screen')); applyDefaults();
     Ed.init(); Settings.init(); Chat.init();
     $('#swarmCores').textContent = `${Swarm.cores} ${Studio.t('studio.cores')}`;
-    resetSwarm(); syncPower();
+    resetSwarm(); syncPower(); buildTpl();
     document.querySelectorAll('#powerSeg button').forEach(b => (b.onclick = () => { Prefs.set('power', b.dataset.power); syncPower(); }));
     $('#fileIn').onchange = e => { addFiles(e.target.files); e.target.value = ''; };
     const drop = $('#drop');

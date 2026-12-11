@@ -6,9 +6,9 @@ window.Studio = window.Studio || {};
   const E = Studio.Engine, UI = Studio.UI, M = Studio.Media, t_ = k => Studio.t(k);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const fmt = t => { t = Math.max(0, t || 0); return `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}.${Math.floor((t % 1) * 10)}`; };
-  const TRANS = [['fade', 'Fondu'], ['slide', 'Glissement'], ['zoom', 'Zoom'], ['spin', 'Tourbillon'], ['flash', 'Flash'], ['wipe', 'Volet'], ['blur', 'Flou'], ['none', 'Coupe sèche']];
+  const TRANS = [['fade', 'Fondu'], ['slide', 'Glissement'], ['zoom', 'Zoom'], ['spin', 'Tourbillon'], ['flash', 'Flash'], ['wipe', 'Volet'], ['blur', 'Flou'], ['push', 'Poussée'], ['pushup', 'Poussée vers le haut'], ['whip', 'Panoramique filé'], ['dip', 'Passage au noir'], ['iris', 'Cercle'], ['rideau', 'Rideau'], ['glitch', 'Glitch'], ['none', 'Coupe sèche']];
   const TSTYLE = [['classique', 'Classique'], ['boite', 'Boîte'], ['neon', 'Néon'], ['ombre', 'Ombre'], ['contour', 'Contour']];
-  const TANIM = [['fondu', 'Fondu'], ['glisse', 'Glisse'], ['pop', 'Pop'], ['machine', 'Machine à écrire'], ['zoom', 'Zoom']];
+  const TANIM = [['fondu', 'Fondu'], ['glisse', 'Glisse'], ['pop', 'Pop'], ['machine', 'Machine à écrire'], ['zoom', 'Zoom'], ['rebond', 'Rebond'], ['mots', 'Mot par mot'], ['flottant', 'Flottant']];
 
   const Ed = {
     sel: null, undoStack: [], redoStack: [], last: null, tab: 'clip',
@@ -243,6 +243,8 @@ window.Studio = window.Studio || {};
         this.sSlider(t_('f.brightness'), 'brightness', 0.5, 1.6, 0.01), this.sSlider(t_('f.contrast'), 'contrast', 0.5, 1.8, 0.01), this.sSlider(t_('f.saturation'), 'saturation', 0, 2, 0.01),
         this.sSlider(t_('f.warmth'), 'warmth', -0.3, 0.3, 0.01), this.sSlider(t_('f.vignette'), 'vignette', 0, 0.8, 0.01), this.sSlider(t_('f.grain'), 'grain', 0, 0.25, 0.005),
         this.sSlider(t_('f.transDur') + ' (s)', 'transDur', 0.2, 2, 0.05, true),
+        this.sSlider('Fuites de lumière', 'leaks', 0, 1, 0.01), this.sSlider('Pulsation sur le rythme', 'pulse', 0, 1, 0.01),
+        UI.el('label', { class: 'fld' }, 'Barre de progression', UI.select([['false', 'Non'], ['true', 'Oui (style Shorts)']], String(!!s.progressBar), v => this.setS('progressBar', v === 'true', true))),
         UI.el('label', { class: 'fld' }, t_('f.letterbox'), UI.select([['auto', 'Selon le style'], ['true', 'Toujours'], ['false', 'Jamais']], String(s.letterbox), v => this.setS('letterbox', v === 'auto' ? 'auto' : v === 'true', true))),
         UI.el('label', { class: 'fld' }, 'Cadrage par défaut', UI.select([['cover', 'Remplir (recadrer)'], ['contain', 'Image entière'], ['blur', 'Image entière + fond flou']], s.fit, v => this.setS('fit', v, true))));
       out.push(UI.el('h4', { text: 'Titres' }));
@@ -250,7 +252,7 @@ window.Studio = window.Studio || {};
         const i = UI.el('input', { value: s[k], maxlength: ml }); i.oninput = () => this.setS(k, i.value); i.onchange = () => this.commit();
         out.push(UI.el('label', { class: 'fld' }, t_(lk), i));
       });
-      out.push(UI.el('label', { class: 'fld' }, t_('f.titleStyle'), UI.select([['classique', 'Classique'], ['neon', 'Néon'], ['machine', 'Machine à écrire'], ['impact', 'Impact'], ['elegant', 'Élégant']], s.titleStyle, v => { this.setS('titleStyle', v, true); E.seek(Math.min(1.2, E.total)); })));
+      out.push(UI.el('label', { class: 'fld' }, t_('f.titleStyle'), UI.select([['classique', 'Classique'], ['neon', 'Néon'], ['machine', 'Machine à écrire'], ['impact', 'Impact'], ['elegant', 'Élégant'], ['tiktok', 'TikTok'], ['minimal', 'Minimal'], ['karaoke', 'Karaoké']], s.titleStyle, v => { this.setS('titleStyle', v, true); E.seek(Math.min(1.2, E.total)); })));
       // logo / filigrane
       out.push(UI.el('h4', { text: t_('f.logo') }));
       const fi = UI.el('input', { type: 'file', accept: 'image/png,image/jpeg,image/webp', hidden: true });
@@ -298,7 +300,9 @@ window.Studio = window.Studio || {};
         UI.chips([['synth', 'Musique originale'], ['file', 'Ma musique'], ['none', 'Aucune']], s.music === 'file' && !E.fileBuf ? 'synth' : s.music, v => { if (v === 'file') fi.click(); else this.setS('music', v, true); }), fi,
         E.fileName ? UI.el('p', { class: 'muted small', text: '🎵 ' + E.fileName }) : null,
         UI.el('label', { class: 'fld', style: 'margin-top:12px' }, t_('f.musicStyle'), UI.select([['cinematique', 'Cinématique'], ['chill', 'Chill'], ['pop', 'Pop'], ['epique', 'Épique'], ['lofi', 'Lo-fi']], s.musicStyle, v => this.setS('musicStyle', v, true))),
-        this.sSlider(t_('f.bpm') + ' (BPM)', 'bpm', 60, 160, 1), this.sSlider(t_('f.musicVol'), 'musicVol', 0, 1.5, 0.01), this.sSlider(t_('f.videoVol'), 'videoVol', 0, 1.5, 0.01),
+        this.sSlider(t_('f.bpm') + ' (BPM)', 'bpm', 60, 160, 1),
+        UI.el('label', { class: 'fld' }, 'Bruitages « whoosh » sur les transitions', UI.select([['true', 'Oui'], ['false', 'Non']], String(s.sfx !== false), v => this.setS('sfx', v === 'true', true))),
+        UI.el('label', { class: 'fld' }, 'Baisser la musique quand la vidéo parle', UI.select([['true', 'Oui (conseillé)'], ['false', 'Non']], String(s.duck !== false), v => this.setS('duck', v === 'true', true))), this.sSlider(t_('f.musicVol'), 'musicVol', 0, 1.5, 0.01), this.sSlider(t_('f.videoVol'), 'videoVol', 0, 1.5, 0.01),
         UI.el('p', { class: 'hint', text: 'La musique originale est composée par le studio pour ta vidéo (libre de droits), à la bonne durée, avec un fondu à la fin. Le volume de chaque clip vidéo se règle dans l\'onglet Clip.' })];
     },
 

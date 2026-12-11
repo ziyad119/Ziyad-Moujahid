@@ -6,6 +6,13 @@
 <title>Studio PHD — montage vidéo automatique</title>
 <meta name="description" content="Studio PHD : monte tes vidéos automatiquement ou à la main, avec un robot qui te parle dans ta langue. Gratuit, installable, fonctionne hors-ligne.">
 <meta name="theme-color" content="#ffffff" id="themeColor">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Studio PHD — montage vidéo automatique">
+<meta property="og:description" content="Monte tes vidéos en un clic, avec un robot qui te parle dans ta langue. Gratuit et installable.">
+<meta property="og:image" content="https://studio-phd.pages.dev/apercu.png">
+<meta property="og:url" content="https://studio-phd.pages.dev/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://studio-phd.pages.dev/">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -172,6 +179,7 @@
       </div>
       <div class="card auto">
         <h3><svg><use href="#i-sparkles"/></svg><span data-i18n="studio.auto">Auto-montage</span></h3>
+        <div class="tpl-wrap"><span class="tpl-lbl" data-i18n="studio.tpl">Modèle</span><div class="chips tpl" id="tplChips" aria-label="Modèles de montage"></div></div>
         <label class="fld"><span data-i18n="studio.idea">Ton idée (facultatif)</span><input id="ideaIn" maxlength="200" data-i18n-ph="studio.ideaPh"></label>
         <div class="seg" id="powerSeg" role="radiogroup" aria-label="Puissance">
           <button type="button" data-power="standard" class="on">Standard · 100 000</button>
