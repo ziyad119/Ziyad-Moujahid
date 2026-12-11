@@ -104,3 +104,4 @@ L'auto-montage ne se contente plus de poser les vidéos : il **réalise un film*
 - Analyse plus fiable sur iPhone (vidéos « réveillées » avant l'analyse).
 - **Recadrage intelligent** : en vertical (TikTok, Reels), le cadre suit le sujet (détails et mouvement) au lieu de couper bêtement au centre.
 - **Rampes de vitesse** : ralenti progressif au cœur des plans les plus animés (vitesse normale → ralenti → normale), comme dans les films d'action.
+- **Mixage et mastering** : compresseur + limiteur sur le bus master, musique masterisée à -1 dB crête ; le film sort au niveau sonore des plateformes (≈ -14 dB moyen), sans saturation. La musique ne baisse plus à cause du simple bruit ambiant des vidéos, seulement sous les voix (clips à volume ≥ 90 %, voix off).

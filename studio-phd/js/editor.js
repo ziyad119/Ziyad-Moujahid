@@ -320,7 +320,7 @@ window.Studio = window.Studio || {};
         this.sSlider(t_('f.bpm') + ' (BPM)', 'bpm', 60, 160, 1),
         UI.el('h4', { text: 'Voix off' }), Studio.App.voiceUI(),
         UI.el('label', { class: 'fld' }, 'Bruitages « whoosh » sur les transitions', UI.select([['true', 'Oui'], ['false', 'Non']], String(s.sfx !== false), v => this.setS('sfx', v === 'true', true))),
-        UI.el('label', { class: 'fld' }, 'Baisser la musique quand la vidéo parle', UI.select([['true', 'Oui (conseillé)'], ['false', 'Non']], String(s.duck !== false), v => this.setS('duck', v === 'true', true))), this.sSlider(t_('f.musicVol'), 'musicVol', 0, 1.5, 0.01), this.sSlider(t_('f.videoVol'), 'videoVol', 0, 1.5, 0.01),
+        UI.el('label', { class: 'fld' }, 'Baisser la musique sous les voix (clips à volume 90 % ou plus, voix off)', UI.select([['true', 'Oui (conseillé)'], ['false', 'Non']], String(s.duck !== false), v => this.setS('duck', v === 'true', true))), this.sSlider(t_('f.musicVol'), 'musicVol', 0, 1.5, 0.01), this.sSlider(t_('f.videoVol'), 'videoVol', 0, 1.5, 0.01),
         UI.el('p', { class: 'hint', text: 'La musique originale est composée par le studio pour ta vidéo (libre de droits), à la bonne durée, avec un fondu à la fin. Le volume de chaque clip vidéo se règle dans l\'onglet Clip.' })];
     },
 

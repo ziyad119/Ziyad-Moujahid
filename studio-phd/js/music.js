@@ -79,7 +79,11 @@ window.Studio = window.Studio || {};
           const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.28 * ST.bass, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + beat * 0.9);
           o.connect(g).connect(master); o.start(t); o.stop(t + beat); }
       }
-      if (lv === 0) continue;
+      if (lv === 0) { // intro / final : battement doux sur les temps 1 et 3, pour garder de la présence
+        if (b > 0) [0, 2].forEach(i => { const t = t0 + i * beat, k = ctx.createOscillator(); k.frequency.setValueAtTime(110, t); k.frequency.exponentialRampToValueAtTime(45, t + 0.2);
+          const kg = ctx.createGain(); kg.gain.setValueAtTime(0.45 * ST.kick, t); kg.gain.exponentialRampToValueAtTime(0.0001, t + 0.35); k.connect(kg).connect(master); k.start(t); k.stop(t + 0.4); });
+        continue;
+      }
       if (b % 4 === 1) { // cymbale au début de chaque phrase musicale
         const cr = ctx.createBufferSource(); cr.buffer = nb; const cf = ctx.createBiquadFilter(); cf.type = 'highpass'; cf.frequency.value = 5000;
         const cg = ctx.createGain(); cg.gain.setValueAtTime(ST.hat * 1.4, t0); cg.gain.exponentialRampToValueAtTime(0.0001, t0 + 1.6);
@@ -133,7 +137,12 @@ window.Studio = window.Studio || {};
       const wg = ctx.createGain(); wg.gain.setValueAtTime(0.0001, a); wg.gain.exponentialRampToValueAtTime(0.35, ct); wg.gain.exponentialRampToValueAtTime(0.0001, e);
       w.connect(wf).connect(wg); wg.connect(ctx.destination); wg.connect(delay); w.start(a, Math.random() * 0.3, e - a + 0.05);
     });
-    return ctx.startRendering();
+    // mastering : on monte le niveau jusqu'à -1 dB crête, avec un limiteur doux (son plein, sans saturation)
+    const out = await ctx.startRendering();
+    let peak = 1e-6; for (let c = 0; c < out.numberOfChannels; c++) { const d = out.getChannelData(c); for (let i = 0; i < d.length; i += 2) { const v = Math.abs(d[i]); if (v > peak) peak = v; } }
+    const g = Math.min(3.5, 0.89 / peak);
+    for (let c = 0; c < out.numberOfChannels; c++) { const d = out.getChannelData(c); for (let i = 0; i < d.length; i++) { const v = d[i] * g; d[i] = v > 0.8 ? 0.8 + (v - 0.8) / (1 + Math.pow((v - 0.8) / 0.2, 2)) : v < -0.8 ? -0.8 + (v + 0.8) / (1 + Math.pow((v + 0.8) / 0.2, 2)) : v; } }
+    return out;
   }
 
   /* tempo et premier temps d'une musique (détection d'attaques + autocorrélation) */

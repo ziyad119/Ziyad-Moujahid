@@ -78,8 +78,13 @@ window.Studio = window.Studio || {};
       if (this.audio) return;
       const AC = window.AudioContext || window.webkitAudioContext;
       this.audio = new AC();
-      this.master = this.audio.createGain(); this.master.connect(this.audio.destination);
-      this.recDest = this.audio.createMediaStreamDestination(); this.master.connect(this.recDest);
+      // bus master : compresseur + gain de rattrapage, comme sur une console de mixage (son plus plein et régulier)
+      this.master = this.audio.createGain();
+      const comp = this.audio.createDynamicsCompressor(); comp.threshold.value = -20; comp.knee.value = 12; comp.ratio.value = 3; comp.attack.value = 0.006; comp.release.value = 0.25;
+      const mk = this.audio.createGain(); mk.gain.value = 1.7;
+      const lim = this.audio.createDynamicsCompressor(); lim.threshold.value = -2.5; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = 0.001; lim.release.value = 0.08; // limiteur : jamais de saturation
+      this.master.connect(comp).connect(mk).connect(lim); lim.connect(this.audio.destination);
+      this.recDest = this.audio.createMediaStreamDestination(); lim.connect(this.recDest);
     },
     /* Chaque clip vidéo a son propre lecteur (un même fichier peut être coupé en plusieurs clips). */
     elFor(c) {
@@ -128,7 +133,7 @@ window.Studio = window.Studio || {};
       // la musique baisse toute seule quand un clip vidéo a du son (voix, ambiance)
       if (this.duckGain && this.audio) {
         const vo = this.voice && this.voice.buf && t >= this.voice.start && t < this.voice.start + this.voice.buf.duration;
-        const talk = this.settings.duck !== false && (vo || act.some(c => c.type === 'video' && !c.muted && (c.volume ?? 1) > 0.05 && this.settings.videoVol > 0.05));
+        const talk = this.settings.duck !== false && (vo || act.some(c => c.type === 'video' && !c.muted && (c.volume ?? 1) >= 0.9 && this.settings.videoVol > 0.05));
         this.duckGain.gain.setTargetAtTime(talk ? 0.35 : 1, this.audio.currentTime, 0.25);
       }
       this.clips.forEach((c, i) => {
