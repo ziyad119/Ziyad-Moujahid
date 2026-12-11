@@ -90,3 +90,13 @@ Bouton « Passer » pour aller directement au résultat ; option dans Paramètre
 - **12 effets par clip** : noir & blanc, sépia, couleurs pop, rêve (lueur), VHS rétro, miroir, pixels, flou, négatif, caméra thermique, secousse.
 - **Zoom lent** sur les vidéos, **arrêt sur image**, **voix off** enregistrée au micro (la musique baisse sous ta voix).
 - **Autocollants** (emoji animés) et **bandeau titre** façon reportage.
+
+## Le réalisateur (montage professionnel automatique)
+
+L'auto-montage ne se contente plus de poser les vidéos : il **réalise un film**.
+- Repère les meilleurs moments de chaque rush (une image toutes les ~1,2 s analysée).
+- Construit une **structure musicale** : intro → montée → climax → final, en mesures de 4 temps.
+- Découpe chaque rush en **plusieurs plans**, entrecroisés dans l'ordre de l'histoire (montage parallèle), sans jamais répéter les mêmes images.
+- **Accroche** au début (le meilleur moment en teaser), **coupes sèches sur le temps fort**, **ralentis** sur les moments forts, **recadrages serrés** (« punch-in ») comme un 2e angle de caméra, zoom pulsé au climax.
+- La **musique suit l'énergie** : intro douce, batterie à la montée, charleston rapide et sous-basse au climax, montée (riser) + impact au début du climax.
+- Les modèles (TikTok, Mariage…) changent le rythme, et cliquer un modèle **remonte le film** instantanément.

@@ -250,7 +250,8 @@ window.Studio = window.Studio || {};
             default: ctx.globalAlpha = p;
           }
         }
-        if (s.pulse > 0) { const bp = 60 / (s.bpm || 100), ph = (t % bp) / bp, z = 1 + s.pulse * 0.035 * Math.exp(-ph * 6); ctx.translate(W / 2, H / 2); ctx.scale(z, z); ctx.translate(-W / 2, -H / 2); }
+        const pa = c.pulse != null ? c.pulse : s.pulse;
+        if (pa > 0) { const bp = 60 / (s.bpm || 100), ph = (t % bp) / bp, z = 1 + pa * 0.035 * Math.exp(-ph * 6); ctx.translate(W / 2, H / 2); ctx.scale(z, z); ctx.translate(-W / 2, -H / 2); }
         ctx.drawImage(layer, 0, 0);
         ctx.restore();
       });
@@ -409,8 +410,11 @@ window.Studio = window.Studio || {};
       if (s.music === 'synth') {
         const ENERGY = ['whip', 'push', 'pushup', 'zoom', 'glitch', 'flash', 'slide', 'spin'];
         const cuts = s.sfx === false ? [] : this.clips.filter((c, i) => i > 0 && ENERGY.includes(c.transition)).map(c => +(c.start + c.ov / 2).toFixed(2));
-        const key = `${this.total.toFixed(2)}|${s.bpm}|${s.musicStyle}|${cuts.join(',')}`;
-        if (this.synthKey !== key) { this.synthBuf = await Studio.Music.synth(this.total, s.bpm, s.musicStyle, cuts); this.synthKey = key; }
+        // l'énergie de la musique suit la structure du montage (intro calme, montée, climax, final)
+        const LV = { intro: 0, build: 1, drop: 2, outro: 0 }, secs = [];
+        if (this.clips.some(c => c.sec)) this.clips.forEach(c => { const lv = LV[c.sec] ?? 1, last = secs[secs.length - 1]; if (last && last[2] === lv) last[1] = c.start + c.len; else secs.push([c.start, c.start + c.len, lv]); });
+        const key = `${this.total.toFixed(2)}|${s.bpm}|${s.musicStyle}|${cuts.join(',')}|${secs.map(x => x.map(v => v.toFixed ? v.toFixed(2) : v).join(':')).join(',')}`;
+        if (this.synthKey !== key) { this.synthBuf = await Studio.Music.synth(this.total, s.bpm, s.musicStyle, cuts, secs.length ? secs : null); this.synthKey = key; }
         this.musicBuf = this.synthBuf;
       } else if (s.music === 'file') this.musicBuf = this.fileBuf || null;
       else this.musicBuf = null;

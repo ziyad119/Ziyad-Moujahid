@@ -48,8 +48,11 @@ window.Studio = window.Studio || {};
       const cv = document.createElement('canvas'); cv.width = AW; cv.height = AH;
       const cx = cv.getContext('2d', { willReadFrequently: true });
       const frames = [];
-      for (let s = 0; s < SAMPLES; s++) {
-        const u = (s + 0.5) / SAMPLES;
+      // une longue vidéo est échantillonnée plus finement (environ une image toutes les 1,2 s)
+      const D = clip.type === 'video' ? (clip.out - clip.in) : 0;
+      const NS = D ? Math.round(Math.min(SAMPLES * 2.5, Math.max(SAMPLES, D / 1.2))) : SAMPLES;
+      for (let s = 0; s < NS; s++) {
+        const u = (s + 0.5) / NS;
         const time = await drawFn(cx, clip, u, AW, AH);
         frames.push({ time, data: cx.getImageData(0, 0, AW, AH).data });
       }

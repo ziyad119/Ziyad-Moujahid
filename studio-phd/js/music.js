@@ -19,7 +19,8 @@ window.Studio = window.Studio || {};
     return b;
   }
 
-  async function synth(duration, bpm, styleName, cuts) {
+  async function synth(duration, bpm, styleName, cuts, secs) {
+    const levelAt = t => { if (!secs) return t < 60 / bpm * 4 ? 0 : 1; const x = secs.find(s => t >= s[0] - 0.05 && t < s[1]); return x ? x[2] : (secs.length ? secs[secs.length - 1][2] : 1); };
     const ST = STYLES[styleName] || STYLES.cinematique, PROG = ST.prog;
     const dur = Math.max(2, duration + 0.5);
     const ctx = new OfflineAudioContext(2, Math.ceil(SR * dur), SR);
@@ -66,8 +67,19 @@ window.Studio = window.Studio || {};
         const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(ST.arp, t + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, t + beat * 0.45);
         o.connect(f).connect(g); g.connect(master); g.connect(delay); o.start(t); o.stop(t + beat * 0.5);
       }
-      // batterie (entre après la 1re mesure)
-      if (b === 0) continue;
+      // batterie : suit l'énergie du montage (rien à l'intro, normale à la montée, renforcée au climax)
+      const lv = levelAt(t0 + 0.1);
+      if (lv === 2) { // charleston en doubles-croches et sous-basse au climax
+        for (let i = 0; i < 16; i++) {
+          const th = t0 + i * beat / 4, h = ctx.createBufferSource(); h.buffer = nb; const hf = ctx.createBiquadFilter(); hf.type = 'highpass'; hf.frequency.value = 8000;
+          const hg = ctx.createGain(); hg.gain.setValueAtTime(ST.hat * (i % 2 ? 0.45 : 0.75), th); hg.gain.exponentialRampToValueAtTime(0.0001, th + 0.04);
+          h.connect(hf).connect(hg).connect(master); h.start(th, Math.random() * 0.5, 0.05);
+        }
+        for (let i = 0; i < 4; i++) { const t = t0 + i * beat, o = ctx.createOscillator(); o.type = 'sine'; o.frequency.value = mtof(chord[0] - 36);
+          const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.28 * ST.bass, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + beat * 0.9);
+          o.connect(g).connect(master); o.start(t); o.stop(t + beat); }
+      }
+      if (lv === 0) continue;
       if (b % 4 === 1) { // cymbale au début de chaque phrase musicale
         const cr = ctx.createBufferSource(); cr.buffer = nb; const cf = ctx.createBiquadFilter(); cf.type = 'highpass'; cf.frequency.value = 5000;
         const cg = ctx.createGain(); cg.gain.setValueAtTime(ST.hat * 1.4, t0); cg.gain.exponentialRampToValueAtTime(0.0001, t0 + 1.6);
@@ -96,6 +108,23 @@ window.Studio = window.Studio || {};
         }
       }
     }
+    // montée (riser) avant le climax, puis impact au moment où il démarre
+    if (secs) secs.forEach((sx, k) => {
+      if (sx[2] !== 2 || (k && secs[k - 1][2] === 2)) return;
+      const tD = sx[0], a = Math.max(0, tD - bar * 2);
+      if (tD - a > 0.5) {
+        const r = ctx.createBufferSource(); r.buffer = nb; r.loop = true; const rf = ctx.createBiquadFilter(); rf.type = 'bandpass'; rf.Q.value = 2;
+        rf.frequency.setValueAtTime(300, a); rf.frequency.exponentialRampToValueAtTime(6000, tD);
+        const rg = ctx.createGain(); rg.gain.setValueAtTime(0.0001, a); rg.gain.exponentialRampToValueAtTime(0.3, tD - 0.02); rg.gain.linearRampToValueAtTime(0.0001, tD);
+        r.connect(rf).connect(rg).connect(ctx.destination); r.start(a); r.stop(tD + 0.05);
+      }
+      const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(90, tD); o.frequency.exponentialRampToValueAtTime(28, tD + 1.2);
+      const og = ctx.createGain(); og.gain.setValueAtTime(0.9, tD); og.gain.exponentialRampToValueAtTime(0.0001, tD + 1.5);
+      o.connect(og).connect(ctx.destination); o.start(tD); o.stop(tD + 1.6);
+      const cr = ctx.createBufferSource(); cr.buffer = nb; const cf = ctx.createBiquadFilter(); cf.type = 'highpass'; cf.frequency.value = 3000;
+      const cg = ctx.createGain(); cg.gain.setValueAtTime(0.35, tD); cg.gain.exponentialRampToValueAtTime(0.0001, tD + 2);
+      cr.connect(cf).connect(cg); cg.connect(ctx.destination); cg.connect(delay); cr.start(tD, 0, 1);
+    });
     // effets sonores « whoosh » calés sur les transitions énergiques
     (cuts || []).forEach(ct => {
       const a = Math.max(0, ct - 0.4), e = ct + 0.15; if (e > dur) return;

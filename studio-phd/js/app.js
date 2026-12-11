@@ -176,12 +176,12 @@ window.Studio = window.Studio || {};
     }
     // 4) rythme : transitions une par une, sur le temps fort
     L.step('rhythm'); await L.wait(600);
-    const withTr = fin.clips.map(raw); const names = Object.fromEntries(Ed.TRANS);
+    let shown = 0; const withTr = fin.clips.map(raw); const names = Object.fromEntries(Ed.TRANS);
     for (let i = 1; i < n; i++) {
       withTr[i].transition = fin.clips[i].transition;
-      if (i > 5) continue;
+      if ((i > 3 && fin.clips[i].sec === fin.clips[i - 1].sec) || ++shown > 7) continue;
       applyState(at(clone(withTr), neutralS)); const c = E.clips[i];
-      L.say(`Coupe ${i} sur le temps fort (${fin.settings.bpm} BPM) · transition « ${names[c.transition] || c.transition} »`);
+      L.say(`${c.sec ? '[' + Studio.Director.SEC_LABEL[c.sec] + '] ' : ''}Coupe ${i} sur le temps fort (${fin.settings.bpm} BPM) · ${c.transition === 'none' ? 'coupe sèche' : 'transition « ' + (names[c.transition] || c.transition) + ' »'}${c.speed < 1 ? ' · ralenti' : ''}${(c.zoom || 1) > 1.05 ? ' · recadrage serré' : ''}`);
       await playRange(c.start - 0.35, c.start + c.ov + 0.35);
     }
     if (n > 6) { withTr.forEach((c, i) => (c.transition = fin.clips[i].transition)); }
@@ -229,6 +229,36 @@ window.Studio = window.Studio || {};
     L.say(`✔ ${n} plans · ${fmt(E.total)} · ${w}×${h} · ${fin.settings.fps} i/s · aucune image vide · son équilibré. Voici ton film !`);
     await L.wait(900);
   }
+  /* ---------- le réalisateur : de tes rushes à un vrai film ---------- */
+  let lastAnalysis = null;
+  function sourcesFromClips() {
+    const seen = new Set(), out = [];
+    E.clips.forEach(c => {
+      if (seen.has(c.src)) return; seen.add(c.src); const m = M.get(c.src); if (!m) return;
+      const sc = { id: newId(), src: c.src, type: c.type, dur: 5, offset: 0 };
+      if (c.type === 'video') { sc.in = 0; sc.out = m.duration || c.out; }
+      if (c.type === 'scene' && m.scene && m.scene.kind === 'video') sc.dur = 30;
+      out.push({ clip: sc, media: m });
+    });
+    return out;
+  }
+  function tplSettings(name) {
+    const T = TEMPLATES[name]; if (!T) return;
+    const s = E.settings;
+    ['aspect', 'look', 'bpm', 'musicStyle', 'titleStyle', 'leaks', 'vignette', 'grain', 'progressBar', 'letterbox'].forEach(k => { s[k] = T[k]; });
+  }
+  function direct(sources, res) {
+    const T = TEMPLATES[currentTpl] || {}, s = E.settings;
+    const d = Studio.Director.build(sources, res, { tpl: T, newId });
+    if (currentTpl) tplSettings(currentTpl);
+    Object.assign(s, d.patch); s.pulse = 0;
+    E.clips = d.clips; E.gc();
+    if (!currentTpl) { if (s.look === 'naturel' && Prefs.get('autoLook', true)) s.look = 'cinema'; s.vignette = Math.max(s.vignette, 0.3); s.grain = s.grain || 0.04; if (!s.leaks) s.leaks = 0.15; }
+    if (s.music === 'none') s.music = 'synth';
+    if (Prefs.get('autoTitle', true)) { if (!s.title) s.title = 'Mon film'; if (!s.endText) s.endText = 'Merci d\'avoir regardé'; }
+    E.layout();
+    return d.report;
+  }
   let autoBusy = false;
   async function autoMontage() {
     if (autoBusy) return;
@@ -241,45 +271,10 @@ window.Studio = window.Studio || {};
     const live = Prefs.get('liveEdit', true);
     if (live) { Live.start(); Live.step('derush'); }
     try {
-      const res = await Swarm.run(E.clips, drawSample, (done, tot, info) => { $('#swarmCount').textContent = fmtN(done); $('#swarmLog').textContent = info; }, lightAgents);
-      const s = E.settings, beat = 60 / s.bpm;
-      const extras = {}, srcCount = {};
-      E.clips.forEach(c => { srcCount[c.src] = (srcCount[c.src] || 0) + 1; });
-      res.forEach((r, i) => {
-        const c = E.clips[i], m = M.get(c.src);
-        c.auto = {
-          b: +clamp(Math.pow(0.47 / Math.max(r.mean, 0.04), 0.55), 0.85, 1.4).toFixed(3),
-          c: +clamp(Math.pow(0.21 / Math.max(r.std, 0.03), 0.4), 0.92, 1.3).toFixed(3),
-          s: +clamp(Math.pow(0.38 / Math.max(r.sat, 0.05), 0.4), 0.95, 1.35).toFixed(3),
-        };
-        if (c.type === 'video') {
-          const D = m.duration, sp = c.speed || 1;
-          const nb = Math.max(2, Math.floor(Math.min(D / sp, 4.8) / beat)), L = Math.min(D, nb * beat * sp);
-          const wins = [];
-          for (let st = 0; st <= D - L + 1e-6; st += 0.1) {
-            const fr = r.frames.filter(f => f.time >= st && f.time <= st + L); if (!fr.length) continue;
-            wins.push({ st, sc: fr.reduce((a, f) => a + f.score, 0) / fr.length });
-          }
-          wins.sort((a, b) => b.sc - a.sc);
-          // longue vidéo : on garde plusieurs meilleurs moments, sans qu'ils se chevauchent, dans l'ordre chronologique
-          const k = (D / sp > 18 && srcCount[c.src] === 1 && !c.autoPart) ? clamp(Math.floor(D / sp / 10), 2, 5) : 1, pick = [];
-          for (const w of wins) { if (pick.length >= k) break; if (pick.every(p => Math.abs(p.st - w.st) >= L + 0.5)) pick.push(w); }
-          if (!pick.length) pick.push({ st: 0 });
-          pick.sort((a, b) => a.st - b.st);
-          c.in = +pick[0].st.toFixed(2); c.out = +(pick[0].st + L).toFixed(2);
-          extras[i] = pick.slice(1).map((w, j) => Object.assign(JSON.parse(JSON.stringify(c)), { id: newId(), in: +w.st.toFixed(2), out: +(w.st + L).toFixed(2), autoPart: true, transition: ['push', 'whip', 'fade', 'zoom'][j % 4] }));
-        } else c.dur = +((c.type === 'scene' && m.scene.kind === 'video' ? 8 : 5) * beat).toFixed(2);
-        // transition choisie selon le contenu : grand écart de lumière → passage au noir, beaucoup de mouvement → transition énergique
-        const prev = res[i - 1], dl = prev ? Math.abs(prev.mean - r.mean) : 0;
-        c.transition = i === 0 ? 'fade' : dl > 0.25 ? 'dip' : r.motion > 0.05 ? ['whip', 'zoom', 'push', 'flash'][i % 4] : ['fade', 'push', 'fade', 'blur', 'iris', 'whip'][i % 6];
-      });
-      if (Object.keys(extras).length) E.clips = E.clips.flatMap((c, i) => [c, ...(extras[i] || [])]);
-      s.transDur = +beat.toFixed(3);
-      if (s.look === 'naturel' && Prefs.get('autoLook', true)) s.look = 'cinema';
-      s.vignette = Math.max(s.vignette, 0.3); s.grain = s.grain || 0.04;
-      if (s.music === 'none') s.music = 'synth';
-      if (Prefs.get('autoTitle', true)) { if (!s.title) s.title = 'Mon film'; if (!s.endText) s.endText = 'Merci d\'avoir regardé'; }
-      if (currentTpl) applyTemplate(currentTpl, true);
+      const sources = sourcesFromClips();
+      const res = await Swarm.run(sources.map(x => x.clip), drawSample, (done, tot, info) => { $('#swarmCount').textContent = fmtN(done); $('#swarmLog').textContent = info; }, lightAgents);
+      lastAnalysis = { sources, res };
+      const rep = direct(sources, res);
       const idea = $('#ideaIn').value.trim();
       if (idea) interpret(idea, true);
       syncFormat();
@@ -290,7 +285,7 @@ window.Studio = window.Studio || {};
       else if (innerWidth < 900) setTimeout(() => $('#stage').scrollIntoView({ behavior: 'smooth', block: 'start' }), 300); // sur téléphone, on montre directement le résultat
       const secs = ((performance.now() - t0) / 1000).toFixed(1);
       $('#swarmLog').textContent = `✅ ${fmtN(A)} micro-agents · ${Swarm.cores} cœurs · ${secs} s. Montage prêt : ${fmt(E.total)}.`;
-      Chat.notify(`✨ Montage terminé ! ${fmtN(A)} micro-agents ont analysé tes ${E.clips.length} clip(s) en ${secs} s : meilleurs passages choisis, lumière et couleurs corrigées, coupes calées sur le tempo de la musique. Appuie sur ▶ pour regarder, et dis-moi ce que tu veux changer.`);
+      Chat.notify(`🎬 Film monté ! ${fmtN(A)} micro-agents ont analysé tes ${rep.sources} rush(es). Le réalisateur en a tiré ${rep.shots} plans, structurés en intro → montée → climax → final à ${rep.bpm} BPM : ${rep.cuts} coupes sèches sur le temps fort${rep.slow ? `, ${rep.slow} ralenti(s)` : ''}${rep.punch ? `, ${rep.punch} recadrage(s) serré(s)` : ''}${rep.hook ? ', et une accroche au début avec ton meilleur moment' : ''}. Lumière et couleurs corrigées, musique qui suit l'énergie du film. Appuie sur ▶ et dis-moi ce que tu veux changer.`);
       toast(Studio.t('toast.ready'));
       const st = await status();
       if (idea && st && st.ai) { Chat.toggle(true); Chat.send(`Voici mon idée pour ce montage : « ${idea} ». Ajuste le montage (style, rythme, textes, transitions) pour qu'il colle parfaitement à cette idée.`); }
@@ -305,19 +300,25 @@ window.Studio = window.Studio || {};
 
   /* ---------- modèles de montage en un clic ---------- */
   const TEMPLATES = {
-    tiktok: { label: '📱 TikTok', aspect: '9:16', look: 'vif', bpm: 128, musicStyle: 'pop', titleStyle: 'tiktok', trans: ['whip', 'glitch', 'zoom', 'push', 'flash'], transDur: 0.3, beats: [4, 4, 8], pulse: 0.6, leaks: 0, vignette: 0.15, grain: 0.02, progressBar: true, letterbox: 'auto' },
-    vlog: { label: '🎒 Vlog', aspect: '16:9', look: 'doux', bpm: 104, musicStyle: 'chill', titleStyle: 'minimal', trans: ['push', 'fade', 'whip', 'fade'], transDur: 0.45, beats: [6, 8, 8], pulse: 0, leaks: 0.25, vignette: 0.2, grain: 0.03, progressBar: false, letterbox: 'auto' },
-    cinema: { label: '🎬 Cinéma', aspect: '16:9', look: 'cinema', bpm: 84, musicStyle: 'cinematique', titleStyle: 'elegant', trans: ['dip', 'fade', 'blur', 'fade'], transDur: 0.9, beats: [8, 10], pulse: 0, leaks: 0.15, vignette: 0.4, grain: 0.05, progressBar: false, letterbox: true },
-    mariage: { label: '💍 Mariage', aspect: '16:9', look: 'pastel', bpm: 76, musicStyle: 'cinematique', titleStyle: 'elegant', trans: ['fade', 'blur', 'iris', 'fade'], transDur: 1.1, beats: [8, 10], pulse: 0, leaks: 0.45, vignette: 0.3, grain: 0.03, progressBar: false, letterbox: true },
-    pub: { label: '🛍️ Pub produit', aspect: '1:1', look: 'vif', bpm: 120, musicStyle: 'pop', titleStyle: 'impact', trans: ['push', 'zoom', 'rideau', 'flash'], transDur: 0.35, beats: [4, 6], pulse: 0.35, leaks: 0, vignette: 0.1, grain: 0, progressBar: false, letterbox: false },
-    voyage: { label: '✈️ Voyage', aspect: '16:9', look: 'desert', bpm: 110, musicStyle: 'epique', titleStyle: 'classique', trans: ['whip', 'push', 'zoom', 'fade', 'pushup'], transDur: 0.5, beats: [6, 6, 4], pulse: 0.2, leaks: 0.3, vignette: 0.3, grain: 0.03, progressBar: false, letterbox: 'auto' },
-    sport: { label: '⚡ Sport', aspect: '16:9', look: 'drame', bpm: 140, musicStyle: 'epique', titleStyle: 'impact', trans: ['glitch', 'whip', 'flash', 'zoom'], transDur: 0.25, beats: [4, 4, 2, 6], pulse: 0.8, leaks: 0, vignette: 0.35, grain: 0.04, progressBar: false, letterbox: 'auto' },
-    souvenir: { label: '📼 Souvenirs', aspect: '16:9', look: 'film', bpm: 90, musicStyle: 'lofi', titleStyle: 'machine', trans: ['dip', 'fade', 'blur'], transDur: 0.8, beats: [6, 8], pulse: 0, leaks: 0.5, vignette: 0.45, grain: 0.09, progressBar: false, letterbox: 'auto' },
+    tiktok: { label: '📱 TikTok', pace: 'rapide', maxLen: 30, aspect: '9:16', look: 'vif', bpm: 128, musicStyle: 'pop', titleStyle: 'tiktok', trans: ['whip', 'glitch', 'zoom', 'push', 'flash'], transDur: 0.3, beats: [4, 4, 8], pulse: 0.6, leaks: 0, vignette: 0.15, grain: 0.02, progressBar: true, letterbox: 'auto' },
+    vlog: { label: '🎒 Vlog', pace: 'normal', keepAudio: true, aspect: '16:9', look: 'doux', bpm: 104, musicStyle: 'chill', titleStyle: 'minimal', trans: ['push', 'fade', 'whip', 'fade'], transDur: 0.45, beats: [6, 8, 8], pulse: 0, leaks: 0.25, vignette: 0.2, grain: 0.03, progressBar: false, letterbox: 'auto' },
+    cinema: { label: '🎬 Cinéma', pace: 'calme', aspect: '16:9', look: 'cinema', bpm: 84, musicStyle: 'cinematique', titleStyle: 'elegant', trans: ['dip', 'fade', 'blur', 'fade'], transDur: 0.9, beats: [8, 10], pulse: 0, leaks: 0.15, vignette: 0.4, grain: 0.05, progressBar: false, letterbox: true },
+    mariage: { label: '💍 Mariage', pace: 'calme', maxLen: 75, aspect: '16:9', look: 'pastel', bpm: 76, musicStyle: 'cinematique', titleStyle: 'elegant', trans: ['fade', 'blur', 'iris', 'fade'], transDur: 1.1, beats: [8, 10], pulse: 0, leaks: 0.45, vignette: 0.3, grain: 0.03, progressBar: false, letterbox: true },
+    pub: { label: '🛍️ Pub produit', pace: 'rapide', maxLen: 30, aspect: '1:1', look: 'vif', bpm: 120, musicStyle: 'pop', titleStyle: 'impact', trans: ['push', 'zoom', 'rideau', 'flash'], transDur: 0.35, beats: [4, 6], pulse: 0.35, leaks: 0, vignette: 0.1, grain: 0, progressBar: false, letterbox: false },
+    voyage: { label: '✈️ Voyage', pace: 'normal', aspect: '16:9', look: 'desert', bpm: 110, musicStyle: 'epique', titleStyle: 'classique', trans: ['whip', 'push', 'zoom', 'fade', 'pushup'], transDur: 0.5, beats: [6, 6, 4], pulse: 0.2, leaks: 0.3, vignette: 0.3, grain: 0.03, progressBar: false, letterbox: 'auto' },
+    sport: { label: '⚡ Sport', pace: 'rapide', maxLen: 45, aspect: '16:9', look: 'drame', bpm: 140, musicStyle: 'epique', titleStyle: 'impact', trans: ['glitch', 'whip', 'flash', 'zoom'], transDur: 0.25, beats: [4, 4, 2, 6], pulse: 0.8, leaks: 0, vignette: 0.35, grain: 0.04, progressBar: false, letterbox: 'auto' },
+    souvenir: { label: '📼 Souvenirs', pace: 'calme', aspect: '16:9', look: 'film', bpm: 90, musicStyle: 'lofi', titleStyle: 'machine', trans: ['dip', 'fade', 'blur'], transDur: 0.8, beats: [6, 8], pulse: 0, leaks: 0.5, vignette: 0.45, grain: 0.09, progressBar: false, letterbox: 'auto' },
   };
   let currentTpl = '';
   function applyTemplate(name, quiet) {
     const T = TEMPLATES[name]; if (!T) return false;
     const s = E.settings;
+    if (lastAnalysis && E.clips.length && lastAnalysis.sources.every(x => M.get(x.clip.src))) {
+      currentTpl = name; syncTpl(); E.pause(); direct(lastAnalysis.sources, lastAnalysis.res);
+      Ed.refresh(true); Ed.commit(); syncFormat(); E.seek(0);
+      if (!quiet) toast(`Modèle ${T.label} : film remonté ✓`);
+      return true;
+    }
     ['aspect', 'look', 'bpm', 'musicStyle', 'titleStyle', 'transDur', 'pulse', 'leaks', 'vignette', 'grain', 'progressBar', 'letterbox'].forEach(k => { s[k] = T[k]; });
     if (s.music === 'none') s.music = 'synth';
     const beat = 60 / s.bpm;
