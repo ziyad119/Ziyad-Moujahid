@@ -126,6 +126,8 @@ window.Studio = window.Studio || {};
     try {
       const res = await Swarm.run(E.clips, drawSample, (done, tot, info) => { $('#swarmCount').textContent = fmtN(done); $('#swarmLog').textContent = info; }, lightAgents);
       const s = E.settings, beat = 60 / s.bpm;
+      const extras = {}, srcCount = {};
+      E.clips.forEach(c => { srcCount[c.src] = (srcCount[c.src] || 0) + 1; });
       res.forEach((r, i) => {
         const c = E.clips[i], m = M.get(c.src);
         c.auto = {
@@ -136,17 +138,25 @@ window.Studio = window.Studio || {};
         if (c.type === 'video') {
           const D = m.duration, sp = c.speed || 1;
           const nb = Math.max(2, Math.floor(Math.min(D / sp, 4.8) / beat)), L = Math.min(D, nb * beat * sp);
-          let best = 0, bestScore = -1;
+          const wins = [];
           for (let st = 0; st <= D - L + 1e-6; st += 0.1) {
             const fr = r.frames.filter(f => f.time >= st && f.time <= st + L); if (!fr.length) continue;
-            const sc = fr.reduce((a, f) => a + f.score, 0) / fr.length; if (sc > bestScore) { bestScore = sc; best = st; }
+            wins.push({ st, sc: fr.reduce((a, f) => a + f.score, 0) / fr.length });
           }
-          c.in = +best.toFixed(2); c.out = +(best + L).toFixed(2);
+          wins.sort((a, b) => b.sc - a.sc);
+          // longue vidéo : on garde plusieurs meilleurs moments, sans qu'ils se chevauchent, dans l'ordre chronologique
+          const k = (D / sp > 18 && srcCount[c.src] === 1 && !c.autoPart) ? clamp(Math.floor(D / sp / 10), 2, 5) : 1, pick = [];
+          for (const w of wins) { if (pick.length >= k) break; if (pick.every(p => Math.abs(p.st - w.st) >= L + 0.5)) pick.push(w); }
+          if (!pick.length) pick.push({ st: 0 });
+          pick.sort((a, b) => a.st - b.st);
+          c.in = +pick[0].st.toFixed(2); c.out = +(pick[0].st + L).toFixed(2);
+          extras[i] = pick.slice(1).map((w, j) => Object.assign(JSON.parse(JSON.stringify(c)), { id: newId(), in: +w.st.toFixed(2), out: +(w.st + L).toFixed(2), autoPart: true, transition: ['push', 'whip', 'fade', 'zoom'][j % 4] }));
         } else c.dur = +((c.type === 'scene' && m.scene.kind === 'video' ? 8 : 5) * beat).toFixed(2);
         // transition choisie selon le contenu : grand écart de lumière → passage au noir, beaucoup de mouvement → transition énergique
         const prev = res[i - 1], dl = prev ? Math.abs(prev.mean - r.mean) : 0;
         c.transition = i === 0 ? 'fade' : dl > 0.25 ? 'dip' : r.motion > 0.05 ? ['whip', 'zoom', 'push', 'flash'][i % 4] : ['fade', 'push', 'fade', 'blur', 'iris', 'whip'][i % 6];
       });
+      if (Object.keys(extras).length) E.clips = E.clips.flatMap((c, i) => [c, ...(extras[i] || [])]);
       s.transDur = +beat.toFixed(3);
       if (s.look === 'naturel' && Prefs.get('autoLook', true)) s.look = 'cinema';
       s.vignette = Math.max(s.vignette, 0.3); s.grain = s.grain || 0.04;

@@ -65,3 +65,15 @@ python3 -m http.server 8080
 
 ### Connecteurs / secrets à brancher (voir `wrangler.toml`)
 Cloudflare D1 (`DB`), R2 (`MEDIA`), Workers AI (`AI`) ; secrets : `ANTHROPIC_API_KEY`, `GOOGLE_CLIENT_ID/SECRET`, `APPLE_*`, `RESEND_API_KEY` + `MAIL_FROM`, `ADMIN_TOKEN`.
+
+## Version 3 (nuit du 11 décembre)
+
+- **8 modèles en un clic** : TikTok, Vlog, Cinéma, Mariage, Pub produit, Voyage, Sport, Souvenirs (format, couleurs, musique, rythme, transitions, titres).
+- **7 nouvelles transitions** : poussée, poussée vers le haut, panoramique filé, passage au noir, cercle, rideau, glitch.
+- **5 nouveaux styles de couleur** : Pellicule, Nuit urbaine, Désert doré, Doux & lumineux, Dramatique.
+- **Effets** : fuites de lumière animées, pulsation sur le rythme, barre de progression façon Shorts.
+- **Son** : la musique baisse toute seule quand ta vidéo parle ; bruitages « whoosh » sur les transitions ; cymbales et roulements dans la musique.
+- **Sous-titres automatiques par IA** (Whisper) : onglet Textes ou demande au robot « sous-titres automatiques ».
+- **Textes** : animations Rebond, Mot par mot, Flottant ; titres TikTok, Minimal, Karaoké.
+- **Auto-montage plus malin** : plusieurs meilleurs moments tirés d'une longue vidéo, transitions choisies selon l'image.
+- Le robot connaît tout ça (« modèle mariage », « mets des fuites de lumière »…).
