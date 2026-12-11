@@ -33,7 +33,7 @@ window.Studio = window.Studio || {};
     aspect: '16:9', res: 1080, fps: 30, look: 'naturel', bpm: 100, transDur: 0.6, fit: 'cover', letterbox: 'auto',
     brightness: 1, contrast: 1, saturation: 1, warmth: 0, vignette: 0.3, grain: 0.04,
     title: '', subtitle: '', endText: '', titleStyle: 'classique', music: 'synth', musicStyle: 'cinematique', musicVol: 0.7, videoVol: 1,
-    bitrate: 'high', container: 'auto', leaks: 0, pulse: 0, duck: true, sfx: true, progressBar: false,
+    bitrate: 'high', container: 'auto', leaks: 0, pulse: 0, duck: true, sfx: true, voiceVol: 1.2, progressBar: false,
   };
 
   const Engine = {
@@ -124,7 +124,8 @@ window.Studio = window.Studio || {};
       const act = this.activeAt(t);
       // la musique baisse toute seule quand un clip vidéo a du son (voix, ambiance)
       if (this.duckGain && this.audio) {
-        const talk = this.settings.duck !== false && act.some(c => c.type === 'video' && !c.muted && (c.volume ?? 1) > 0.05 && this.settings.videoVol > 0.05);
+        const vo = this.voice && this.voice.buf && t >= this.voice.start && t < this.voice.start + this.voice.buf.duration;
+        const talk = this.settings.duck !== false && (vo || act.some(c => c.type === 'video' && !c.muted && (c.volume ?? 1) > 0.05 && this.settings.videoVol > 0.05));
         this.duckGain.gain.setTargetAtTime(talk ? 0.35 : 1, this.audio.currentTime, 0.25);
       }
       this.clips.forEach((c, i) => {
@@ -160,8 +161,9 @@ window.Studio = window.Studio || {};
     filterFor(c) {
       const s = this.settings, L = LOOKS[s.look] || LOOKS.naturel, a = c.auto || { b: 1, c: 1, s: 1 }, m = c.adj || { b: 1, c: 1, s: 1 };
       const b = s.brightness * a.b * m.b * L.b, k = s.contrast * a.c * m.c * L.c, sa = s.saturation * a.s * m.s * L.s;
-      if (Math.abs(b - 1) < 1e-3 && Math.abs(k - 1) < 1e-3 && Math.abs(sa - 1) < 1e-3 && !L.sepia) return 'none';
-      return `brightness(${b.toFixed(3)}) contrast(${k.toFixed(3)}) saturate(${sa.toFixed(3)})` + (L.sepia ? ` sepia(${L.sepia})` : '');
+      const FX = { nb: ' grayscale(1)', sepia: ' sepia(0.85)', negatif: ' invert(1)', flou: ` blur(${(Math.min(this.W, this.H) / 90).toFixed(1)}px)`, pop: ' saturate(1.6) contrast(1.15)', thermique: ' hue-rotate(180deg) saturate(2.2)' }[c.fx] || '';
+      if (Math.abs(b - 1) < 1e-3 && Math.abs(k - 1) < 1e-3 && Math.abs(sa - 1) < 1e-3 && !L.sepia && !FX) return 'none';
+      return `brightness(${b.toFixed(3)}) contrast(${k.toFixed(3)}) saturate(${sa.toFixed(3)})` + (L.sepia ? ` sepia(${L.sepia})` : '') + FX;
     },
     sourceOf(c) {
       const m = Media.get(c.src);
@@ -181,7 +183,7 @@ window.Studio = window.Studio || {};
       ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.filter = 'none'; ctx.globalAlpha = 1;
       ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
       const src = this.sourceOf(c); if (!src) return;
-      const q = clamp(lt / c.len, 0, 1), kb = (c.type !== 'video' && c.kenburns !== false) ? (c.kb || 1) : 0;
+      const q = clamp(lt / c.len, 0, 1), kb = ((c.type !== 'video' && c.kenburns !== false) || (c.type === 'video' && c.vzoom)) ? (c.kb || 1) : 0;
       const rot = ((+c.rot || 0) % 360 + 360) % 360, swap = rot === 90 || rot === 270;
       const fit = c.fit || this.settings.fit || 'cover';
       if (src.scene) { // scène animée : dessinée directement
@@ -214,7 +216,9 @@ window.Studio = window.Studio || {};
         const lt = Math.min(t, this.total - 1e-3) - c.start;
         const layer = this.layers[k % 2], lc = layer.getContext('2d');
         this.drawSource(lc, c, lt);
+        if (c.fx) this.applyFx(lc, c, lt);
         ctx.save();
+        if (c.fx === 'secousse') ctx.translate(Math.sin(t * 47) * W * 0.006, Math.cos(t * 39) * H * 0.006);
         ctx.filter = this.filterFor(c);
         const nx = act[k + 1];
         if (nx && nx.ov) { // le clip qui sort bouge aussi pour certaines transitions
@@ -291,6 +295,32 @@ window.Studio = window.Studio || {};
       ctx.restore();
     },
 
+    /* ---------- effets de clip dessinés ---------- */
+    applyFx(lc, c, lt) {
+      const { W, H } = this, fx = c.fx;
+      if (!['miroir', 'vhs', 'reve', 'pixel'].includes(fx)) return;
+      if (!this.fxCv) this.fxCv = document.createElement('canvas');
+      const tmp = this.fxCv; if (tmp.width !== W || tmp.height !== H) { tmp.width = W; tmp.height = H; }
+      const tx = tmp.getContext('2d'); tx.setTransform(1, 0, 0, 1, 0, 0); tx.filter = 'none'; tx.globalAlpha = 1; tx.globalCompositeOperation = 'source-over';
+      lc.save(); lc.setTransform(1, 0, 0, 1, 0, 0); lc.filter = 'none';
+      if (fx === 'miroir') { lc.translate(W, 0); lc.scale(-1, 1); lc.drawImage(lc.canvas, 0, 0, W / 2, H, 0, 0, W / 2, H); }
+      else if (fx === 'vhs') {
+        tx.clearRect(0, 0, W, H); tx.drawImage(lc.canvas, 0, 0);
+        lc.globalCompositeOperation = 'lighter'; lc.globalAlpha = 0.22; lc.drawImage(tmp, W * 0.007, 0); lc.drawImage(tmp, -W * 0.007, 0);
+        lc.globalCompositeOperation = 'source-over'; lc.globalAlpha = 1; lc.fillStyle = 'rgba(0,0,0,0.16)';
+        for (let y = 0; y < H; y += 4) lc.fillRect(0, y, W, 1.5);
+        const band = ((lt * 0.37) % 1) * H; lc.fillStyle = 'rgba(255,255,255,0.08)'; lc.fillRect(0, band, W, H * 0.03);
+      } else if (fx === 'reve') {
+        tx.clearRect(0, 0, W, H); tx.filter = `blur(${Math.round(H / 40)}px) brightness(1.25)`; tx.drawImage(lc.canvas, 0, 0); tx.filter = 'none';
+        lc.globalCompositeOperation = 'screen'; lc.globalAlpha = 0.55; lc.drawImage(tmp, 0, 0);
+      } else if (fx === 'pixel') {
+        const sw = Math.max(16, Math.round(W / 28)), sh = Math.max(9, Math.round(H / 28));
+        tx.clearRect(0, 0, W, H); tx.imageSmoothingEnabled = false; tx.drawImage(lc.canvas, 0, 0, sw, sh);
+        lc.imageSmoothingEnabled = false; lc.drawImage(tmp, 0, 0, sw, sh, 0, 0, W, H); lc.imageSmoothingEnabled = true;
+      }
+      lc.restore();
+    },
+
     /* ---------- textes ---------- */
     fitFont(ctx, txt, weight, size, maxW) {
       let sz = size; ctx.font = `${weight} ${Math.round(sz)}px ${FONT}`;
@@ -306,6 +336,12 @@ window.Studio = window.Studio || {};
       if (style === 'boite') {
         const ph = sz * 1.45, pw = tw + sz * 0.9;
         ctx.fillStyle = 'rgba(0,0,0,0.62)'; ctx.beginPath(); (ctx.roundRect ? ctx.roundRect(x - pw / 2, y - ph / 2, pw, ph, ph * 0.3) : ctx.rect(x - pw / 2, y - ph / 2, pw, ph)); ctx.fill();
+      }
+      if (style === 'bandeau') { // bandeau titre façon reportage
+        const ph = sz * 1.6, pw = tw + sz * 1.4, bar = sz * 0.28;
+        ctx.fillStyle = 'rgba(12,12,22,0.82)'; ctx.fillRect(x - pw / 2, y - ph / 2, pw, ph);
+        ctx.fillStyle = opts.accent || '#6d5dfc'; ctx.fillRect(x - pw / 2, y - ph / 2, bar, ph);
+        ctx.fillStyle = color === '#ffffff' || !opts.color ? '#fff' : color; ctx.fillText(txt, x + bar / 2, y); ctx.restore(); return sz;
       }
       if (style === 'neon') { ctx.shadowColor = color; ctx.shadowBlur = sz * 0.6; ctx.fillStyle = '#fff'; ctx.fillText(txt, x, y); ctx.shadowBlur = sz * 0.25; }
       else if (style === 'contour') { ctx.lineWidth = sz * 0.12; ctx.strokeStyle = '#000'; ctx.lineJoin = 'round'; ctx.strokeText(txt, x, y); }
@@ -381,6 +417,11 @@ window.Studio = window.Studio || {};
     },
     startMusic(offset) {
       this.stopMusic();
+      if (this.voice && this.voice.buf) { // voix off enregistrée
+        const v = this.voice, a = this.audio, rel = offset - v.start, src = a.createBufferSource(), g = a.createGain();
+        src.buffer = v.buf; g.gain.value = this.settings.voiceVol ?? 1.2; src.connect(g).connect(this.master);
+        if (rel < v.buf.duration) { if (rel >= 0) src.start(a.currentTime, rel); else src.start(a.currentTime - rel); this.voiceSrc = src; }
+      }
       if (!this.musicBuf || offset >= this.musicBuf.duration) return;
       const a = this.audio, src = a.createBufferSource(), g = a.createGain();
       src.buffer = this.musicBuf;
@@ -391,7 +432,7 @@ window.Studio = window.Studio || {};
       src.connect(g).connect(this.duckGain); src.start(now, offset); src.stop(end + 0.05);
       this.musicSrc = src;
     },
-    stopMusic() { if (this.musicSrc) { try { this.musicSrc.stop(); } catch (e) {} this.musicSrc = null; } },
+    stopMusic() { if (this.musicSrc) { try { this.musicSrc.stop(); } catch (e) {} this.musicSrc = null; } if (this.voiceSrc) { try { this.voiceSrc.stop(); } catch (e) {} this.voiceSrc = null; } },
 
     /* ---------- lecture ---------- */
     async play() {

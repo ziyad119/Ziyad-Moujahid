@@ -77,7 +77,7 @@ window.Studio = window.Studio || {};
       if (f.size > 4 * 1024 * 1024 * 1024) { toast(`${f.name} est trop gros (max 4 Go)`); return; }
       if (f.type.startsWith('video/') || (f.type.startsWith('image/') && !/svg/.test(f.type))) { addMediaFile(f); n++; }
     });
-    if (n) toast(`${n} média(s) ajouté(s) ✓ Clique sur « Lancer l'auto-montage » !`);
+    if (n) { toast(Prefs.get('autoOnDrop', true) ? `${n} média(s) ajouté(s) ✓ Le montage démarre tout seul…` : `${n} média(s) ajouté(s) ✓ Clique sur « Lancer l'auto-montage » !`); scheduleAuto(); }
     else if (files.length) toast('Ces fichiers ne sont ni des vidéos ni des photos.');
   }
   function sceneMedia(scene) {
@@ -339,14 +339,14 @@ window.Studio = window.Studio || {};
   }
 
   /* ---------- actions du robot (vérifiées une par une) ---------- */
-  const NUM = { brightness: [0.5, 1.6], contrast: [0.5, 1.8], saturation: [0, 2], warmth: [-0.3, 0.3], vignette: [0, 0.8], grain: [0, 0.25], transDur: [0.2, 2], leaks: [0, 1], pulse: [0, 1], musicVol: [0, 1.5], videoVol: [0, 1.5], bpm: [60, 160] };
+  const NUM = { brightness: [0.5, 1.6], contrast: [0.5, 1.8], saturation: [0, 2], warmth: [-0.3, 0.3], vignette: [0, 0.8], grain: [0, 0.25], transDur: [0.2, 2], voiceVol: [0, 2], leaks: [0, 1], pulse: [0, 1], musicVol: [0, 1.5], videoVol: [0, 1.5], bpm: [60, 160] };
   const ENUM = { look: Object.keys(E.LOOKS), music: ['synth', 'file', 'none'], musicStyle: ['cinematique', 'chill', 'pop', 'epique', 'lofi'], aspect: ['16:9', '9:16', '1:1', '4:5'], res: ['720', '1080', '1440', '2160'], fps: ['24', '30', '60'], fit: ['cover', 'contain', 'blur'], titleStyle: ['classique', 'neon', 'machine', 'impact', 'elegant', 'tiktok', 'minimal', 'karaoke'], duck: ['true', 'false'], sfx: ['true', 'false'], progressBar: ['true', 'false'], bitrate: ['standard', 'high', 'max'], container: ['auto', 'webm'], letterbox: ['auto', 'true', 'false'] };
   const TXT = { title: 60, subtitle: 80, endText: 60 };
   const CLIPNUM = { in: [0, 1e5], out: [0, 1e5], dur: [0.3, 60], speed: [0.25, 4], volume: [0, 2], zoom: [1, 3], px: [-0.5, 0.5], py: [-0.5, 0.5] };
   const CLIPADJ = { brightness: 'b', contrast: 'c', saturation: 's' };
   const TRANS_KEYS = Ed.TRANS.map(t => t[0]);
   const bool = v => v === true || v === 'true' || v === '1' || v === 'oui';
-  const TEXTKEYS = { text: 's', start: 'n', end: 'n', x: 'n', y: 'n', size: 'n', color: 'c', style: ['classique', 'boite', 'neon', 'ombre', 'contour'], anim: ['fondu', 'glisse', 'pop', 'machine', 'zoom', 'rebond', 'mots', 'flottant'] };
+  const TEXTKEYS = { text: 's', start: 'n', end: 'n', x: 'n', y: 'n', size: 'n', color: 'c', style: ['classique', 'boite', 'bandeau', 'neon', 'ombre', 'contour'], anim: ['fondu', 'glisse', 'pop', 'machine', 'zoom', 'rebond', 'mots', 'flottant'] };
   function textProp(x, k, v) {
     const T = TEXTKEYS[k]; if (!T) return false;
     if (T === 's') x[k] = String(v).slice(0, 140);
@@ -378,7 +378,8 @@ window.Studio = window.Studio || {};
           else if (k === 'transition') { if (!TRANS_KEYS.includes(v)) return; c.transition = v; }
           else if (k === 'caption') c.caption = v.slice(0, 100);
           else if (k === 'rot') { const r = parseInt(v, 10); if (![0, 90, 180, 270].includes(r)) return; c.rot = r; }
-          else if (k === 'muted' || k === 'flipH' || k === 'flipV') c[k] = bool(v);
+          else if (k === 'muted' || k === 'flipH' || k === 'flipV' || k === 'vzoom') c[k] = bool(v);
+          else if (k === 'fx') { if (!['', 'none', 'nb', 'sepia', 'pop', 'reve', 'vhs', 'miroir', 'pixel', 'flou', 'negatif', 'thermique', 'secousse'].includes(v)) return; c.fx = v === 'none' ? '' : v; }
           else if (k === 'fit') { if (!ENUM.fit.includes(v)) return; c.fit = v; }
           else return;
           changed = true; done.push(`clip ${n} : ${k} → ${v}`);
@@ -418,6 +419,10 @@ window.Studio = window.Studio || {};
     if (mf) { s.endText = mf[1].trim(); done.push(`Texte de fin : « ${s.endText} »`); }
     const mt = text.match(/(?:ajoute|add|añade|أضف)\s+(?:le |un |the |a |el )?(?:texte|text|texto|نص)\s*[:=]\s*(.{1,100})/i);
     if (mt) { E.texts.push({ id: newId(), text: mt[1].trim(), start: +E.t.toFixed(2), end: +(E.t + 3).toFixed(2), x: 0.5, y: 0.82, size: 7, color: '#ffffff', style: 'boite', anim: 'pop' }); done.push(`Texte « ${mt[1].trim()} » ajouté`); }
+    const mfx = t.match(/(?:effet|effect|efecto|تأثير)\s*:?\s*(vhs|r[eê]ve|miroir|mirror|pixel|thermique|secousse|shake|pop|s[ée]pia|flou|blur|n[ée]gatif|aucun|none)/);
+    if (mfx) { const k = { 'rêve': 'reve', reve: 'reve', mirror: 'miroir', shake: 'secousse', 'sépia': 'sepia', sepia: 'sepia', blur: 'flou', 'négatif': 'negatif', negatif: 'negatif', aucun: '', none: '' }[mfx[1]] ?? mfx[1];
+      E.clips.forEach(c => (c.fx = k)); done.push(k ? `Effet « ${k} » sur tous les clips` : 'Effets retirés'); }
+    if (/arr[eê]t sur image|freeze ?frame|congela/.test(t)) { freezeFrame(); done.push('Arrêt sur image'); }
     const mtp = t.match(/(?:mod[eè]le|template|plantilla|قالب)\s*:?\s*([a-zé]+)/);
     if (mtp) { const k = { 'cinéma': 'cinema', 'sports': 'sport', 'voyages': 'voyage', 'travel': 'voyage', 'wedding': 'mariage', 'boda': 'mariage', 'souvenirs': 'souvenir', 'memories': 'souvenir', 'ad': 'pub', 'publicité': 'pub' }[mtp[1]] || mtp[1];
       if (TEMPLATES[k]) { applyTemplate(k, true); done.push(`Modèle ${TEMPLATES[k].label}`); } }
@@ -542,6 +547,68 @@ window.Studio = window.Studio || {};
     finally { subBusy = false; }
   }
 
+  /* ---------- arrêt sur image : l'image sous la tête de lecture devient une photo de 1,5 s ---------- */
+  async function freezeFrame() {
+    E.pause(); E.layout();
+    const c = Ed.selClip() && E.t >= Ed.selClip().start && E.t < Ed.selClip().start + Ed.selClip().len ? Ed.selClip() : E.clipAt(E.t);
+    if (!c || c.type !== 'video') { toast('Place la tête de lecture sur un clip vidéo.'); return; }
+    const en = E.els.get(c.id), el = en && en.el; if (!el || el.readyState < 2) { toast('La vidéo charge encore, réessaie.'); return; }
+    const cv = document.createElement('canvas'); cv.width = el.videoWidth; cv.height = el.videoHeight; cv.getContext('2d').drawImage(el, 0, 0);
+    const blob = await new Promise(r => cv.toBlob(r, 'image/jpeg', 0.95));
+    const f = new File([blob], `arret-sur-image-${Date.now()}.jpg`, { type: 'image/jpeg' });
+    const m = M.add({ id: rid('m'), type: 'image', name: 'Arrêt sur image', url: URL.createObjectURL(f), file: f });
+    if (!(await loadImage(m))) return;
+    if (Prefs.get('autosave', true)) IDB.put(m.id, f);
+    const lt = E.t - c.start, img = Object.assign(clipFor(m), { dur: 1.5, transition: 'flash', kenburns: true, kb: 1, rot: c.rot, flipH: c.flipH, flipV: c.flipV, fit: c.fit, auto: c.auto, adj: c.adj });
+    let at = E.clips.indexOf(c) + 1;
+    if (lt > 0.2 && c.len - lt > 0.2) { Ed.sel = { type: 'clip', id: c.id }; Ed.split(); }
+    else if (lt <= 0.2) at--;
+    E.clips.splice(at, 0, img); Ed.sel = { type: 'clip', id: img.id };
+    Ed.refresh(true); Ed.commit(); E.seek(E.clips[at].start + 0.3); toast('📸 Arrêt sur image ajouté');
+  }
+
+  /* ---------- voix off : on enregistre sa voix pendant que le montage défile ---------- */
+  let voRec = null;
+  function voiceUI() {
+    const box = UI.el('div');
+    const draw = () => {
+      box.textContent = '';
+      if (voRec) { box.append(UI.el('button', { type: 'button', class: 'btn block-btn vo-rec', onclick: stopVoice }, UI.icon('mic'), 'Arrêter l\'enregistrement')); return; }
+      box.append(UI.el('button', { type: 'button', class: 'btn ghost block-btn', onclick: () => startVoice(draw) }, UI.icon('mic'), E.voice ? 'Réenregistrer la voix off' : 'Enregistrer une voix off'));
+      if (E.voice) {
+        box.append(UI.el('p', { class: 'muted small', text: `🎙️ Voix off : ${E.voice.buf.duration.toFixed(1)} s, à partir de ${fmt(E.voice.start)}` }),
+          UI.slider('Volume de la voix', E.settings.voiceVol ?? 1.2, 0, 2, 0.05, v => { E.settings.voiceVol = v; }),
+          UI.el('button', { type: 'button', class: 'btn ghost sm danger-txt', onclick: () => { E.voice = null; draw(); toast('Voix off supprimée'); } }, UI.icon('trash'), 'Supprimer la voix off'));
+      }
+      box.append(UI.el('p', { class: 'hint', text: 'Place la tête de lecture, appuie, et parle pendant que la vidéo défile (avec des écouteurs, c\'est mieux). La musique baisse toute seule sous ta voix.' }));
+    };
+    draw(); return box;
+  }
+  async function startVoice(redraw) {
+    if (!E.clips.length) { toast('Ajoute d\'abord des médias.'); return; }
+    let stream; try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); } catch (e) { toast('Micro refusé ou indisponible.'); return; }
+    const rec = new MediaRecorder(stream), chunks = [], start = E.t >= E.total - 0.1 ? 0 : E.t;
+    rec.ondataavailable = e => e.data.size && chunks.push(e.data);
+    rec.onstop = async () => {
+      stream.getTracks().forEach(t => t.stop());
+      try { E.ensureAudio(); const buf = await E.audio.decodeAudioData(await new Blob(chunks, { type: rec.mimeType }).arrayBuffer()); E.voice = { buf, start }; toast(`🎙️ Voix off enregistrée (${buf.duration.toFixed(1)} s)`); }
+      catch (e) { toast('Enregistrement illisible, réessaie.'); }
+      voRec = null; redraw();
+    };
+    const old = E.voice; E.voice = null; // on n'entend pas l'ancienne voix pendant l'enregistrement
+    voRec = { rec, redraw, old }; redraw();
+    E.seek(start); rec.start(); await E.play();
+    const f = () => { E.off('ended', f); if (voRec && voRec.rec === rec) stopVoice(); }; E.on('ended', f);
+  }
+  function stopVoice() { if (!voRec) return; E.pause(); if (voRec.rec.state !== 'inactive') voRec.rec.stop(); }
+
+  /* ---------- dès qu'on pose une vidéo, le montage se lance tout seul (et on le regarde se faire) ---------- */
+  function scheduleAuto() {
+    if (!Prefs.get('autoOnDrop', true)) return;
+    clearTimeout(scheduleAuto.h);
+    scheduleAuto.h = setTimeout(function go() { if (autoBusy || E.exporting) { scheduleAuto.h = setTimeout(go, 1500); return; } autoMontage(); }, 1800);
+  }
+
   /* ---------- export, avec attente jusqu'à ce que la vidéo soit prête ---------- */
   function exportUI() {
     const card = $('#exportBar .ex-card'); card.textContent = '';
@@ -664,14 +731,14 @@ window.Studio = window.Studio || {};
       const dl = UI.el('button', { type: 'button', class: 'btn xs ghost', title: Studio.t('gallery.dl') }, UI.icon('download'));
       dl.onclick = () => (scene.kind === 'photo' ? downloadPhoto(scene) : downloadClip(scene, dl));
       box.appendChild(UI.el('div', { class: 'gcard' }, cv, UI.el('div', { class: 'gb' }, UI.el('b', {}, scene.name, UI.el('small', { text: scene.kind === 'photo' ? 'Photo 4K · libre' : 'Vidéo 1080p · libre' })),
-        UI.el('button', { type: 'button', class: 'btn xs', onclick: () => { addScene(scene); } }, UI.icon('plus'), 'Montage'), dl)));
+        UI.el('button', { type: 'button', class: 'btn xs', onclick: () => { addScene(scene); scheduleAuto(); location.hash = '#studio'; } }, UI.icon('plus'), 'Montage'), dl)));
       scene.draw(cv.getContext('2d'), 480, 270, 0);
       if (scene.kind === 'video') galCards.push({ scene, cv });
     };
     Scenes.videos.forEach(s => mk(s, $('#galVideos')));
     Scenes.photos.forEach(s => mk(s, $('#galPhotos')));
     const mg = $('#miniGal');
-    Scenes.all.forEach(s => { const m = sceneMedia(s); mg.appendChild(UI.el('button', { type: 'button', title: `${s.name} — ${Studio.t('gallery.add')}`, onclick: () => addScene(s) }, UI.el('img', { src: m.thumb, alt: s.name }))); });
+    Scenes.all.forEach(s => { const m = sceneMedia(s); mg.appendChild(UI.el('button', { type: 'button', title: `${s.name} — ${Studio.t('gallery.add')}`, onclick: () => { addScene(s); scheduleAuto(); } }, UI.el('img', { src: m.thumb, alt: s.name }))); });
   }
   function animateGallery() {
     const t0 = performance.now();
@@ -804,7 +871,7 @@ window.Studio = window.Studio || {};
   }
 
   Object.assign(App, {
-    toast, newId, autoSubtitles, applyTemplate, TEMPLATES, addMediaFile, addScene, autoMontage, interpret, applyActions, context, summary: () => JSON.stringify(context()).slice(0, 2000),
+    toast, newId, autoSubtitles, freezeFrame, voiceUI, applyTemplate, TEMPLATES, addMediaFile, addScene, autoMontage, interpret, applyActions, context, summary: () => JSON.stringify(context()).slice(0, 2000),
     doExport, saveProject, newProject, loadProject, autosave, syncFormat, syncPower, setLang, status, renderFeedback: () => Settings.current === 'remarques' && Settings.render(),
     TRANS_LIST: () => Ed.TRANS,
   });

@@ -7,7 +7,9 @@ window.Studio = window.Studio || {};
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const fmt = t => { t = Math.max(0, t || 0); return `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}.${Math.floor((t % 1) * 10)}`; };
   const TRANS = [['fade', 'Fondu'], ['slide', 'Glissement'], ['zoom', 'Zoom'], ['spin', 'Tourbillon'], ['flash', 'Flash'], ['wipe', 'Volet'], ['blur', 'Flou'], ['push', 'Poussée'], ['pushup', 'Poussée vers le haut'], ['whip', 'Panoramique filé'], ['dip', 'Passage au noir'], ['iris', 'Cercle'], ['rideau', 'Rideau'], ['glitch', 'Glitch'], ['none', 'Coupe sèche']];
-  const TSTYLE = [['classique', 'Classique'], ['boite', 'Boîte'], ['neon', 'Néon'], ['ombre', 'Ombre'], ['contour', 'Contour']];
+  const TSTYLE = [['classique', 'Classique'], ['boite', 'Boîte'], ['bandeau', 'Bandeau (reportage)'], ['neon', 'Néon'], ['ombre', 'Ombre'], ['contour', 'Contour']];
+  const FXLIST = [['', 'Aucun'], ['nb', 'Noir & blanc'], ['sepia', 'Sépia'], ['pop', 'Couleurs pop'], ['reve', 'Rêve (lueur)'], ['vhs', 'VHS rétro'], ['miroir', 'Miroir'], ['pixel', 'Pixels'], ['flou', 'Flou'], ['negatif', 'Négatif'], ['thermique', 'Caméra thermique'], ['secousse', 'Secousse']];
+  const STICKERS = ['😂', '😍', '🔥', '👍', '❤️', '😮', '🎉', '✨', '💯', '👀', '🚀', '⭐', '➡️', '✅', '📍', '🎬'];
   const TANIM = [['fondu', 'Fondu'], ['glisse', 'Glisse'], ['pop', 'Pop'], ['machine', 'Machine à écrire'], ['zoom', 'Zoom'], ['rebond', 'Rebond'], ['mots', 'Mot par mot'], ['flottant', 'Flottant']];
 
   const Ed = {
@@ -209,8 +211,11 @@ window.Studio = window.Studio || {};
         const D = m.duration || c.out;
         out.push(sl(t_('f.in') + ' (s)', 'in', 0, Math.max(0.1, D - 0.2), 0.05, true, 0), sl(t_('f.out') + ' (s)', 'out', 0.2, D, 0.05, true, D));
         out.push(UI.el('h4', { text: t_('f.speed') }), UI.chips([[0.25, '×0,25'], [0.5, '×0,5'], [1, '×1'], [1.5, '×1,5'], [2, '×2'], [4, '×4']], c.speed || 1, v => ch('speed', +v, true, true)));
+        out.push(UI.el('label', { class: 'tgl' }, 'Zoom lent (effet cinéma)', UI.toggle(!!c.vzoom, v => ch('vzoom', v, true))),
+          UI.el('button', { type: 'button', class: 'btn ghost sm block-btn', onclick: () => Studio.App.freezeFrame() }, UI.icon('camera'), 'Arrêt sur image (à la tête de lecture)'));
         out.push(UI.el('h4', { text: 'Son' }), sl(t_('f.volume'), 'volume', 0, 2, 0.05, false, 1), UI.el('label', { class: 'tgl' }, t_('f.muted'), UI.toggle(c.muted, v => ch('muted', v, true))));
       } else out.push(sl(t_('f.dur') + ' (s)', 'dur', 0.5, 60, 0.1, true, 3.5), UI.el('label', { class: 'tgl' }, 'Mouvement lent (Ken Burns)', UI.toggle(c.kenburns !== false, v => ch('kenburns', v, true))));
+      out.push(UI.el('h4', { text: 'Effet' }), UI.select(FXLIST, c.fx || '', v => { ch('fx', v || undefined, true); }));
       out.push(UI.el('h4', { text: E.clips.indexOf(c) === 0 ? 'Entrée' : t_('f.transition') }), UI.select(TRANS, c.transition, v => ch('transition', v, true, true)));
       const cap = UI.el('input', { value: c.caption || '', maxlength: 100, placeholder: 'Sous-titre affiché sur ce clip…' });
       cap.oninput = () => ch('caption', cap.value); cap.onchange = () => { this.renderTimeline(); this.commit(); };
@@ -269,7 +274,9 @@ window.Studio = window.Studio || {};
 
     insp_texts() {
       const out = [UI.el('button', { type: 'button', class: 'btn block-btn', onclick: () => this.addText() }, UI.icon('plus'), t_('studio.addText')),
-        UI.el('p'), UI.el('button', { type: 'button', class: 'btn ghost block-btn', onclick: () => Studio.App.autoSubtitles() }, UI.icon('sparkles'), 'Sous-titres automatiques (IA)')];
+        UI.el('p'), UI.el('button', { type: 'button', class: 'btn ghost block-btn', onclick: () => Studio.App.autoSubtitles() }, UI.icon('sparkles'), 'Sous-titres automatiques (IA)'),
+        UI.el('h4', { text: 'Autocollants' }), UI.el('div', { class: 'stickers' }, STICKERS.map(em => UI.el('button', { type: 'button', text: em, title: 'Ajouter ' + em, onclick: () => { this.addText(em); const x = this.selText(); if (x) { x.size = 14; x.anim = 'rebond'; x.y = 0.3; x.x = 0.75; E.render(); this.renderInspector(); this.commit(); } } }))),
+        UI.el('button', { type: 'button', class: 'btn ghost sm block-btn', onclick: () => { this.addText('Ton nom · Ton titre'); const x = this.selText(); if (x) { x.style = 'bandeau'; x.size = 4.5; x.x = 0.3; x.y = 0.8; x.anim = 'glisse'; E.render(); this.renderInspector(); this.commit(); } } }, UI.icon('plus'), 'Bandeau titre (reportage)')];
       if (!E.texts.length) out.push(UI.el('p', { class: 'hint', text: 'Ajoute des textes animés n\'importe où dans ta vidéo : ils apparaissent sur la piste orange de la timeline, que tu peux glisser.' }));
       E.texts.forEach(x => out.push(UI.el('button', { type: 'button', class: 'btn ghost sm block-btn', style: 'justify-content:flex-start;margin-top:6px' + (this.selText() === x ? ';border-color:var(--brand);color:var(--brand)' : ''), onclick: () => this.select('text', x.id) }, 'T  ' + x.text.slice(0, 30) + `  (${x.start.toFixed(1)}–${x.end.toFixed(1)} s)`)));
       const x = this.selText();
@@ -302,6 +309,7 @@ window.Studio = window.Studio || {};
         E.fileName ? UI.el('p', { class: 'muted small', text: '🎵 ' + E.fileName }) : null,
         UI.el('label', { class: 'fld', style: 'margin-top:12px' }, t_('f.musicStyle'), UI.select([['cinematique', 'Cinématique'], ['chill', 'Chill'], ['pop', 'Pop'], ['epique', 'Épique'], ['lofi', 'Lo-fi']], s.musicStyle, v => this.setS('musicStyle', v, true))),
         this.sSlider(t_('f.bpm') + ' (BPM)', 'bpm', 60, 160, 1),
+        UI.el('h4', { text: 'Voix off' }), Studio.App.voiceUI(),
         UI.el('label', { class: 'fld' }, 'Bruitages « whoosh » sur les transitions', UI.select([['true', 'Oui'], ['false', 'Non']], String(s.sfx !== false), v => this.setS('sfx', v === 'true', true))),
         UI.el('label', { class: 'fld' }, 'Baisser la musique quand la vidéo parle', UI.select([['true', 'Oui (conseillé)'], ['false', 'Non']], String(s.duck !== false), v => this.setS('duck', v === 'true', true))), this.sSlider(t_('f.musicVol'), 'musicVol', 0, 1.5, 0.01), this.sSlider(t_('f.videoVol'), 'videoVol', 0, 1.5, 0.01),
         UI.el('p', { class: 'hint', text: 'La musique originale est composée par le studio pour ta vidéo (libre de droits), à la bonne durée, avec un fondu à la fin. Le volume de chaque clip vidéo se règle dans l\'onglet Clip.' })];

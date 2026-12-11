@@ -61,7 +61,7 @@ window.Studio = window.Studio || {};
   const DEFAULTS = {
     lang: '', theme: 'light', bigText: false, reduceMotion: false, startPage: 'accueil', autosave: true,
     defAspect: '16:9', defRes: 1080, defFps: 30, defLook: 'naturel', defTrans: 'fade', photoDur: 3.5, snap: true, confirmDelete: true, tlZoom: 70,
-    power: 'standard', cores: 0, autoLook: true, autoTitle: true, liveEdit: true,
+    power: 'standard', cores: 0, autoLook: true, autoTitle: true, liveEdit: true, autoOnDrop: true,
     autoSpeak: false, voiceName: '', voiceRate: 1, voiceLang: '', enterSend: true,
     musicStyle: 'cinematique', musicVol: 0.7, videoVol: 1,
     bitrate: 'high', container: 'auto', fileName: '{titre}-PHD', cloudExport: false,
@@ -122,6 +122,7 @@ window.Studio = window.Studio || {};
       row('Puissance', 'Standard : 100 000 agents sur des images 160×90. Max : 1 000 000 agents sur des images 320×180, plus précis mais plus long.', UI.chips([['standard', 'Standard · 100 000'], ['max', 'Max · 1 000 000']], P('power'), v => { Prefs.set('power', v); Studio.App.syncPower(); })),
       row('Cœurs du processeur', `Ton appareil en a ${navigator.hardwareConcurrency || '?'}. 0 = automatique. Pris en compte au prochain chargement.`, UI.slider('', P('cores'), 0, Math.max(2, navigator.hardwareConcurrency || 8), 1, S('cores'))),
       row('Choisir le style automatiquement', 'Passe en style Cinéma si le style est encore « Naturel ».', UI.toggle(P('autoLook'), S('autoLook'))),
+      row('Montage automatique dès l\'ajout', 'Quand tu poses une vidéo ou une photo, le montage se lance tout seul et tu le regardes se faire.', UI.toggle(P('autoOnDrop'), S('autoOnDrop'))),
       row('Montage en direct', 'Montre chaque étape du montage professionnel (dérushage, bout-à-bout, étalonnage…). Désactive pour aller plus vite.', UI.toggle(P('liveEdit'), S('liveEdit'))),
       row('Titre automatique', 'Ajoute un titre et un texte de fin s\'il n\'y en a pas.', UI.toggle(P('autoTitle'), S('autoTitle'))),
       UI.el('p', { class: 'hint', text: 'Honnêtement : un « milliard de robots » n\'existe pas dans un navigateur. Ici, chaque micro-agent est une vraie petite tâche de calcul (une tranche d\'image) exécutée en parallèle sur tous les cœurs de ton appareil, et le compteur affiche le vrai nombre de tâches terminées.' }),

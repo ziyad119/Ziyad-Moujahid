@@ -83,3 +83,10 @@ Cloudflare D1 (`DB`), R2 (`MEDIA`), Workers AI (`AI`) ; secrets : `ANTHROPIC_API
 Quand tu lances l'auto-montage, tu vois le robot travailler comme un monteur professionnel, en 8 étapes :
 dérushage → sélection des meilleurs passages → bout-à-bout sur la timeline → rythme et coupes sur le tempo → étalonnage (volet avant / après) → mixage son → habillage (titres) → contrôle qualité, puis le film se lance.
 Bouton « Passer » pour aller directement au résultat ; option dans Paramètres → Auto-montage → « Montage en direct ».
+
+## Éléments de montage ajoutés
+
+- **Le montage démarre tout seul** quand tu poses une vidéo ou une photo (option dans Paramètres), et tu le regardes se faire en direct.
+- **12 effets par clip** : noir & blanc, sépia, couleurs pop, rêve (lueur), VHS rétro, miroir, pixels, flou, négatif, caméra thermique, secousse.
+- **Zoom lent** sur les vidéos, **arrêt sur image**, **voix off** enregistrée au micro (la musique baisse sous ta voix).
+- **Autocollants** (emoji animés) et **bandeau titre** façon reportage.
