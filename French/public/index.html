@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>French Crepes · Fresh French crêpes in Tottenham, London N15</title>
+<meta name="description" content="Fresh French crêpes, sweet and savoury, made in front of you at 290 West Green Road, London N15. Coffee, takeaway, outdoor seating and WhatsApp pre-orders. Rated 4.8★ on Google.">
+<meta name="theme-color" content="#fbf5ea">
+<meta property="og:title" content="French Crepes · Tottenham, London">
+<meta property="og:description" content="Real French crêpes, made in front of you. 4.8★ on Google.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🥞</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,800;1,9..144,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"Restaurant","name":"French Crepes","servesCuisine":"French crêpes","telephone":"+447485125572","address":{"@type":"PostalAddress","streetAddress":"290 West Green Road","addressLocality":"London","postalCode":"N15 3QR","addressCountry":"GB"},"aggregateRating":{"@type":"AggregateRating","ratingValue":"4.8","reviewCount":"78"}}
+</script>
+<style>
+:root{--cream:#fbf5ea;--paper:#fffdf8;--ink:#2a1d14;--muted:#6f5d4f;--blue:#1f3a8a;--red:#c8323c;--gold:#e8a33d;--green:#1fa855;--line:#eadfcd;--r:20px;--ease:cubic-bezier(.2,.8,.2,1)}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:Inter,system-ui,sans-serif;background:var(--cream);color:var(--ink);line-height:1.55;padding-bottom:72px;overflow-x:hidden}
+h1,h2,h3{font-family:Fraunces,Georgia,serif;line-height:1.08}
+a{color:inherit}
+img{max-width:100%;display:block}
+.wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+button{font:inherit;cursor:pointer}
+
+/* reveal animations */
+.rv{opacity:0;transform:translateY(28px);transition:opacity .8s var(--ease),transform .8s var(--ease)}
+.rv.in{opacity:1;transform:none}
+.rv.d1{transition-delay:.08s}.rv.d2{transition-delay:.16s}.rv.d3{transition-delay:.24s}.rv.d4{transition-delay:.32s}
+
+/* loader */
+#loader{position:fixed;inset:0;z-index:100;background:var(--cream);display:flex;align-items:center;justify-content:center;transition:opacity .5s,visibility .5s}
+#loader.done{opacity:0;visibility:hidden}
+#loader .pan{font-size:64px;animation:flip 1s var(--ease) infinite}
+@keyframes flip{0%{transform:translateY(0) rotate(0)}50%{transform:translateY(-40px) rotate(180deg)}100%{transform:translateY(0) rotate(360deg)}}
+
+/* announcement */
+.announce{background:var(--ink);color:#fff;font-size:14px;overflow:hidden;white-space:nowrap}
+.announce .track{display:inline-block;padding:9px 0;animation:marq 22s linear infinite}
+.announce span{padding:0 40px}
+@keyframes marq{to{transform:translateX(-50%)}}
+
+/* nav */
+nav{position:sticky;top:0;z-index:40;transition:background .3s,box-shadow .3s}
+nav.scrolled{background:rgba(251,245,234,.9);backdrop-filter:blur(10px);box-shadow:0 1px 0 var(--line)}
+nav .wrap{display:flex;align-items:center;justify-content:space-between;height:66px}
+.logo{font-family:Fraunces,serif;font-weight:800;font-size:23px;text-decoration:none;display:flex;align-items:center;gap:9px}
+.flag{display:inline-flex;width:24px;height:16px;border-radius:3px;overflow:hidden}
+.flag i{flex:1}.flag i:nth-child(1){background:var(--blue)}.flag i:nth-child(2){background:#fff}.flag i:nth-child(3){background:var(--red)}
+.links{display:none;gap:28px;font-weight:500;font-size:15px}
+.links a{text-decoration:none;position:relative}
+.links a::after{content:"";position:absolute;left:0;bottom:-4px;height:2px;width:100%;background:var(--red);transform:scaleX(0);transform-origin:left;transition:transform .3s var(--ease)}
+.links a:hover::after{transform:scaleX(1)}
+.cart-btn{position:relative;background:var(--ink);color:#fff;border:0;padding:10px 16px;border-radius:999px;font-weight:600;font-size:14px;display:flex;gap:6px;align-items:center}
+.cart-btn .n{background:var(--red);border-radius:999px;min-width:20px;height:20px;font-size:12px;display:inline-flex;align-items:center;justify-content:center;padding:0 6px}
+.cart-btn.bump{animation:bump .4s}
+@keyframes bump{50%{transform:scale(1.15)}}
+
+/* hero */
+.hero{padding:40px 0 70px;position:relative}
+.hero .wrap{display:grid;gap:40px;align-items:center}
+.badge{display:inline-flex;align-items:center;gap:8px;background:var(--paper);border:1px solid var(--line);border-radius:999px;padding:7px 15px;font-size:14px;font-weight:500}
+.stars{color:var(--gold);letter-spacing:1px}
+.hero h1{font-size:clamp(44px,10vw,84px);font-weight:800;margin:20px 0 16px;letter-spacing:-.02em}
+.hero h1 .w{display:inline-block;opacity:0;transform:translateY(60%) rotate(4deg);animation:wordIn .9s var(--ease) forwards}
+@keyframes wordIn{to{opacity:1;transform:none}}
+.hero h1 em{font-style:italic;color:var(--red)}
+.lead{font-size:18px;color:var(--muted);max-width:530px}
+.ctas{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:14px 22px;border-radius:999px;font-weight:600;text-decoration:none;font-size:16px;border:2px solid transparent;transition:transform .25s var(--ease),box-shadow .25s;position:relative;overflow:hidden}
+.btn:hover{transform:translateY(-3px);box-shadow:0 12px 24px -12px rgba(0,0,0,.4)}
+.btn.primary{background:var(--red);color:#fff}
+.btn.wa{background:var(--green);color:#fff}
+.btn.ghost{border-color:var(--ink);background:transparent;color:var(--ink)}
+.status{margin-top:22px;font-size:15px;font-weight:600;display:flex;align-items:center;gap:9px}
+.dot{width:11px;height:11px;border-radius:50%;background:#999}
+.dot.on{background:var(--green);animation:pulse 2s infinite}
+.dot.off{background:var(--red)}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(31,168,85,.5)}70%{box-shadow:0 0 0 12px rgba(31,168,85,0)}100%{box-shadow:0 0 0 0 rgba(31,168,85,0)}}
+
+.art{position:relative;aspect-ratio:1;max-width:470px;width:100%;margin:0 auto}
+.art .plate{position:absolute;inset:7%;border-radius:50%;background:radial-gradient(circle at 50% 45%,#fff 0 58%,#f1e6d4 59% 62%,#fff 63%);box-shadow:0 40px 70px -25px rgba(42,29,20,.4)}
+.art .spin{position:absolute;inset:0;animation:float 6s ease-in-out infinite}
+.art svg{width:100%;height:100%}
+@keyframes float{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-14px) rotate(2deg)}}
+.sticker{position:absolute;background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:10px 14px;font-size:13px;font-weight:600;box-shadow:0 12px 26px -12px rgba(0,0,0,.3);animation:bob 4s ease-in-out infinite}
+.sticker.s1{top:4%;left:-3%;--r:-6deg;transform:rotate(-6deg)}
+.sticker.s2{bottom:10%;right:-3%;--r:5deg;transform:rotate(5deg);animation-delay:-2s}
+.sticker.s3{top:46%;left:-6%;--r:3deg;transform:rotate(3deg);animation-delay:-1s}
+@keyframes bob{0%,100%{transform:translateY(0) rotate(var(--r))}50%{transform:translateY(-8px) rotate(var(--r))}}
+.blob{position:absolute;border-radius:50%;filter:blur(60px);opacity:.35;z-index:-1}
+.blob.b1{width:340px;height:340px;background:var(--gold);top:-80px;right:-60px}
+.blob.b2{width:260px;height:260px;background:#f4a3a8;bottom:-60px;left:-80px}
+
+/* stats */
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:36px;max-width:520px}
+.stat{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:14px;text-align:center}
+.stat b{font-family:Fraunces,serif;font-size:28px;display:block}
+.stat small{color:var(--muted);font-size:12.5px}
+
+section{padding:80px 0;position:relative}
+.eyebrow{text-transform:uppercase;letter-spacing:.16em;font-size:12px;font-weight:700;color:var(--red)}
+h2{font-size:clamp(34px,6vw,52px);margin:10px 0 14px;letter-spacing:-.01em}
+.sub{color:var(--muted);max-width:580px}
+
+/* features */
+.features{display:grid;gap:16px;margin-top:36px}
+.feat{background:var(--paper);border:1px solid var(--line);border-radius:var(--r);padding:26px;transition:transform .35s var(--ease),box-shadow .35s}
+.feat:hover{transform:translateY(-6px) rotate(-.5deg);box-shadow:0 24px 40px -24px rgba(42,29,20,.35)}
+.feat .ic{font-size:34px;display:inline-block;transition:transform .4s var(--ease)}
+.feat:hover .ic{transform:scale(1.2) rotate(-10deg)}
+.feat h3{font-size:21px;margin:12px 0 6px}
+.feat p{color:var(--muted);font-size:15px}
+
+/* menu */
+#menu{background:var(--paper);border-block:1px solid var(--line)}
+.tabs{display:flex;gap:8px;margin:28px 0 8px;overflow-x:auto;padding-bottom:4px;position:relative}
+.tab{border:1.5px solid var(--ink);background:none;padding:10px 20px;border-radius:999px;font-weight:600;font-size:15px;white-space:nowrap;color:var(--ink);transition:background .25s,color .25s}
+.tab.active{background:var(--ink);color:#fff}
+.menu-grid{display:grid;gap:14px;margin-top:20px}
+.mi{display:flex;gap:14px;align-items:center;background:var(--cream);border:1px solid var(--line);border-radius:16px;padding:16px;animation:pop .5s var(--ease) both}
+@keyframes pop{from{opacity:0;transform:translateY(14px) scale(.98)}}
+.mi .t{flex:1;min-width:0}
+.mi .name{font-weight:600;font-size:16.5px}
+.mi .desc{color:var(--muted);font-size:14px}
+.mi .price{font-family:Fraunces,serif;font-weight:800;font-size:19px;white-space:nowrap}
+.mi.sold{opacity:.5}
+.add{width:38px;height:38px;border-radius:50%;border:0;background:var(--red);color:#fff;font-size:22px;line-height:1;flex-shrink:0;transition:transform .2s}
+.add:active{transform:scale(.85)}
+.mi.sold .add{background:#bbb;cursor:not-allowed}
+.tag{font-size:11px;font-weight:700;background:#fde9c8;color:#8a5a12;padding:2px 8px;border-radius:999px;margin-left:6px;vertical-align:middle}
+.note{margin-top:22px;font-size:13px;color:var(--muted);background:#fff4e0;border:1px dashed var(--gold);padding:10px 14px;border-radius:12px}
+
+/* gallery */
+.gallery{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:36px}
+.ph{aspect-ratio:1;border-radius:var(--r);overflow:hidden;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;font-weight:600;font-size:13px;text-align:center;transition:transform .5s var(--ease)}
+.ph:hover{transform:scale(1.03) rotate(-1deg)}
+.ph span{font-size:46px;margin-bottom:6px}
+.ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.ph.g0{background:linear-gradient(135deg,#c8323c,#e8a33d)}.ph.g1{background:linear-gradient(135deg,#1f3a8a,#5b7be0)}.ph.g2{background:linear-gradient(135deg,#6b3f1f,#c08552)}.ph.g3{background:linear-gradient(135deg,#2a1d14,#6f5d4f)}
+
+/* how to order */
+.steps{display:grid;gap:16px;margin-top:36px;counter-reset:s}
+.step{background:var(--paper);border:1px solid var(--line);border-radius:var(--r);padding:24px 24px 24px 76px;position:relative}
+.step::before{counter-increment:s;content:counter(s);position:absolute;left:22px;top:22px;width:38px;height:38px;border-radius:50%;background:var(--blue);color:#fff;font-family:Fraunces,serif;font-weight:800;display:flex;align-items:center;justify-content:center;font-size:18px}
+.step h3{font-size:19px;margin-bottom:4px}
+.step p{color:var(--muted);font-size:15px}
+
+/* reviews marquee */
+#reviews{overflow:hidden}
+.score{display:flex;align-items:center;gap:18px;margin:22px 0 34px}
+.score .big{font-family:Fraunces,serif;font-size:70px;font-weight:800;line-height:1}
+.marquee{display:flex;gap:16px;width:max-content;animation:marq 60s linear infinite}
+.marquee:hover{animation-play-state:paused}
+.rev{width:320px;flex-shrink:0;background:var(--paper);border:1px solid var(--line);border-radius:var(--r);padding:22px}
+.rev p{font-size:15px;margin:10px 0 14px}
+.rev .who{font-size:14px;font-weight:600;color:var(--muted)}
+
+/* visit */
+#visit{background:var(--blue);color:#fff;overflow:hidden}
+#visit .eyebrow{color:var(--gold)}
+#visit .sub{color:#c9d3f5}
+.visit-grid{display:grid;gap:22px;margin-top:34px}
+.card{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-radius:var(--r);padding:26px}
+.hours{list-style:none}
+.hours li{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.12);font-size:15px}
+.hours li.today{font-weight:700;color:var(--gold)}
+.map{border-radius:var(--r);overflow:hidden;min-height:320px;background:#203f94}
+.map iframe{width:100%;height:100%;min-height:320px;border:0;display:block}
+.addr{font-size:19px;font-weight:600;margin-bottom:14px}
+#visit .btn.ghost{border-color:#fff;color:#fff}
+
+footer{padding:40px 0;font-size:14px;color:var(--muted);text-align:center}
+footer a{margin:0 6px}
+
+/* mobile bar */
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:50;display:grid;grid-template-columns:repeat(4,1fr);background:var(--paper);border-top:1px solid var(--line);box-shadow:0 -8px 24px -12px rgba(0,0,0,.2)}
+.bar a,.bar button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:9px 0 11px;text-decoration:none;font-size:12px;font-weight:600;background:none;border:0;color:var(--ink)}
+.bar span{font-size:20px}
+
+/* cart drawer */
+.overlay{position:fixed;inset:0;background:rgba(42,29,20,.45);z-index:60;opacity:0;visibility:hidden;transition:.3s}
+.overlay.open{opacity:1;visibility:visible}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(420px,100%);background:var(--paper);z-index:61;transform:translateX(100%);transition:transform .45s var(--ease);display:flex;flex-direction:column}
+.drawer.open{transform:none}
+.drawer header{display:flex;justify-content:space-between;align-items:center;padding:20px;border-bottom:1px solid var(--line)}
+.drawer header h3{font-size:24px}
+.x{background:none;border:0;font-size:26px}
+.cart-items{flex:1;overflow:auto;padding:10px 20px}
+.ci{display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:1px dashed var(--line)}
+.ci .t{flex:1;font-weight:600;font-size:15px}
+.qty{display:flex;align-items:center;gap:8px}
+.qty button{width:28px;height:28px;border-radius:50%;border:1px solid var(--line);background:var(--cream)}
+.empty{text-align:center;color:var(--muted);padding:50px 0}
+.cart-foot{padding:18px 20px;border-top:1px solid var(--line);display:grid;gap:10px}
+.cart-foot input,.cart-foot select,.cart-foot textarea{width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:#fff;font:inherit;font-size:15px}
+.total{display:flex;justify-content:space-between;font-weight:700;font-size:18px}
+.toast{position:fixed;left:50%;bottom:90px;transform:translate(-50%,30px);background:var(--ink);color:#fff;padding:12px 20px;border-radius:999px;font-weight:600;font-size:14px;opacity:0;transition:.35s var(--ease);z-index:70;pointer-events:none}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+
+@media(min-width:760px){
+  body{padding-bottom:0}
+  .bar{display:none}
+  .links{display:flex}
+  .hero{padding:60px 0 100px}
+  .hero .wrap{grid-template-columns:1.1fr .9fr}
+  .features,.steps{grid-template-columns:repeat(3,1fr)}
+  .menu-grid{grid-template-columns:1fr 1fr}
+  .gallery{grid-template-columns:repeat(4,1fr)}
+  .visit-grid{grid-template-columns:1fr 1.2fr}
+  .toast{bottom:30px}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.rv,.hero h1 .w{opacity:1;transform:none}}
+</style>
+</head>
+<body>
+
+<div id="loader"><div class="pan">🥞</div></div>
+
+<div class="announce" id="announce" hidden><div class="track" id="announceTrack"></div></div>
+
+<nav id="nav">
+  <div class="wrap">
+    <a href="#top" class="logo"><span class="flag"><i></i><i></i><i></i></span><span data-f="name">French Crepes</span></a>
+    <div class="links"><a href="#menu">Menu</a><a href="#order">Order</a><a href="#reviews">Reviews</a><a href="#visit">Visit</a></div>
+    <button class="cart-btn" id="cartBtn" aria-label="Open your order">🛍️ <span class="n" id="cartN">0</span></button>
+  </div>
+</nav>
+
+<header class="hero" id="top">
+  <div class="blob b1"></div><div class="blob b2"></div>
+  <div class="wrap">
+    <div>
+      <span class="badge rv"><span class="stars">★★★★★</span> <span id="ratingBadge">4.8 on Google · 78 reviews</span></span>
+      <h1 id="heroTitle">Real French crêpes, made in front of you.</h1>
+      <p class="lead rv d2" data-f="intro"></p>
+      <div class="ctas rv d3">
+        <a class="btn primary" href="#menu">See the menu</a>
+        <a class="btn wa" id="waHero" target="_blank" rel="noopener">💬 Order on WhatsApp</a>
+        <a class="btn ghost" id="dirHero" target="_blank" rel="noopener">📍 Directions</a>
+      </div>
+      <div class="status rv d4"><span class="dot" id="dot"></span><span id="statusText">…</span></div>
+      <div class="stats rv d4">
+        <div class="stat"><b data-count="4.8" data-dec="1">0</b><small>Google rating</small></div>
+        <div class="stat"><b data-count="78">0</b><small>happy reviews</small></div>
+        <div class="stat"><b>100%</b><small>made to order</small></div>
+      </div>
+    </div>
+    <div class="art rv d2" aria-hidden="true">
+      <div class="plate"></div>
+      <div class="spin">
+        <svg viewBox="0 0 400 400">
+          <defs><radialGradient id="cg" cx="50%" cy="45%" r="60%"><stop offset="0" stop-color="#f6d08a"/><stop offset=".7" stop-color="#e5a24a"/><stop offset="1" stop-color="#b8702a"/></radialGradient></defs>
+          <path d="M95 250 Q120 120 210 105 Q300 95 315 175 Q325 250 255 290 Q170 330 95 250Z" fill="url(#cg)"/>
+          <path d="M95 250 Q200 215 315 175 Q300 260 255 290 Q170 330 95 250Z" fill="#d98f3a" opacity=".55"/>
+          <g fill="#c97a2c" opacity=".35"><circle cx="170" cy="170" r="7"/><circle cx="230" cy="150" r="5"/><circle cx="260" cy="210" r="8"/><circle cx="190" cy="250" r="6"/><circle cx="140" cy="215" r="4"/></g>
+          <path d="M120 238 Q200 200 300 182" stroke="#5a2e12" stroke-width="9" fill="none" stroke-linecap="round" opacity=".85"/>
+          <g><circle cx="150" cy="232" r="13" fill="#d7263d"/><circle cx="205" cy="212" r="13" fill="#e0384c"/><circle cx="262" cy="196" r="12" fill="#d7263d"/><path d="M145 220 l5 -8 l5 8z M200 200 l5 -8 l5 8z M257 184 l5 -8 l5 8z" fill="#3c8d3c"/></g>
+          <g fill="#f7e9b8"><ellipse cx="178" cy="222" rx="10" ry="6"/><ellipse cx="236" cy="203" rx="10" ry="6"/></g>
+          <g fill="#fff" opacity=".9"><circle cx="160" cy="150" r="2.5"/><circle cx="185" cy="135" r="2"/><circle cx="240" cy="125" r="2.5"/><circle cx="280" cy="150" r="2"/><circle cx="215" cy="160" r="2"/></g>
+        </svg>
+      </div>
+      <div class="sticker s1">🥞 Freshly made to order</div>
+      <div class="sticker s3">☕ Great coffee</div>
+      <div class="sticker s2">🌶️ Homemade chilli sauce</div>
+    </div>
+  </div>
+</header>
+
+<section id="about">
+  <div class="wrap">
+    <span class="eyebrow rv">Why locals love us</span>
+    <h2 class="rv d1">A little taste of France on West Green Road</h2>
+    <p class="sub rv d2">Customers call us “the hidden gem of Harringey”. No fuss, just great crêpes, good coffee and a friendly hello.</p>
+    <div class="features">
+      <div class="feat rv d1"><div class="ic">👨‍🍳</div><h3>Cooked in front of you</h3><p>Every crêpe is made fresh on the hotplate when you order. Thin and crispy outside, soft inside.</p></div>
+      <div class="feat rv d2"><div class="ic">🧀</div><h3>Generous fillings</h3><p>Ham, cheese, egg, mushrooms, chicken, tuna… plus fresh salad and our homemade chilli sauce.</p></div>
+      <div class="feat rv d3"><div class="ic">💷</div><h3>Honest prices</h3><p>Big, filling crêpes at prices that keep you coming back. Takeaway or sit outside at our tables.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="menu">
+  <div class="wrap">
+    <span class="eyebrow rv">Our menu</span>
+    <h2 class="rv d1">Sweet, savoury &amp; coffee</h2>
+    <p class="sub rv d2">Tap <b>+</b> to add to your order, then send it to us on WhatsApp. We'll have it ready when you arrive.</p>
+    <div class="tabs rv d3" role="tablist">
+      <button class="tab active" data-cat="savoury">🧀 Savoury</button>
+      <button class="tab" data-cat="sweet">🍫 Sweet</button>
+      <button class="tab" data-cat="drinks">☕ Drinks</button>
+    </div>
+    <div class="menu-grid" id="menuGrid"></div>
+    <p class="note" id="priceNote" hidden>Prices shown are indicative and may change. Please check in store.</p>
+    <div class="gallery" id="gallery"></div>
+  </div>
+</section>
+
+<section id="order">
+  <div class="wrap">
+    <span class="eyebrow rv">Skip the queue</span>
+    <h2 class="rv d1">Order ahead in 3 taps</h2>
+    <div class="steps">
+      <div class="step rv d1"><h3>Pick your crêpes</h3><p>Add sweet or savoury crêpes and drinks from the menu.</p></div>
+      <div class="step rv d2"><h3>Choose a pickup time</h3><p>Tell us when you'll pass by and add any special request.</p></div>
+      <div class="step rv d3"><h3>Send on WhatsApp</h3><p>Your order goes straight to us. Pay and collect at the kiosk.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="reviews">
+  <div class="wrap">
+    <span class="eyebrow rv">Reviews</span>
+    <h2 class="rv d1">What our customers say</h2>
+    <div class="score rv d2"><div class="big" data-count="4.8" data-dec="1">0</div><div><div class="stars" style="font-size:24px">★★★★★</div><div class="sub" id="revCount">78 reviews on Google</div></div></div>
+  </div>
+  <div class="marquee" id="marquee"></div>
+</section>
+
+<section id="visit">
+  <div class="wrap">
+    <span class="eyebrow rv">Visit us</span>
+    <h2 class="rv d1">Come and say bonjour</h2>
+    <p class="sub rv d2">On West Green Road, a short walk from Turnpike Lane station and Downhills Park.</p>
+    <div class="visit-grid">
+      <div class="card rv d1">
+        <div class="addr"><span data-f="address1"></span><br><span data-f="address2"></span></div>
+        <ul class="hours" id="hours"></ul>
+        <div class="ctas">
+          <a class="btn primary" id="callBtn">📞 <span data-f="phone"></span></a>
+          <a class="btn ghost" id="dirVisit" target="_blank" rel="noopener">Directions</a>
+        </div>
+      </div>
+      <div class="map rv d2"><iframe loading="lazy" title="Map" src="https://www.google.com/maps?q=French+Crepes,+290+West+Green+Rd,+London+N15+3QR&output=embed"></iframe></div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    © <span id="yr"></span> <span data-f="name"></span> · <span data-f="address1"></span>, <span data-f="address2"></span><br>
+    <a id="fbLink" target="_blank" rel="noopener">Facebook</a><a id="igLink" target="_blank" rel="noopener" hidden>Instagram</a>·<a href="../admin/">Staff</a>
+  </div>
+</footer>
+
+<div class="bar">
+  <a id="barCall"><span>📞</span>Call</a>
+  <a id="barWa" target="_blank" rel="noopener"><span>💬</span>WhatsApp</a>
+  <button id="barCart"><span>🛍️</span><span style="font-size:12px;white-space:nowrap">Order · <b id="barN">0</b></span></button>
+  <a id="barDir" target="_blank" rel="noopener"><span>📍</span>Map</a>
+</div>
+
+<div class="overlay" id="overlay"></div>
+<aside class="drawer" id="drawer" aria-label="Your order">
+  <header><h3>Your order</h3><button class="x" id="closeCart" aria-label="Close">×</button></header>
+  <div class="cart-items" id="cartItems"></div>
+  <div class="cart-foot">
+    <div class="total"><span>Total</span><span id="cartTotal">£0.00</span></div>
+    <input id="oName" placeholder="Your name" autocomplete="name">
+    <select id="oTime"></select>
+    <textarea id="oNote" rows="2" placeholder="Special requests (e.g. extra chilli, no onion)"></textarea>
+    <button class="btn wa" id="sendOrder" style="justify-content:center">💬 Send order on WhatsApp</button>
+  </div>
+</aside>
+<div class="toast" id="toast"></div>
+
+<script src="../data.js"></script>
+<script>
+const D = fcLoad();
+const $ = s => document.querySelector(s), $$ = s => document.querySelectorAll(s);
+const dirUrl = 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(D.name + ' ' + D.address1 + ' ' + D.address2);
+const waUrl = t => 'https://wa.me/' + D.phoneIntl + (t ? '?text=' + encodeURIComponent(t) : '');
+
+// fill text fields
+$$('[data-f]').forEach(el => el.textContent = D[el.dataset.f]);
+document.title = D.name + ' · Fresh French crêpes in Tottenham, London N15';
+$('#yr').textContent = new Date().getFullYear();
+$('#ratingBadge').textContent = D.rating + ' on Google · ' + D.reviewCount + ' reviews';
+$('#revCount').textContent = D.reviewCount + ' reviews on Google';
+$$('[data-count]').forEach(el => { if (el.dataset.count === '4.8') el.dataset.count = D.rating; if (el.dataset.count === '78') el.dataset.count = D.reviewCount; });
+['#dirHero','#dirVisit','#barDir'].forEach(s => $(s).href = dirUrl);
+['#callBtn','#barCall'].forEach(s => $(s).href = 'tel:+' + D.phoneIntl);
+$('#waHero').href = waUrl('Hi! I would like to order some crêpes for collection.');
+$('#barWa').href = waUrl();
+$('#fbLink').href = D.facebook;
+if (D.instagram) { $('#igLink').href = D.instagram; $('#igLink').hidden = false; }
+$('#priceNote').hidden = D.pricesConfirmed;
+
+// hero words animation
+$('#heroTitle').innerHTML = D.tagline.split(' ').map((w, i) =>
+  `<span class="w" style="animation-delay:${.15 + i * .08}s">${i >= D.tagline.split(' ').length - 4 ? '<em>' + w + '</em>' : w}</span>`).join(' ');
+
+// announcement
+if (D.announcement.on && D.announcement.text) {
+  $('#announce').hidden = false;
+  $('#announceTrack').innerHTML = Array(8).fill('<span>' + D.announcement.text.replace(/</g,'&lt;') + '</span>').join('');
+}
+
+// status + hours
+const st = fcStatus(D);
+$('#dot').classList.add(st.open ? 'on' : 'off');
+$('#statusText').textContent = st.text;
+$('#hours').innerHTML = [1,2,3,4,5,6,0].map(d => {
+  const h = D.hours[d];
+  return `<li class="${d === st.day ? 'today' : ''}"><span>${fcDays[d]}</span><span>${h.closed ? 'Closed' : fcFmtTime(h.open) + ' – ' + fcFmtTime(h.close)}</span></li>`;
+}).join('');
+
+// menu
+let cat = 'savoury';
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function renderMenu() {
+  $('#menuGrid').innerHTML = D.menu.filter(m => m.cat === cat).map((m, i) => `
+    <div class="mi ${m.available ? '' : 'sold'}" style="animation-delay:${i * .05}s">
+      <div class="t"><div class="name">${esc(m.name)}${m.fav ? '<span class="tag">Favourite</span>' : ''}${m.available ? '' : '<span class="tag">Sold out</span>'}</div><div class="desc">${esc(m.desc)}</div></div>
+      <div class="price">${fcMoney(m.price)}</div>
+      <button class="add" data-id="${m.id}" ${m.available ? '' : 'disabled'} aria-label="Add ${esc(m.name)}">+</button>
+    </div>`).join('');
+}
+$$('.tab').forEach(t => t.onclick = () => { $$('.tab').forEach(x => x.classList.remove('active')); t.classList.add('active'); cat = t.dataset.cat; renderMenu(); });
+renderMenu();
+
+// gallery
+const labels = [['🥞','Savoury crêpe'],['🍓','Nutella & strawberry'],['☕','Coffee'],['🏪','Our kiosk']];
+$('#gallery').innerHTML = labels.map((l, i) => D.photos[i]
+  ? `<div class="ph rv d${i+1}"><img src="${D.photos[i]}" alt="${l[1]}"></div>`
+  : `<div class="ph g${i} rv d${i+1}"><span>${l[0]}</span>${l[1]}</div>`).join('');
+
+// reviews marquee (duplicated for seamless loop)
+const revHtml = D.reviews.map(r => `<div class="rev"><div class="stars">★★★★★</div><p>“${esc(r.text)}”</p><div class="who">${esc(r.who)} · Google review</div></div>`).join('');
+$('#marquee').innerHTML = revHtml + revHtml;
+
+// cart
+let cart = JSON.parse(sessionStorage.getItem('fc_cart') || '{}');
+const saveCart = () => { sessionStorage.setItem('fc_cart', JSON.stringify(cart)); drawCart(); };
+const item = id => D.menu.find(m => m.id === id);
+function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('show'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('show'), 1800); }
+function drawCart() {
+  const ids = Object.keys(cart).filter(id => item(id));
+  const n = ids.reduce((a, id) => a + cart[id], 0);
+  $('#cartN').textContent = n; $('#barN').textContent = n;
+  $('#cartItems').innerHTML = ids.length ? ids.map(id => `
+    <div class="ci"><div class="t">${esc(item(id).name)}<br><small style="color:var(--muted)">${fcMoney(item(id).price)}</small></div>
+    <div class="qty"><button data-q="-1" data-id="${id}">−</button><b>${cart[id]}</b><button data-q="1" data-id="${id}">+</button></div></div>`).join('')
+    : '<div class="empty">🥞<br>Your order is empty.<br>Add something tasty from the menu!</div>';
+  $('#cartTotal').textContent = fcMoney(ids.reduce((a, id) => a + cart[id] * item(id).price, 0));
+}
+document.addEventListener('click', e => {
+  const a = e.target.closest('.add');
+  if (a) { cart[a.dataset.id] = (cart[a.dataset.id] || 0) + 1; saveCart(); toast('Added: ' + item(a.dataset.id).name);
+    $('#cartBtn').classList.remove('bump'); void $('#cartBtn').offsetWidth; $('#cartBtn').classList.add('bump'); }
+  const q = e.target.closest('[data-q]');
+  if (q) { cart[q.dataset.id] += +q.dataset.q; if (cart[q.dataset.id] <= 0) delete cart[q.dataset.id]; saveCart(); }
+});
+const openCart = () => { $('#drawer').classList.add('open'); $('#overlay').classList.add('open'); };
+const closeCart = () => { $('#drawer').classList.remove('open'); $('#overlay').classList.remove('open'); };
+$('#cartBtn').onclick = openCart; $('#barCart').onclick = openCart;
+$('#closeCart').onclick = closeCart; $('#overlay').onclick = closeCart;
+
+// pickup times (next slots today, in 15-min steps)
+(function () {
+  const { day, mins } = fcLondonNow(), h = D.hours[day];
+  const opts = ['As soon as possible'];
+  if (!h.closed && !D.closedToday) for (let m = Math.max(fcToMins(h.open), Math.ceil((mins + 15) / 15) * 15); m < fcToMins(h.close); m += 15)
+    opts.push('Today ' + fcFmtTime(String(Math.floor(m / 60)).padStart(2,'0') + ':' + String(m % 60).padStart(2,'0')));
+  opts.push('Tomorrow (I will say the time)');
+  $('#oTime').innerHTML = opts.map(o => `<option>${o}</option>`).join('');
+})();
+
+$('#sendOrder').onclick = () => {
+  const ids = Object.keys(cart).filter(id => item(id));
+  if (!ids.length) { toast('Add a crêpe first 🥞'); return; }
+  const name = $('#oName').value.trim();
+  if (!name) { $('#oName').focus(); toast('Please add your name'); return; }
+  const total = ids.reduce((a, id) => a + cart[id] * item(id).price, 0);
+  const lines = ids.map(id => `• ${cart[id]} × ${item(id).name}`).join('\n');
+  const msg = `Hi ${D.name}! New order 🥞\n\n${lines}\n\nTotal: ${fcMoney(total)}\nName: ${name}\nPickup: ${$('#oTime').value}` + ($('#oNote').value.trim() ? `\nNote: ${$('#oNote').value.trim()}` : '');
+  const orders = fcOrders();
+  orders.unshift({ id: Date.now(), at: new Date().toISOString(), name, pickup: $('#oTime').value, note: $('#oNote').value.trim(), items: ids.map(id => ({ name: item(id).name, qty: cart[id], price: item(id).price })), total, status: 'new' });
+  fcSaveOrders(orders);
+  window.open(waUrl(msg), '_blank');
+  cart = {}; saveCart(); closeCart(); toast('Order sent! See you soon 👋');
+};
+drawCart();
+
+// nav shadow
+addEventListener('scroll', () => $('#nav').classList.toggle('scrolled', scrollY > 10), { passive: true });
+
+// reveal + counters
+const io = new IntersectionObserver(es => es.forEach(e => {
+  if (!e.isIntersecting) return;
+  e.target.classList.add('in');
+  e.target.querySelectorAll('[data-count]').forEach(countUp);
+  if (e.target.dataset.count) countUp(e.target);
+  io.unobserve(e.target);
+}), { threshold: .15 });
+function countUp(el) {
+  if (el._done) return; el._done = true;
+  const to = +el.dataset.count, dec = +(el.dataset.dec || 0), t0 = performance.now();
+  const step = t => { const p = Math.min((t - t0) / 1200, 1), v = to * (1 - Math.pow(1 - p, 3)); el.textContent = v.toFixed(dec); if (p < 1) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+}
+$$('.rv, .score .big').forEach(el => io.observe(el));
+
+addEventListener('load', () => setTimeout(() => $('#loader').classList.add('done'), 350));
+setTimeout(() => $('#loader').classList.add('done'), 2500);
+</script>
+</body>
+</html>
