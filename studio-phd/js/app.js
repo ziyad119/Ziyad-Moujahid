@@ -38,7 +38,9 @@ window.Studio = window.Studio || {};
       const el = document.createElement('video'); el.preload = 'auto'; el.muted = true; el.playsInline = true; el.src = m.url; m.probe = el;
       let done = false; const fin = ok => { if (done) return; done = true; res(ok); };
       el.addEventListener('error', () => fin(false));
+      try { el.load(); } catch (e) {}
       el.addEventListener('loadedmetadata', () => {
+        el.play().then(() => el.pause()).catch(() => {}); // iPhone : « réveille » la vidéo pour pouvoir lire ses images
         const ok = () => { m.duration = el.duration; el.currentTime = Math.min(0.5, el.duration / 3); el.addEventListener('seeked', () => { m.thumb = thumbOf(el, el.videoWidth, el.videoHeight); fin(true); }, { once: true }); };
         if (!isFinite(el.duration)) { el.currentTime = 1e7; el.addEventListener('durationchange', function f() { if (isFinite(el.duration)) { el.removeEventListener('durationchange', f); ok(); } }); setTimeout(() => !done && isFinite(el.duration) && ok(), 3000); }
         else ok();
@@ -103,7 +105,7 @@ window.Studio = window.Studio || {};
     if (!swarmDirty) { swarmDirty = true; requestAnimationFrame(() => { SX.putImageData(swarmImg, 0, 0); swarmDirty = false; }); }
   }
   function seekEl(el, t) {
-    return new Promise(r => { let done = false; const f = () => { if (done) return; done = true; el.removeEventListener('seeked', f); r(); }; el.addEventListener('seeked', f); el.currentTime = t; setTimeout(f, 2500); });
+    return new Promise(r => { let done = false; const f = () => { if (done) return; done = true; el.removeEventListener('seeked', f); r(); }; el.addEventListener('seeked', f); el.currentTime = t; setTimeout(f, 1500); });
   }
   async function drawSample(x, c, u, w, h) {
     x.fillStyle = '#000'; x.fillRect(0, 0, w, h);
@@ -249,9 +251,12 @@ window.Studio = window.Studio || {};
   }
   function direct(sources, res) {
     const T = TEMPLATES[currentTpl] || {}, s = E.settings;
-    const d = Studio.Director.build(sources, res, { tpl: T, newId });
+    const tb = s.music === 'file' && E.fileBuf && E.fileBeat ? Object.assign({}, T, { bpm: E.fileBeat.bpm }) : T;
+    const d = Studio.Director.build(sources, res, { tpl: tb, newId });
+    const keepMusic = s.music === 'file' && E.fileBuf;
     if (currentTpl) tplSettings(currentTpl);
     Object.assign(s, d.patch); s.pulse = 0;
+    if (keepMusic) { s.music = 'file'; s.bpm = d.patch.bpm; }
     E.clips = d.clips; E.gc();
     if (!currentTpl) { if (s.look === 'naturel' && Prefs.get('autoLook', true)) s.look = 'cinema'; s.vignette = Math.max(s.vignette, 0.3); s.grain = s.grain || 0.04; if (!s.leaks) s.leaks = 0.15; }
     if (s.music === 'none') s.music = 'synth';
@@ -872,6 +877,7 @@ window.Studio = window.Studio || {};
   }
 
   Object.assign(App, {
+    redirect: () => { if (!lastAnalysis || !E.clips.length || autoBusy) return false; E.pause(); direct(lastAnalysis.sources, lastAnalysis.res); Ed.refresh(true); Ed.commit(); syncFormat(); E.seek(0); return true; },
     toast, newId, autoSubtitles, freezeFrame, voiceUI, applyTemplate, TEMPLATES, addMediaFile, addScene, autoMontage, interpret, applyActions, context, summary: () => JSON.stringify(context()).slice(0, 2000),
     doExport, saveProject, newProject, loadProject, autosave, syncFormat, syncPower, setLang, status, renderFeedback: () => Settings.current === 'remarques' && Settings.render(),
     TRANS_LIST: () => Ed.TRANS,

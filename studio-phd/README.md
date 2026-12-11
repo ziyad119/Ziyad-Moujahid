@@ -100,3 +100,5 @@ L'auto-montage ne se contente plus de poser les vidéos : il **réalise un film*
 - **Accroche** au début (le meilleur moment en teaser), **coupes sèches sur le temps fort**, **ralentis** sur les moments forts, **recadrages serrés** (« punch-in ») comme un 2e angle de caméra, zoom pulsé au climax.
 - La **musique suit l'énergie** : intro douce, batterie à la montée, charleston rapide et sous-basse au climax, montée (riser) + impact au début du climax.
 - Les modèles (TikTok, Mariage…) changent le rythme, et cliquer un modèle **remonte le film** instantanément.
+- **Ta propre musique** : le site détecte son tempo (au centième de BPM) et son premier temps, puis recale toutes les coupes du film dessus.
+- Analyse plus fiable sur iPhone (vidéos « réveillées » avant l'analyse).

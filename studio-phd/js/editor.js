@@ -300,7 +300,14 @@ window.Studio = window.Studio || {};
       const fi = UI.el('input', { type: 'file', accept: 'audio/*', hidden: true });
       fi.onchange = async () => {
         const f = fi.files[0]; if (!f) return;
-        try { E.ensureAudio(); E.fileBuf = await E.audio.decodeAudioData(await f.arrayBuffer()); E.fileName = f.name; this.setS('music', 'file', true); Studio.App.toast('🎵 ' + f.name); }
+        try {
+          E.ensureAudio(); E.fileBuf = await E.audio.decodeAudioData(await f.arrayBuffer()); E.fileName = f.name;
+          // on écoute la musique pour trouver son tempo, et on recale tout le montage sur ses temps
+          const bt = Studio.Music.detectBeat(E.fileBuf); E.fileBeat = bt; E.settings.musicOffset = bt.offset;
+          this.setS('music', 'file', true);
+          const re = Studio.App.redirect && Studio.App.redirect();
+          Studio.App.toast(`🎵 ${f.name} · tempo détecté : ${Math.round(bt.bpm)} BPM${re ? ' · montage recalé sur tes temps' : ''}`);
+        }
         catch (e) { Studio.App.toast('Fichier audio illisible'); }
         this.renderInspector();
       };

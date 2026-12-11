@@ -136,5 +136,27 @@ window.Studio = window.Studio || {};
     return ctx.startRendering();
   }
 
-  Studio.Music = { synth, STYLES };
+  /* tempo et premier temps d'une musique (détection d'attaques + autocorrélation) */
+  function detectBeat(buf) {
+    const sr = buf.sampleRate, hop = Math.round(sr * 0.01), len = Math.min(buf.length, sr * 75), ch = buf.numberOfChannels;
+    const n = Math.floor(len / hop), env = new Float32Array(n);
+    const d0 = buf.getChannelData(0), d1 = ch > 1 ? buf.getChannelData(1) : d0;
+    let lp = 0;
+    for (let k = 0; k < n; k++) { let e = 0; for (let i = k * hop; i < (k + 1) * hop; i++) { lp += 0.15 * ((d0[i] + d1[i]) / 2 - lp); e += lp * lp; } env[k] = Math.sqrt(e / hop); }
+    const on = new Float32Array(n); for (let k = 1; k < n; k++) on[k] = Math.max(0, env[k] - env[k - 1]);
+    let best = 0, bestV = -1;
+    for (let lag = Math.round(100 * 60 / 180); lag <= Math.round(100 * 60 / 70); lag++) {
+      let v = 0; for (let k = lag; k < n; k++) v += on[k] * on[k - lag];
+      const bpm = 6000 / lag, w = Math.exp(-Math.pow(Math.log2(bpm / 120), 2) / 0.5);
+      v *= w; if (v > bestV) { bestV = v; best = lag; }
+    }
+    // affinage : période au centième près et phase du premier temps (peigne d'impulsions)
+    let P = best, ph = 0, phV = -1;
+    for (let q = best - 1; q <= best + 1; q += 0.02) {
+      for (let p = 0; p < q; p++) { let v = 0; for (let k = p; k < n; k += q) { const j = Math.round(k); v += on[j] + 0.5 * ((on[j - 1] || 0) + (on[j + 1] || 0)); } if (v > phV) { phV = v; ph = p; P = q; } }
+    }
+    return { bpm: +(6000 / P).toFixed(2), offset: +(Math.max(0, ph - 1) / 100).toFixed(3) };
+  }
+
+  Studio.Music = { synth, STYLES, detectBeat };
 })();

@@ -426,14 +426,15 @@ window.Studio = window.Studio || {};
         src.buffer = v.buf; g.gain.value = this.settings.voiceVol ?? 1.2; src.connect(g).connect(this.master);
         if (rel < v.buf.duration) { if (rel >= 0) src.start(a.currentTime, rel); else src.start(a.currentTime - rel); this.voiceSrc = src; }
       }
-      if (!this.musicBuf || offset >= this.musicBuf.duration) return;
+      if (!this.musicBuf || offset + (this.settings.music === 'file' ? (+this.settings.musicOffset || 0) : 0) >= this.musicBuf.duration) return;
       const a = this.audio, src = a.createBufferSource(), g = a.createGain();
       src.buffer = this.musicBuf;
       const now = a.currentTime, end = now + (this.total - offset), vol = this.settings.musicVol;
       g.gain.setValueAtTime(vol, now);
       if (this.total - offset > 2) { g.gain.setValueAtTime(vol, end - 2); g.gain.linearRampToValueAtTime(0.0001, end); }
       if (!this.duckGain) { this.duckGain = a.createGain(); this.duckGain.connect(this.master); }
-      src.connect(g).connect(this.duckGain); src.start(now, offset); src.stop(end + 0.05);
+      const mo = this.settings.music === 'file' ? (+this.settings.musicOffset || 0) : 0;
+      src.connect(g).connect(this.duckGain); src.start(now, offset + mo); src.stop(end + 0.05);
       this.musicSrc = src;
     },
     stopMusic() { if (this.musicSrc) { try { this.musicSrc.stop(); } catch (e) {} this.musicSrc = null; } if (this.voiceSrc) { try { this.voiceSrc.stop(); } catch (e) {} this.voiceSrc = null; } },
