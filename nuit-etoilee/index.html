@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Nuit Étoilée — ton guide du ciel</title>
+  <meta name="description" content="Découvre le ciel de ce soir : constellations, planètes, phases de la Lune et système solaire, calculés en direct.">
+  <meta name="theme-color" content="#05060f">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='26' fill='%23f5c96a'/%3E%3Ccircle cx='44' cy='26' r='24' fill='%2305060f'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    .heros { min-height: calc(100svh - 64px); display: grid; align-items: center; padding: 40px 0 60px; }
+    .heros-grille { display: grid; gap: 40px; grid-template-columns: 1.15fr 0.85fr; align-items: center; }
+    @media (max-width: 900px) { .heros-grille { grid-template-columns: 1fr; } }
+    .heros h1 em { font-style: normal; background: linear-gradient(90deg, var(--or), #ffb3c7, var(--violet)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .heros .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 26px; }
+    .ce-soir { padding: 26px; }
+    .ce-soir-haut { display: flex; align-items: center; gap: 18px; }
+    .ce-soir canvas { width: 110px; height: 110px; flex: none; }
+    .ce-soir h2 { font-size: 1.5rem; margin: 0; }
+    .lignes-infos { list-style: none; padding: 0; margin: 18px 0 0; }
+    .lignes-infos li { display: flex; justify-content: space-between; gap: 10px; padding: 10px 0; border-top: 1px solid var(--bord); }
+    .lignes-infos li span:last-child { color: var(--texte); font-weight: 600; text-align: right; }
+    .lignes-infos li span:first-child { color: var(--doux); }
+    .lieu-choix { display: flex; gap: 8px; align-items: center; margin-top: 14px; }
+    .lieu-choix select { flex: 1; }
+
+    .evenements { display: grid; gap: 12px; }
+    .evt { display: flex; gap: 16px; align-items: center; padding: 16px 18px; }
+    .evt-date { min-width: 64px; text-align: center; border-right: 1px solid var(--bord); padding-right: 14px; }
+    .evt-date b { display: block; font-family: var(--titre); font-size: 1.7rem; color: var(--or); line-height: 1; }
+    .evt-date small { color: var(--doux); text-transform: uppercase; font-size: .72rem; letter-spacing: .1em; }
+    .evt h3 { font-size: 1.08rem; margin: 0 0 2px; font-family: var(--corps); font-weight: 600; }
+    .evt p { margin: 0; color: var(--doux); font-size: .94rem; }
+    .evt .dans { float: right; margin: 0 0 4px 8px; white-space: nowrap; }
+
+    .eclipse { position: relative; overflow: hidden; padding: clamp(24px, 5vw, 48px); }
+    .eclipse::before {
+      content: ""; position: absolute; right: -80px; top: 50%; width: 320px; height: 320px; transform: translateY(-50%);
+      border-radius: 50%; background: #000; box-shadow: 0 0 60px 18px rgba(255, 245, 220, .55), 0 0 140px 40px rgba(155, 140, 255, .25);
+    }
+    @media (max-width: 700px) { .eclipse::before { width: 200px; height: 200px; right: -90px; top: 30px; transform: none; opacity: .6; } }
+    .eclipse > * { position: relative; max-width: 620px; }
+    .compte { display: flex; gap: 12px; flex-wrap: wrap; margin: 18px 0; }
+    .compte div { background: rgba(0, 0, 0, .35); border: 1px solid var(--bord); border-radius: 14px; padding: 10px 14px; min-width: 78px; text-align: center; }
+    .compte b { display: block; font-family: var(--titre); font-size: 1.9rem; color: var(--or); line-height: 1.1; }
+    .compte small { color: var(--doux); font-size: .78rem; }
+
+    .fait-carte { min-height: 170px; display: flex; flex-direction: column; justify-content: center; }
+    .fait-texte { font-family: var(--titre); font-size: clamp(1.2rem, 3vw, 1.6rem); line-height: 1.35; transition: opacity .4s; }
+    .stats { text-align: center; }
+  </style>
+</head>
+<body data-page="accueil">
+  <a class="saut" href="#contenu">Aller au contenu</a>
+  <canvas id="fond-etoiles" aria-hidden="true"></canvas>
+  <header class="entete"></header>
+
+  <main id="contenu">
+    <section class="heros">
+      <div class="conteneur heros-grille">
+        <div>
+          <span class="surtitre">Guide du ciel · en direct</span>
+          <h1>Lève les yeux.<br><em>Le ciel te parle.</em></h1>
+          <p class="intro">Planètes, constellations, phases de la Lune : tout est calculé en direct pour l'endroit où tu es. Pas besoin de télescope, juste un peu de curiosité et une nuit sans nuages.</p>
+          <div class="actions">
+            <a class="bouton bouton-or" href="carte.html">Voir le ciel de ce soir →</a>
+            <a class="bouton bouton-fantome" href="quiz.html">Tester mes connaissances</a>
+          </div>
+        </div>
+
+        <aside class="carte ce-soir" aria-labelledby="titre-ce-soir">
+          <div class="ce-soir-haut">
+            <canvas id="lune-mini" width="110" height="110" role="img" aria-label="Phase de la Lune"></canvas>
+            <div>
+              <span class="legende" id="date-du-jour"></span>
+              <h2 id="titre-ce-soir">Ce soir</h2>
+              <div id="phase-nom" style="color:var(--or);font-weight:600"></div>
+            </div>
+          </div>
+          <ul class="lignes-infos" id="infos-soir"></ul>
+          <div class="lieu-choix">
+            <label for="ville" class="sr-only">Ville</label>
+            <select id="ville"></select>
+            <button class="bouton bouton-fantome bouton-petit" id="me-localiser" title="Utiliser ma position">📍</button>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <section class="section" style="padding-top:0">
+      <div class="conteneur">
+        <div class="centre apparait">
+          <span class="surtitre">Explorer</span>
+          <h2>Cinq façons de découvrir l'univers</h2>
+          <p class="intro">Choisis ton voyage. Tout fonctionne sur téléphone, même hors connexion une fois la page chargée.</p>
+        </div>
+        <div class="grille grille-3" style="margin-top:30px">
+          <a class="carte carte-lien apparait" href="carte.html">
+            <span class="carte-icone">🔭</span>
+            <h3>Le ciel ce soir</h3>
+            <p class="legende">Une carte du ciel interactive, réglée sur ta ville et l'heure que tu veux. Tourne ton téléphone vers le ciel et compare.</p>
+            <span class="fleche">Ouvrir la carte →</span>
+          </a>
+          <a class="carte carte-lien apparait" href="constellations.html">
+            <span class="carte-icone">✨</span>
+            <h3>23 constellations</h3>
+            <p class="legende">Leurs mythes, leurs secrets et surtout comment les retrouver dans le ciel.</p>
+            <span class="fleche">Découvrir →</span>
+          </a>
+          <a class="carte carte-lien apparait" href="systeme-solaire.html">
+            <span class="carte-icone">🪐</span>
+            <h3>Le système solaire</h3>
+            <p class="legende">Les planètes à leur vraie place aujourd'hui, et une machine à voyager dans le temps.</p>
+            <span class="fleche">Voyager →</span>
+          </a>
+          <a class="carte carte-lien apparait" href="lune.html">
+            <span class="carte-icone">🌙</span>
+            <h3>La Lune</h3>
+            <p class="legende">Le calendrier lunaire du mois, les prochaines pleines lunes et l'explication des phases.</p>
+            <span class="fleche">Voir le calendrier →</span>
+          </a>
+          <a class="carte carte-lien apparait" href="quiz.html">
+            <span class="carte-icone">🧠</span>
+            <h3>Le grand quiz</h3>
+            <p class="legende">Des questions pour devenir incollable. Ton meilleur score est gardé.</p>
+            <span class="fleche">Jouer →</span>
+          </a>
+          <div class="carte apparait fait-carte" aria-live="polite">
+            <span class="surtitre" style="margin-bottom:8px">Le savais-tu ?</span>
+            <p class="fait-texte" id="fait"></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" style="padding-top:0">
+      <div class="conteneur">
+        <div class="carte eclipse apparait">
+          <span class="surtitre">Rendez-vous historique</span>
+          <h2>2 août 2027 : le jour disparaît</h2>
+          <p class="intro">Une éclipse totale de Soleil traversera le sud de l'Espagne, <strong>le nord du Maroc</strong>, l'Algérie, la Tunisie, la Libye et l'Égypte. À Louxor, la nuit durera plus de six minutes : c'est l'une des plus longues éclipses du siècle.</p>
+          <div class="compte" id="compte-eclipse" aria-label="Compte à rebours avant l'éclipse"></div>
+          <p class="legende">⚠️ Ne regarde jamais le Soleil sans lunettes spéciales éclipse (norme ISO 12312-2), même quand il est presque caché.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" style="padding-top:0">
+      <div class="conteneur">
+        <div class="apparait">
+          <span class="surtitre">À noter dans ton agenda</span>
+          <h2>Les prochains rendez-vous du ciel</h2>
+        </div>
+        <div class="evenements" id="evenements" style="margin-top:22px"></div>
+      </div>
+    </section>
+
+    <section class="section" style="padding-top:0">
+      <div class="conteneur grille grille-4 stats">
+        <div class="carte apparait"><div class="chiffre">8</div><div class="legende">planètes autour du Soleil</div></div>
+        <div class="carte apparait"><div class="chiffre">88</div><div class="legende">constellations officielles</div></div>
+        <div class="carte apparait"><div class="chiffre">≈ 5 000</div><div class="legende">étoiles visibles à l'œil nu</div></div>
+        <div class="carte apparait"><div class="chiffre" id="lumiere-lune">1,3 s</div><div class="legende">pour que la lumière de la Lune nous arrive</div></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="pied"></footer>
+
+  <script src="js/astro.js"></script>
+  <script src="js/commun.js"></script>
+  <script src="js/accueil.js"></script>
+</body>
+</html>
