@@ -102,3 +102,5 @@ L'auto-montage ne se contente plus de poser les vidéos : il **réalise un film*
 - Les modèles (TikTok, Mariage…) changent le rythme, et cliquer un modèle **remonte le film** instantanément.
 - **Ta propre musique** : le site détecte son tempo (au centième de BPM) et son premier temps, puis recale toutes les coupes du film dessus.
 - Analyse plus fiable sur iPhone (vidéos « réveillées » avant l'analyse).
+- **Recadrage intelligent** : en vertical (TikTok, Reels), le cadre suit le sujet (détails et mouvement) au lieu de couper bêtement au centre.
+- **Rampes de vitesse** : ralenti progressif au cœur des plans les plus animés (vitesse normale → ralenti → normale), comme dans les films d'action.

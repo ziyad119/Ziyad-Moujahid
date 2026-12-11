@@ -32,6 +32,20 @@ window.Studio = window.Studio || {};
     self.postMessage({ id: m.id, res: res, count: m.k1 - m.k0, g0: m.g0, wid: m.wid });
   };`;
 
+  // où est le sujet ? centre de gravité des détails (contours) et du mouvement, pour recadrer intelligemment
+  function focusOf(d, p) {
+    let sx = 0, sy = 0, sw = 0;
+    const L = i => 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2];
+    for (let y = 1; y < AH - 1; y += 2) for (let x = 1; x < AW - 1; x += 2) {
+      const i = (y * AW + x) * 4, l = L(i);
+      let w = Math.abs(l - L(i + 4)) + Math.abs(l - L(i + AW * 4));
+      if (p) w += 2 * Math.abs(l - (0.2126 * p[i] + 0.7152 * p[i + 1] + 0.0722 * p[i + 2]));
+      w = w * w; sx += x * w; sy += y * w; sw += w;
+    }
+    if (sw < 1e-6) return { fx: 0.5, fy: 0.5 };
+    return { fx: 0.5 + (sx / sw / AW - 0.5) * 0.92, fy: 0.5 + (sy / sw / AH - 0.5) * 0.92 };
+  }
+
   const Swarm = {
     POWER,
     get AGENTS() { return AGENTS; },
@@ -54,7 +68,8 @@ window.Studio = window.Studio || {};
       for (let s = 0; s < NS; s++) {
         const u = (s + 0.5) / NS;
         const time = await drawFn(cx, clip, u, AW, AH);
-        frames.push({ time, data: cx.getImageData(0, 0, AW, AH).data });
+        const data = cx.getImageData(0, 0, AW, AH).data, prev = frames.length ? frames[frames.length - 1].data : null;
+        frames.push({ time, data, ...focusOf(data, prev) });
       }
       return frames;
     },
@@ -67,7 +82,7 @@ window.Studio = window.Studio || {};
       for (let ci = 0; ci < clips.length; ci++) {
         onProgress && onProgress(0, AGENTS, `Échantillonnage du clip ${ci + 1}/${clips.length}…`);
         const fr = await this.sampleClip(clips[ci], drawFn);
-        fr.forEach((f, k) => all.push({ ci, time: f.time, data: f.data, prev: k ? fr[k - 1].data : null }));
+        fr.forEach((f, k) => all.push({ ci, time: f.time, data: f.data, prev: k ? fr[k - 1].data : null, fx: f.fx, fy: f.fy }));
       }
       const F = all.length, N = AW * AH;
       const jobs = [];
@@ -108,7 +123,7 @@ window.Studio = window.Studio || {};
       return clips.map((c, ci) => {
         const frames = all.filter(f => f.ci === ci).map(f => {
           const a = f.acc, mean = a.sum / a.n;
-          return { time: f.time, mean, std: Math.sqrt(Math.max(0, a.sq / a.n - mean * mean)), sat: a.sat / a.n, motion: a.mot / a.n, sharp: a.sharp / Math.max(1, a.ns) };
+          return { time: f.time, fx: f.fx, fy: f.fy, mean, std: Math.sqrt(Math.max(0, a.sq / a.n - mean * mean)), sat: a.sat / a.n, motion: a.mot / a.n, sharp: a.sharp / Math.max(1, a.ns) };
         });
         frames[0] && frames.length > 1 && (frames[0].motion = frames[1].motion);
         const maxSharp = Math.max(1e-6, ...frames.map(f => f.sharp));

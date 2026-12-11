@@ -101,7 +101,10 @@ window.Studio = window.Studio || {};
     gc() { const ids = new Set(this.clips.map(c => c.id)); [...this.els.keys()].forEach(k => { if (!ids.has(k)) this.dropEl(k); }); },
 
     /* ---------- timeline ---------- */
-    clipLen(c) { return c.type === 'video' ? Math.max(0.1, (c.out - c.in) / (c.speed || 1)) : Math.max(0.3, +c.dur || 3); },
+    clipLen(c) { return c.type === 'video' ? Math.max(0.1, (c.out - c.in) / (c.speed || 1) / (c.ramp ? 0.65 : 1)) : Math.max(0.3, +c.dur || 3); },
+    // rampe de vitesse : vitesse normale → ralenti au milieu → vitesse normale (position dans la source et vitesse instantanée)
+    rampPos(c, lt) { const L = c.len, sp = c.speed || 1; return sp * (lt - 0.7 * (lt / 2 - L / (4 * Math.PI) * Math.sin(2 * Math.PI * lt / L))); },
+    rampRate(c, lt) { const s = Math.sin(Math.PI * clamp(lt / c.len, 0, 1)); return (c.speed || 1) * (1 - 0.7 * s * s); },
     layout() {
       let end = 0; const T = +this.settings.transDur;
       this.clips.forEach((c, i) => {
@@ -136,8 +139,8 @@ window.Studio = window.Studio || {};
         const E = this.elFor(c); if (!E) return;
         const el = E.el, sp = c.speed || 1;
         if (isAct) {
-          const lt = t - c.start, want = c.in + lt * sp;
-          if (el.playbackRate !== sp) el.playbackRate = sp;
+          const lt = t - c.start, want = c.in + (c.ramp ? this.rampPos(c, lt) : lt * sp), rate = c.ramp ? this.rampRate(c, lt) : sp;
+          if (Math.abs(el.playbackRate - rate) > 0.02) el.playbackRate = rate;
           if (playing) {
             if (el.paused) { if (Math.abs(el.currentTime - want) > 0.08) el.currentTime = want; el.play().catch(() => {}); }
             else if (Math.abs(el.currentTime - want) > 0.3) el.currentTime = want;
@@ -195,7 +198,12 @@ window.Studio = window.Studio || {};
         const base = mode === 'cover' ? Math.max(W / sw, H / sh) : Math.min(W / sw, H / sh);
         const kz = kb ? 1.04 + 0.1 * (kb > 0 ? q : 1 - q) : 1;
         const z = base * (c.zoom || 1) * kz * extraZoom;
-        const ox = (c.px || 0) * W + (kb ? (q - 0.5) * 0.05 * W * kb : 0), oy = (c.py || 0) * H;
+        let ox = (c.px || 0) * W + (kb ? (q - 0.5) * 0.05 * W * kb : 0), oy = (c.py || 0) * H;
+        if (mode === 'cover' && c.focus != null && !swap) { // recadrage intelligent : le sujet reste dans le cadre
+          const dw = src.w * z, dh = src.h * z;
+          ox += clamp(-(c.focus - 0.5) * dw, -(dw - W) / 2, (dw - W) / 2);
+          if (c.focusY != null) oy += clamp(-(c.focusY - 0.5) * dh, -(dh - H) / 2, (dh - H) / 2);
+        }
         ctx.save(); ctx.translate(W / 2 + ox, H / 2 + oy); ctx.rotate(rot * Math.PI / 180); ctx.scale(c.flipH ? -1 : 1, c.flipV ? -1 : 1);
         ctx.drawImage(src.img, -src.w * z / 2, -src.h * z / 2, src.w * z, src.h * z); ctx.restore();
       };

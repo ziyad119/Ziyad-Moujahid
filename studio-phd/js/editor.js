@@ -211,7 +211,9 @@ window.Studio = window.Studio || {};
         const D = m.duration || c.out;
         out.push(sl(t_('f.in') + ' (s)', 'in', 0, Math.max(0.1, D - 0.2), 0.05, true, 0), sl(t_('f.out') + ' (s)', 'out', 0.2, D, 0.05, true, D));
         out.push(UI.el('h4', { text: t_('f.speed') }), UI.chips([[0.25, '×0,25'], [0.5, '×0,5'], [1, '×1'], [1.5, '×1,5'], [2, '×2'], [4, '×4']], c.speed || 1, v => ch('speed', +v, true, true)));
-        out.push(UI.el('label', { class: 'tgl' }, 'Zoom lent (effet cinéma)', UI.toggle(!!c.vzoom, v => ch('vzoom', v, true))),
+        out.push(UI.el('label', { class: 'tgl' }, 'Rampe de vitesse (ralenti progressif)', UI.toggle(!!c.ramp, v => ch('ramp', v, true, true))),
+          UI.el('label', { class: 'tgl' }, 'Recadrage intelligent (suit le sujet)', UI.toggle(c.focus != null, v => { if (!v) { delete c.focus; delete c.focusY; } else { c.focus = 0.5; c.focusY = 0.5; } ch('focus', c.focus, true); })),
+          UI.el('label', { class: 'tgl' }, 'Zoom lent (effet cinéma)', UI.toggle(!!c.vzoom, v => ch('vzoom', v, true))),
           UI.el('button', { type: 'button', class: 'btn ghost sm block-btn', onclick: () => Studio.App.freezeFrame() }, UI.icon('camera'), 'Arrêt sur image (à la tête de lecture)'));
         out.push(UI.el('h4', { text: 'Son' }), sl(t_('f.volume'), 'volume', 0, 2, 0.05, false, 1), UI.el('label', { class: 'tgl' }, t_('f.muted'), UI.toggle(c.muted, v => ch('muted', v, true))));
       } else out.push(sl(t_('f.dur') + ' (s)', 'dur', 0.5, 60, 0.1, true, 3.5), UI.el('label', { class: 'tgl' }, 'Mouvement lent (Ken Burns)', UI.toggle(c.kenburns !== false, v => ch('kenburns', v, true))));

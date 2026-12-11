@@ -183,7 +183,7 @@ window.Studio = window.Studio || {};
       withTr[i].transition = fin.clips[i].transition;
       if ((i > 3 && fin.clips[i].sec === fin.clips[i - 1].sec) || ++shown > 7) continue;
       applyState(at(clone(withTr), neutralS)); const c = E.clips[i];
-      L.say(`${c.sec ? '[' + Studio.Director.SEC_LABEL[c.sec] + '] ' : ''}Coupe ${i} sur le temps fort (${fin.settings.bpm} BPM) · ${c.transition === 'none' ? 'coupe sèche' : 'transition « ' + (names[c.transition] || c.transition) + ' »'}${c.speed < 1 ? ' · ralenti' : ''}${(c.zoom || 1) > 1.05 ? ' · recadrage serré' : ''}`);
+      L.say(`${c.sec ? '[' + Studio.Director.SEC_LABEL[c.sec] + '] ' : ''}Coupe ${i} sur le temps fort (${fin.settings.bpm} BPM) · ${c.transition === 'none' ? 'coupe sèche' : 'transition « ' + (names[c.transition] || c.transition) + ' »'}${c.speed < 1 ? ' · ralenti' : ''}${c.ramp ? ' · rampe de vitesse' : ''}${(c.zoom || 1) > 1.05 ? ' · recadrage serré' : ''}`);
       await playRange(c.start - 0.35, c.start + c.ov + 0.35);
     }
     if (n > 6) { withTr.forEach((c, i) => (c.transition = fin.clips[i].transition)); }
@@ -290,7 +290,7 @@ window.Studio = window.Studio || {};
       else if (innerWidth < 900) setTimeout(() => $('#stage').scrollIntoView({ behavior: 'smooth', block: 'start' }), 300); // sur téléphone, on montre directement le résultat
       const secs = ((performance.now() - t0) / 1000).toFixed(1);
       $('#swarmLog').textContent = `✅ ${fmtN(A)} micro-agents · ${Swarm.cores} cœurs · ${secs} s. Montage prêt : ${fmt(E.total)}.`;
-      Chat.notify(`🎬 Film monté ! ${fmtN(A)} micro-agents ont analysé tes ${rep.sources} rush(es). Le réalisateur en a tiré ${rep.shots} plans, structurés en intro → montée → climax → final à ${rep.bpm} BPM : ${rep.cuts} coupes sèches sur le temps fort${rep.slow ? `, ${rep.slow} ralenti(s)` : ''}${rep.punch ? `, ${rep.punch} recadrage(s) serré(s)` : ''}${rep.hook ? ', et une accroche au début avec ton meilleur moment' : ''}. Lumière et couleurs corrigées, musique qui suit l'énergie du film. Appuie sur ▶ et dis-moi ce que tu veux changer.`);
+      Chat.notify(`🎬 Film monté ! ${fmtN(A)} micro-agents ont analysé tes ${rep.sources} rush(es). Le réalisateur en a tiré ${rep.shots} plans, structurés en intro → montée → climax → final à ${rep.bpm} BPM : ${rep.cuts} coupes sèches sur le temps fort${rep.slow ? `, ${rep.slow} ralenti(s)` : ''}${rep.ramps ? `, ${rep.ramps} rampe(s) de vitesse` : ''}${rep.punch ? `, ${rep.punch} recadrage(s) serré(s)` : ''}${rep.hook ? ', et une accroche au début avec ton meilleur moment' : ''}. Lumière et couleurs corrigées, musique qui suit l'énergie du film. Appuie sur ▶ et dis-moi ce que tu veux changer.`);
       toast(Studio.t('toast.ready'));
       const st = await status();
       if (idea && st && st.ai) { Chat.toggle(true); Chat.send(`Voici mon idée pour ce montage : « ${idea} ». Ajuste le montage (style, rythme, textes, transitions) pour qu'il colle parfaitement à cette idée.`); }
@@ -384,7 +384,7 @@ window.Studio = window.Studio || {};
           else if (k === 'transition') { if (!TRANS_KEYS.includes(v)) return; c.transition = v; }
           else if (k === 'caption') c.caption = v.slice(0, 100);
           else if (k === 'rot') { const r = parseInt(v, 10); if (![0, 90, 180, 270].includes(r)) return; c.rot = r; }
-          else if (k === 'muted' || k === 'flipH' || k === 'flipV' || k === 'vzoom') c[k] = bool(v);
+          else if (k === 'muted' || k === 'flipH' || k === 'flipV' || k === 'vzoom' || k === 'ramp') c[k] = bool(v);
           else if (k === 'fx') { if (!['', 'none', 'nb', 'sepia', 'pop', 'reve', 'vhs', 'miroir', 'pixel', 'flou', 'negatif', 'thermique', 'secousse'].includes(v)) return; c.fx = v === 'none' ? '' : v; }
           else if (k === 'fit') { if (!ENUM.fit.includes(v)) return; c.fit = v; }
           else return;

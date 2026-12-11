@@ -49,7 +49,7 @@ window.Studio = window.Studio || {};
     const fr = frames.slice().sort((a, b) => a.time - b.time);
     const sm = fr.map((f, i) => {
       const a = fr[i - 1], b = fr[i + 1];
-      return { t: f.time, motion: f.motion, score: (f.score * 2 + (a ? a.score : f.score) + (b ? b.score : f.score)) / 4 };
+      return { t: f.time, motion: f.motion, fx: f.fx, fy: f.fy, score: (f.score * 2 + (a ? a.score : f.score) + (b ? b.score : f.score)) / 4 };
     });
     const sep = Math.max(1.5, D / 40), out = [];
     sm.slice().sort((a, b) => b.score - a.score).forEach(m => { if (out.every(o => Math.abs(o.t - m.t) >= sep)) out.push(m); });
@@ -126,6 +126,7 @@ window.Studio = window.Studio || {};
     const transDur = +clamp(tpl.transDur || beat * 0.5, 0.25, 0.9).toFixed(3);
     const motions = picks.map(p => p.mo.motion).sort((a, b) => a - b), medMot = motions[Math.floor(motions.length / 2)] || 0;
     const secCount = {}, clips = [], usedBy = {};
+    let rampCount = 0;
     let dir = 1;
     plan.forEach((slot, i) => {
       const p = picks[i], s = p.s, prev = clips[i - 1], prevSec = i ? plan[i - 1].sec : null;
@@ -145,8 +146,11 @@ window.Studio = window.Studio || {};
         let sp = 1;
         // ralenti sur les moments forts quand on a le temps (intro, final, plans longs)
         if (tpl.slowmo !== false && (slot.sec === 'intro' || slot.sec === 'outro' || p.hook) && slot.beats >= 2 && p.mo.motion >= medMot && s.D >= L * 0.5) sp = 0.5;
-        if (L * sp > s.D) sp = clamp(s.D / L, 0.25, 1);
-        const span = Math.min(s.D, L * sp);
+        // rampe de vitesse (ralenti progressif au cœur du plan) sur les plans très animés de la montée et du climax
+        const ramp = sp === 1 && tpl.slowmo !== false && (slot.sec === 'build' || slot.sec === 'drop') && slot.beats >= 4 && p.mo.motion >= motions[Math.floor(motions.length * 0.7)] && rampCount < 3;
+        if (ramp) { rampCount++; c.ramp = true; }
+        if (L * sp * (ramp ? 0.65 : 1) > s.D) sp = clamp(s.D / L, 0.25, 1);
+        const span = Math.min(s.D, L * sp * (ramp ? 0.65 : 1));
         let a = clamp(p.mo.t - span * 0.4, 0, Math.max(0, s.D - span));
         // jamais deux fois les mêmes images (sauf l'accroche, qui est un teaser)
         const used = (usedBy[s.i] = usedBy[s.i] || []);
@@ -159,7 +163,8 @@ window.Studio = window.Studio || {};
           used.push([a, a + span + transDur]);
         }
         c.in = +a.toFixed(2); c.out = +Math.min(s.D, a + span).toFixed(2); c.speed = +sp.toFixed(3);
-        c.vzoom = slot.beats >= 4 && sp === 1;
+        c.vzoom = slot.beats >= 4 && sp === 1 && !c.ramp;
+        if (p.mo.fx != null) { c.focus = +p.mo.fx.toFixed(3); c.focusY = +p.mo.fy.toFixed(3); } // recadrage intelligent sur le sujet
       } else if (s.isAnim) { c.dur = +L.toFixed(3); c.offset = +p.mo.t.toFixed(2); }
       else { c.dur = +L.toFixed(3); c.kenburns = true; if (quota[s.i] > 1 && prev && prev.src !== c.src && clips.some(x => x.src === c.src)) c.zoom = 1.18; }
       clips.push(c);
@@ -167,16 +172,16 @@ window.Studio = window.Studio || {};
     // les transitions démarrent sur le temps : on rallonge chaque plan de la durée de la transition qui le suit
     clips.forEach((c, i) => {
       const nx = clips[i + 1]; if (!nx || nx.transition === 'none') return;
-      const L = c.type === 'video' ? (c.out - c.in) / c.speed : c.dur;
+      const L = c.type === 'video' ? (c.out - c.in) / c.speed / (c.ramp ? 0.65 : 1) : c.dur;
       if (L < transDur * 2.2 || (nx.type === 'video' ? (nx.out - nx.in) / nx.speed : nx.dur) < transDur * 2.2) { nx.transition = 'none'; return; }
-      if (c.type === 'video') { const m = sources.find(s => s.clip.src === c.src).media, D = m.duration || c.out; const add = transDur * c.speed; if (c.out + add <= D) c.out = +(c.out + add).toFixed(2); else if (c.in - add >= 0) c.in = +(c.in - add).toFixed(2); }
+      if (c.type === 'video') { const m = sources.find(s => s.clip.src === c.src).media, D = m.duration || c.out; const add = transDur * c.speed * (c.ramp ? 0.65 : 1); if (c.out + add <= D) c.out = +(c.out + add).toFixed(2); else if (c.in - add >= 0) c.in = +(c.in - add).toFixed(2); }
       else c.dur = +(c.dur + transDur).toFixed(3);
     });
 
     const secs = {}; plan.forEach(p => (secs[p.sec] = (secs[p.sec] || 0) + 1));
     const report = {
       bpm, pace, shots: clips.length, sources: S.length, hook: !!plan[0].hook,
-      cuts: clips.filter((c, i) => i && c.transition === 'none').length, slow: clips.filter(c => c.speed < 1).length,
+      cuts: clips.filter((c, i) => i && c.transition === 'none').length, slow: clips.filter(c => c.speed < 1).length, ramps: clips.filter(c => c.ramp).length,
       punch: clips.filter(c => (c.zoom || 1) > 1.05).length, sections: secs,
     };
     const patch = { bpm, transDur };
