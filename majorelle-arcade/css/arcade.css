@@ -1,0 +1,158 @@
+/* =========================================================
+   Majorelle Arcade — style commun
+   VOICE  : joyeux, chaleureux, une salle de jeux de souk la nuit
+   IDEA   : un riad carrelé de zellige où chaque porte est un jeu
+   PICTURE: étoile de zellige à 8 branches, motifs géométriques
+   COLOUR : bleu Majorelle dominant, safran en accent, terre cuite et menthe en soutien
+   TYPE   : Baloo 2 (titres ronds) + Nunito (texte)
+   ========================================================= */
+:root {
+  --fond: #120e3d;
+  --fond-2: #1b1660;
+  --majorelle: #4a3ef0;
+  --majorelle-clair: #6f66ff;
+  --safran: #ffb820;
+  --safran-clair: #ffd36e;
+  --terre: #e2603a;
+  --menthe: #22c29a;
+  --rose: #ff6f9c;
+  --creme: #fff6e6;
+  --doux: #b9b4e8;
+  --panneau: rgba(34, 28, 110, 0.72);
+  --bord: rgba(190, 180, 255, 0.18);
+  --rayon: 22px;
+  --titre: "Baloo 2", "Trebuchet MS", system-ui, sans-serif;
+  --corps: "Nunito", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --ombre: 0 18px 50px -18px rgba(5, 3, 30, 0.9);
+  color-scheme: dark;
+}
+
+*, *::before, *::after { box-sizing: border-box; min-width: 0; }
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: 80px; }
+
+body {
+  margin: 0; min-height: 100vh;
+  font: 16px/1.55 var(--corps); color: var(--creme);
+  background-color: var(--fond);
+  background-image:
+    radial-gradient(900px 600px at 85% -10%, rgba(111, 102, 255, 0.35), transparent 60%),
+    radial-gradient(700px 500px at -10% 40%, rgba(226, 96, 58, 0.16), transparent 60%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cg fill='none' stroke='%237b70ff' stroke-opacity='.10' stroke-width='1.2'%3E%3Cpath d='M60 18l12 30 30 12-30 12-12 30-12-30-30-12 30-12z'/%3E%3Cpath d='M60 30l21 9 9 21-9 21-21 9-21-9-9-21 9-21z'/%3E%3Cpath d='M0 0l18 18M120 0l-18 18M0 120l18-18M120 120l-18-18'/%3E%3C/g%3E%3C/svg%3E");
+  background-attachment: fixed, fixed, scroll;
+  overflow-x: clip;
+}
+
+a { color: var(--safran); }
+a:hover { color: var(--safran-clair); }
+h1, h2, h3 { font-family: var(--titre); font-weight: 800; line-height: 1.05; margin: 0 0 .4em; text-wrap: balance; }
+h1 { font-size: clamp(2.4rem, 8vw, 4.6rem); }
+h2 { font-size: clamp(1.7rem, 5vw, 2.6rem); }
+h3 { font-size: 1.35rem; }
+p { margin: 0 0 1em; }
+button { font-family: inherit; }
+:focus-visible { outline: 3px solid var(--safran); outline-offset: 3px; border-radius: 10px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+svg.ic { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+/* ---------- En-tête du hall ---------- */
+.entete {
+  position: sticky; top: 0; z-index: 40;
+  background: rgba(18, 14, 61, 0.78);
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--bord);
+}
+.entete-int { max-width: 1240px; margin: 0 auto; padding: 10px max(4vw, 16px); display: flex; align-items: center; gap: 12px; }
+.logo { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--creme); font: 800 1.35rem var(--titre); white-space: nowrap; }
+.logo svg { width: 34px; height: 34px; }
+.joueur-mini { margin-left: auto; display: flex; align-items: center; gap: 10px; background: rgba(255,255,255,.06); border: 1px solid var(--bord); border-radius: 999px; padding: 4px 6px 4px 14px; color: var(--creme); text-decoration: none; font-weight: 700; }
+.joueur-mini .niv { background: var(--safran); color: #2a1800; border-radius: 999px; padding: 2px 10px; font: 800 .85rem var(--titre); }
+
+/* ---------- Mise en page ---------- */
+.bande { padding: clamp(28px, 5vw, 70px) max(4vw, 16px); }
+.conteneur { max-width: 1240px; margin: 0 auto; }
+.surtitre { color: var(--safran); font-weight: 800; font-size: .95rem; margin-bottom: 6px; display: block; }
+.intro { color: var(--doux); font-size: 1.08rem; max-width: 62ch; }
+.grille { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); }
+
+.panneau {
+  background: var(--panneau); border: 1px solid var(--bord); border-radius: var(--rayon);
+  padding: 20px; box-shadow: var(--ombre);
+  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+}
+
+.bouton {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 48px; padding: 10px 22px; border-radius: 999px; border: 0; cursor: pointer;
+  font: 800 1.05rem var(--titre); text-decoration: none; letter-spacing: .01em;
+  transition: transform .12s, filter .2s, background .2s;
+  -webkit-tap-highlight-color: transparent;
+}
+.bouton:active { transform: scale(.96); }
+.bouton-safran { background: var(--safran); color: #2a1800; box-shadow: 0 6px 0 #b77b00, 0 14px 30px -10px rgba(255,184,32,.6); }
+.bouton-safran:hover { filter: brightness(1.07); color: #2a1800; }
+.bouton-safran:active { box-shadow: 0 2px 0 #b77b00; transform: translateY(4px); }
+.bouton-clair { background: rgba(255,255,255,.08); color: var(--creme); border: 1px solid var(--bord); }
+.bouton-clair:hover { background: rgba(255,255,255,.14); color: var(--creme); }
+.bouton-petit { min-height: 40px; padding: 6px 16px; font-size: .95rem; }
+
+.pastille { display: inline-flex; align-items: center; gap: 6px; padding: 3px 11px; border-radius: 999px; background: rgba(255,255,255,.08); border: 1px solid var(--bord); font-size: .82rem; font-weight: 700; color: var(--creme); }
+
+input[type="text"] { background: rgba(255,255,255,.08); border: 1px solid var(--bord); color: var(--creme); border-radius: 14px; padding: 10px 14px; font: 700 16px var(--corps); min-height: 46px; width: 100%; }
+
+.pied { border-top: 1px solid var(--bord); padding: 30px max(4vw, 16px) 46px; color: var(--doux); font-size: .92rem; }
+.pied .conteneur { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 14px; }
+
+.toast {
+  position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); z-index: 100;
+  transform: translate(-50%, 140%); transition: transform .35s cubic-bezier(.2,1.4,.4,1);
+  background: #2a2390; border: 1px solid var(--bord); border-radius: 18px; padding: 12px 18px; box-shadow: var(--ombre);
+  display: flex; align-items: center; gap: 10px; font-weight: 700; max-width: calc(100% - 24px);
+}
+.toast.visible { transform: translate(-50%, 0); }
+
+/* =========================================================
+   Pages de jeu
+   ========================================================= */
+.page-jeu { height: 100svh; display: flex; flex-direction: column; overflow: hidden; background-attachment: fixed; overscroll-behavior: none; }
+.barre-jeu {
+  display: flex; align-items: center; gap: 8px; padding: calc(8px + env(safe-area-inset-top)) 12px 8px;
+  background: rgba(18, 14, 61, 0.85); border-bottom: 1px solid var(--bord); flex: none; z-index: 5;
+}
+.barre-jeu h1 { font-size: 1.25rem; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.barre-jeu .hud { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+.hud-bloc { background: rgba(255,255,255,.07); border: 1px solid var(--bord); border-radius: 12px; padding: 2px 10px; text-align: center; line-height: 1.15; }
+.hud-bloc small { display: block; font-size: .66rem; color: var(--doux); font-weight: 700; }
+.hud-bloc b { font: 800 1.1rem var(--titre); color: var(--safran); font-variant-numeric: tabular-nums; }
+.btn-rond {
+  width: 44px; height: 44px; border-radius: 14px; border: 1px solid var(--bord); background: rgba(255,255,255,.07);
+  color: var(--creme); display: grid; place-items: center; cursor: pointer; flex: none; text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.btn-rond:hover { background: rgba(255,255,255,.13); color: var(--creme); }
+@media (max-width: 420px) { .barre-jeu h1 { display: none; } }
+
+.scene { position: relative; flex: 1; min-height: 0; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.scene > canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+.ecran {
+  position: absolute; inset: 0; z-index: 10; display: none; align-items: center; justify-content: center;
+  padding: 20px; background: rgba(12, 9, 44, 0.74); backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px);
+  overflow-y: auto;
+}
+.ecran.ouvert { display: flex; animation: fondu .25s ease; }
+@keyframes fondu { from { opacity: 0; } to { opacity: 1; } }
+.ecran-boite { width: min(440px, 100%); text-align: center; background: var(--panneau); border: 1px solid var(--bord); border-radius: 26px; padding: 26px 22px; box-shadow: var(--ombre); margin: auto; }
+.ecran-boite h2 { margin-bottom: 6px; }
+.ecran-boite .regles { color: var(--doux); text-align: left; margin: 14px 0 18px; padding-left: 0; list-style: none; }
+.ecran-boite .regles li { padding: 6px 0 6px 28px; position: relative; }
+.ecran-boite .regles li::before { content: ""; position: absolute; left: 4px; top: 12px; width: 12px; height: 12px; background: var(--safran); transform: rotate(45deg); border-radius: 2px; }
+.ecran-boite .actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 16px; }
+.gros-score { font: 800 clamp(3.4rem, 16vw, 5.2rem)/1 var(--titre); color: var(--safran); margin: 6px 0; animation: pop .5s cubic-bezier(.2,1.6,.4,1); }
+@keyframes pop { from { transform: scale(.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.record-badge { display: inline-block; background: var(--terre); color: #fff; border-radius: 999px; padding: 3px 14px; font: 800 .95rem var(--titre); margin-bottom: 8px; animation: pop .6s .15s both; }
+.gains { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 10px; }
+.badge-gagne { display: flex; align-items: center; gap: 10px; text-align: left; background: rgba(255,184,32,.12); border: 1px solid rgba(255,184,32,.35); border-radius: 14px; padding: 8px 12px; margin-top: 10px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}
