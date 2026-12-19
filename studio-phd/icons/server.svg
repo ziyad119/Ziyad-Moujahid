@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" role="img" aria-label="Serveur">
+  <defs>
+    <linearGradient id="body" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a4f63"/><stop offset=".5" stop-color="#2b2f3d"/><stop offset="1" stop-color="#1b1e28"/></linearGradient>
+    <linearGradient id="face" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a3f52"/><stop offset=".45" stop-color="#262a37"/><stop offset="1" stop-color="#181b24"/></linearGradient>
+    <linearGradient id="metal" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8d93a8"/><stop offset=".5" stop-color="#e3e6ef"/><stop offset="1" stop-color="#8d93a8"/></linearGradient>
+    <linearGradient id="shine" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".4" stop-color="#fff" stop-opacity="0"/></linearGradient>
+    <radialGradient id="shadow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#000" stop-opacity=".35"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
+    <radialGradient id="ledG" cx=".35" cy=".35" r=".7"><stop offset="0" stop-color="#d9ffe9"/><stop offset=".4" stop-color="#2fe08a"/><stop offset="1" stop-color="#0c7a44"/></radialGradient>
+    <radialGradient id="ledB" cx=".35" cy=".35" r=".7"><stop offset="0" stop-color="#e3ecff"/><stop offset=".4" stop-color="#4f8bff"/><stop offset="1" stop-color="#1c3f99"/></radialGradient>
+    <radialGradient id="ledO" cx=".35" cy=".35" r=".7"><stop offset="0" stop-color="#fff0d9"/><stop offset=".4" stop-color="#ffa53d"/><stop offset="1" stop-color="#a35a0c"/></radialGradient>
+    <filter id="glow" x="-1" y="-1" width="3" height="3"><feGaussianBlur stdDeviation="1.6"/></filter>
+    <pattern id="vent" width="4" height="4" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="#0d0f15"/></pattern>
+    <g id="unit">
+      <rect x="0" y="0" width="112" height="28" rx="3.5" fill="url(#face)" stroke="#11131a" stroke-width="1"/>
+      <rect x="1" y="1" width="110" height="1.4" rx=".7" fill="#fff" opacity=".12"/>
+      <rect x="4" y="5" width="9" height="18" rx="1.5" fill="url(#metal)"/>
+      <rect x="99" y="5" width="9" height="18" rx="1.5" fill="url(#metal)"/>
+      <rect x="17" y="6" width="44" height="16" rx="2" fill="url(#vent)" stroke="#0d0f15" stroke-width=".8"/>
+      <rect x="65" y="7" width="12" height="5" rx="1" fill="#0f1118" stroke="#3c4152" stroke-width=".6"/>
+      <rect x="65" y="15" width="12" height="5" rx="1" fill="#0f1118" stroke="#3c4152" stroke-width=".6"/>
+      <rect x="66.5" y="8.5" width="4" height="2" fill="#2fe08a" opacity=".7"/>
+    </g>
+  </defs>
+  <ellipse cx="80" cy="146" rx="62" ry="8" fill="url(#shadow)"/>
+  <!-- châssis -->
+  <rect x="18" y="14" width="124" height="126" rx="9" fill="url(#body)" stroke="#0e1016" stroke-width="1.5"/>
+  <rect x="22" y="18" width="116" height="118" rx="6" fill="#12141c"/>
+  <!-- trois serveurs -->
+  <use href="#unit" x="24" y="24"/>
+  <use href="#unit" x="24" y="60"/>
+  <use href="#unit" x="24" y="96"/>
+  <!-- voyants -->
+  <g>
+    <circle cx="111" cy="31" r="2.6" fill="url(#ledG)"/><circle cx="111" cy="31" r="3.5" fill="#2fe08a" filter="url(#glow)" opacity=".8"><animate attributeName="opacity" values=".9;.2;.9" dur="1.3s" repeatCount="indefinite"/></circle>
+    <circle cx="118" cy="31" r="2.6" fill="url(#ledB)"><animate attributeName="opacity" values="1;.3;1;1;.4;1" dur=".9s" repeatCount="indefinite"/></circle>
+    <circle cx="111" cy="41" r="2.6" fill="url(#ledO)"><animate attributeName="opacity" values="1;1;.2;1" dur="2.1s" repeatCount="indefinite"/></circle>
+    <circle cx="118" cy="41" r="2.6" fill="url(#ledG)"/>
+  </g>
+  <g>
+    <circle cx="111" cy="67" r="2.6" fill="url(#ledG)"/><circle cx="111" cy="67" r="3.5" fill="#2fe08a" filter="url(#glow)" opacity=".8"><animate attributeName="opacity" values=".3;.9;.3" dur="1.7s" repeatCount="indefinite"/></circle>
+    <circle cx="118" cy="67" r="2.6" fill="url(#ledB)"><animate attributeName="opacity" values=".4;1;.4;1" dur=".6s" repeatCount="indefinite"/></circle>
+    <circle cx="111" cy="77" r="2.6" fill="url(#ledG)"/>
+    <circle cx="118" cy="77" r="2.6" fill="url(#ledB)"><animate attributeName="opacity" values="1;.2;1" dur="1.1s" repeatCount="indefinite"/></circle>
+  </g>
+  <g>
+    <circle cx="111" cy="103" r="2.6" fill="url(#ledG)"/><circle cx="111" cy="103" r="3.5" fill="#2fe08a" filter="url(#glow)" opacity=".8"><animate attributeName="opacity" values=".9;.4;.9" dur="2.4s" repeatCount="indefinite"/></circle>
+    <circle cx="118" cy="103" r="2.6" fill="url(#ledO)"><animate attributeName="opacity" values="1;.25;1" dur="1.5s" repeatCount="indefinite"/></circle>
+    <circle cx="111" cy="113" r="2.6" fill="url(#ledB)"><animate attributeName="opacity" values=".3;1;.3" dur=".8s" repeatCount="indefinite"/></circle>
+    <circle cx="118" cy="113" r="2.6" fill="url(#ledG)"/>
+  </g>
+  <!-- reflet -->
+  <rect x="18" y="14" width="124" height="126" rx="9" fill="url(#shine)"/>
+  <!-- pieds -->
+  <rect x="26" y="138" width="16" height="5" rx="2" fill="#0e1016"/><rect x="118" y="138" width="16" height="5" rx="2" fill="#0e1016"/>
+</svg>
