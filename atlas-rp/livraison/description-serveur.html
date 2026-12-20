@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Description du serveur Atlas RP</title>
+<meta name="claude:search" content="Page avec la description du serveur de jeu de rôle Atlas RP et son règlement, prête à copier. Un gros bouton Copier met tout le texte dans le presse-papiers. Fond rouge marocain avec une carte blanche.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#c1272d,#3a0d0f);--card:light-dark(#fff,#1d1112);--ink:light-dark(#1a1817,#f4ecea);--acc:#006233}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Overpass,system-ui,sans-serif;overflow-x:clip;min-height:100vh;padding:24px 16px}
+main{max-width:640px;margin:0 auto}
+h1{color:#fff;font-size:clamp(32px,7vw,48px);line-height:1.05;margin:0 0 6px;font-weight:800}
+p.sub{color:#ffe3dc;margin:0 0 20px}
+.card{background:var(--card);border-radius:16px;padding:20px;box-shadow:0 10px 30px #0004}
+pre{white-space:pre-wrap;font:16px/1.5 Overpass,system-ui,sans-serif;margin:0 0 18px;user-select:all}
+button{width:100%;min-height:56px;border:0;border-radius:12px;background:var(--acc);color:#fff;font:800 20px Overpass,system-ui,sans-serif;cursor:pointer}
+button:focus-visible{outline:3px solid #ffd400;outline-offset:3px}
+small{display:block;text-align:center;margin-top:10px;opacity:.75}
+</style>
+</head>
+<body>
+<main>
+<h1>Atlas RP</h1>
+<p class="sub">Description du serveur, prête à copier.</p>
+<div class="card">
+<pre id="txt">ATLAS RP - Serveur RP marocain
+RP sérieux et respectueux.
+
+RÈGLEMENT
+1- Respect obligatoire (pas d'insultes ni racisme)
+2- Pas de kill sans raison RP
+3- Spam de bombe = BAN
+4- Respecte police, secours et staff
+5- Reste dans ton personnage
+6- Le staff a toujours le dernier mot
+
+CARTE D'IDENTITÉ
+Carte Atlas RP obligatoire.
+Demande à un staff en jeu comment l'avoir.
+
+Un problème ? Contacte le staff !
+Avertissement - Kick - Ban</pre>
+<button id="copy" type="button">Copier le texte</button>
+<small id="msg">Appuie sur le bouton, puis colle dans Roblox.</small>
+</div>
+</main>
+<script>
+{
+const b=document.getElementById('copy'),m=document.getElementById('msg'),t=document.getElementById('txt');
+b.addEventListener('click',async()=>{
+  try{await navigator.clipboard.writeText(t.textContent);b.textContent='Copié ✔';m.textContent='Maintenant, colle-le dans Roblox.'}
+  catch(e){const r=document.createRange();r.selectNodeContents(t);const s=getSelection();s.removeAllRanges();s.addRange(r);m.textContent='Le texte est sélectionné : appuie sur « Copier ».'}
+});
+}
+</script>
+</body>
+</html>
