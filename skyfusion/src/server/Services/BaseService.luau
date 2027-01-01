@@ -108,7 +108,7 @@ local function creatureLabel(model, item)
 			local label = Instance.new("TextLabel")
 			label.Name = name
 			label.BackgroundTransparency = 1
-			label.FontFace = Font.new("rbxasset://fonts/families/FredokaOne.json")
+			label.FontFace = Font.new("rbxasset://fonts/families/LuckiestGuy.json")
 			label.TextScaled = true
 			label.Size = UDim2.fromScale(1, if i == 2 then 0.28 else 0.35)
 			label.Position = UDim2.fromScale(0, ({ 0, 0.35, 0.64 })[i])
@@ -185,6 +185,12 @@ function BaseService.updateFloors(player, animate)
 		return
 	end
 	local origin = base:GetAttribute("Origin")
+	for floor = Rebirths.floors(data.rebirths) + 1, 3 do -- un admin peut faire redescendre un joueur
+		local extra = base:FindFirstChild("Floor" .. floor)
+		if extra then
+			extra:Destroy()
+		end
+	end
 	for floor = 2, Rebirths.floors(data.rebirths) do
 		if not base:FindFirstChild("Floor" .. floor) then
 			BaseBuilder.buildFloor(base, origin, floor)

@@ -43,21 +43,21 @@ end
 
 local function create(definition)
 	local holder = Ui.frame(gui, { Name = "Panel_" .. definition.id, Size = UDim2.fromOffset(WIDTH, HEIGHT), Position = UDim2.fromScale(0.5, 0.5), AnchorPoint = Vector2.new(0.5, 0.5), Visible = false, ZIndex = 30 })
-	Ui.fit(holder, WIDTH, HEIGHT, { marginX = 20, marginY = 14, max = 1.4 })
-	local sheet = Ui.new("TextButton", { Parent = holder, Name = "Sheet", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Theme.paper, AutoButtonColor = false, Text = "", Corner = 28, Active = true })
+	Ui.fit(holder, WIDTH, HEIGHT, { marginX = 44, marginY = 52, max = 1.4 })
+	local sheet = Ui.new("TextButton", { Parent = holder, Name = "Sheet", Size = UDim2.fromScale(1, 1), BackgroundColor3 = definition.color:Lerp(Theme.white, 0.66), AutoButtonColor = false, Text = "", Corner = 30, Stroke = { Theme.ink, 6 }, Active = true })
 	local scale = Ui.new("UIScale", { Parent = sheet, Scale = 1 })
 	sheet.AnchorPoint = Vector2.new(0.5, 0.5)
 	sheet.Position = UDim2.fromScale(0.5, 0.5)
-	local header = Ui.frame(sheet, { Name = "Header", Size = UDim2.new(1, 0, 0, 78), BackgroundColor3 = definition.color, Corner = 28 })
-	-- Le bas de l'en-tête est droit.
-	Ui.frame(header, { Size = UDim2.new(1, 0, 0, 30), Position = UDim2.new(0, 0, 1, -30), BackgroundColor3 = definition.color })
-	local dark = definition.lightText ~= false
-	Ui.icon(header, definition.icon, { Size = UDim2.fromOffset(46, 46), Position = UDim2.fromOffset(22, 16), main = if dark then Theme.white else Theme.ink, shade = definition.color:Lerp(Theme.ink, 0.5), accent = if dark then Theme.gold else Theme.white })
-	Ui.title(header, definition.title, 34, { Size = UDim2.fromOffset(470, 78), Position = UDim2.fromOffset(82, 0), TextColor3 = if dark then Theme.white else Theme.ink })
-	local purse = Ui.frame(header, { Name = "Purse", Size = UDim2.fromOffset(210, 46), Position = UDim2.new(1, -84, 0.5, 0), AnchorPoint = Vector2.new(1, 0.5), BackgroundColor3 = Theme.ink, BackgroundTransparency = 0.15, Corner = UDim.new(1, 0) })
+	-- Le titre est un autocollant posé de travers, qui dépasse de la fenêtre.
+	local header = Ui.frame(sheet, { Name = "Header", Size = UDim2.new(1, 0, 0, 78), BackgroundColor3 = definition.color, Corner = 30 })
+	Ui.frame(header, { Size = UDim2.new(1, 0, 0, 24), Position = UDim2.new(0, 0, 1, -24), BackgroundColor3 = definition.color })
+	Ui.frame(header, { Size = UDim2.new(1, 0, 0, 5), Position = UDim2.fromScale(0, 1), BackgroundColor3 = Theme.ink })
+	Ui.icon(header, definition.icon, { Size = UDim2.fromOffset(92, 92), Position = UDim2.fromOffset(4, -22), Rotation = -9, ZIndex = 3, main = Theme.white, shade = definition.color:Lerp(Theme.ink, 0.5), accent = Theme.gold })
+	Ui.title(header, definition.title, 46, { Size = UDim2.fromOffset(560, 70), Position = UDim2.fromOffset(104, 2), Rotation = -1.5, ZIndex = 3, TextColor3 = Theme.white })
+	local purse = Ui.frame(header, { Name = "Purse", Size = UDim2.fromOffset(210, 46), Position = UDim2.new(1, -56, 0.5, 2), AnchorPoint = Vector2.new(1, 0.5), BackgroundColor3 = Theme.ink, Corner = 20 })
 	Ui.icon(purse, "coin", { Size = UDim2.fromOffset(32, 32), Position = UDim2.fromOffset(8, 7), shade = Theme.goldDark })
-	local money = Ui.title(purse, NumberFormat.money(State.stats.money), 24, { Size = UDim2.new(1, -58, 1, 0), Position = UDim2.fromOffset(48, 0), TextColor3 = Theme.white })
-	Ui.button(header, { icon = "close", iconSize = 24, style = "light", size = UDim2.fromOffset(50, 52), position = UDim2.new(1, -18, 0.5, 1), anchor = Vector2.new(1, 0.5), corner = 16, onClick = App.close }).root.Name = "Close"
+	local money = Ui.title(purse, NumberFormat.money(State.stats.money), 24, { Size = UDim2.new(1, -58, 1, 0), Position = UDim2.fromOffset(48, 2), TextColor3 = Theme.cash })
+	Ui.button(header, { icon = "close", iconSize = 30, style = "red", size = UDim2.fromOffset(62, 64), position = UDim2.new(1, 20, 0, -20), anchor = Vector2.new(1, 0), corner = 22, z = 4, onClick = App.close }).root.Name = "Close"
 	local body = Ui.frame(sheet, { Name = "Body", Size = UDim2.fromOffset(App.BodyWidth, App.BodyHeight), Position = UDim2.fromOffset(20, 92) })
 	return { holder = holder, scale = scale, money = money, panel = definition.build(body, App) }
 end

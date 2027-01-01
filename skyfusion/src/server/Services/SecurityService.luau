@@ -98,6 +98,11 @@ local function violation(player, state, weight)
 	end
 end
 
+-- Signale une demande interdite (par exemple un joueur qui essaie d'utiliser le panneau admin).
+function SecurityService.report(player, weight)
+	violation(player, getState(player), weight)
+end
+
 -- Limite de fréquence réutilisable pour les actions qui passent par le monde (coffres, cristaux...).
 function SecurityService.allow(player, name, rate, burst)
 	return bucket(getState(player), name, rate, burst)

@@ -13,7 +13,7 @@ MapBuilder.ensure()
 local order = {
 	"SecurityService", "StateService", "DataService", "EventService", "EconomyService", "RewardService", "QuestService",
 	"CreatureService", "BaseService", "LuckService", "ShopService", "FusionService", "RebirthService",
-	"DecorationService", "CodeService", "LeaderboardService", "WorldService",
+	"DecorationService", "CodeService", "LeaderboardService", "WorldService", "WildService", "BossService", "AdminService",
 }
 
 local services = {}

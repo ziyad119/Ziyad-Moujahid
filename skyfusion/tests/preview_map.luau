@@ -19,7 +19,7 @@ if process.args[2] then
 		end
 		BB.applyStyle(base, D.resolve({ theme = themes[(i - 1) % #themes + 1] }))
 		for s = 1, 18 do
-			local m = F.build(C.List[(s * 7 + i * 13) % 112 + 1].id, "Normal", { effects = false })
+			local m = F.build(C.List[(s * 7 + i * 13) % #C.List + 1].id, "Normal", { effects = false })
 			m:PivotTo(BB.slotCFrame(origin, s))
 			m.Parent = base
 		end

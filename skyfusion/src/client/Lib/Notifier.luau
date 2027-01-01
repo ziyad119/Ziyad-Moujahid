@@ -33,10 +33,10 @@ function Notifier.show(text, kind)
 	end
 	local style = kinds[kind] or kinds.info
 	order += 1
-	local toast = Ui.frame(holder, { Name = "Toast", Size = UDim2.fromOffset(500, 54), LayoutOrder = -order, BackgroundColor3 = Theme.white, Corner = 18, Stroke = { style[1], 3 } })
+	local toast = Ui.frame(holder, { Name = "Toast", Size = UDim2.fromOffset(500, 54), LayoutOrder = -order, BackgroundColor3 = style[1], Corner = 18, Stroke = { Theme.ink, 4 }, Rotation = if order % 2 == 0 then 0.8 else -0.8 })
 	local scale = Ui.new("UIScale", { Parent = toast, Scale = 0.6 })
-	Ui.tile(toast, style[2], style[1], { Size = UDim2.fromOffset(38, 38), Position = UDim2.fromOffset(8, 8) })
-	Ui.text(toast, text, 17, { Size = UDim2.new(1, -66, 1, -6), Position = UDim2.fromOffset(56, 3), TextWrapped = true, FontFace = Theme.strong })
+	Ui.icon(toast, style[2], { Size = UDim2.fromOffset(46, 46), Position = UDim2.fromOffset(6, 4), Rotation = -8, shade = style[1]:Lerp(Theme.ink, 0.5), accent = Theme.white })
+	Ui.title(toast, text, 18, { Size = UDim2.new(1, -72, 1, -6), Position = UDim2.fromOffset(60, 4), TextWrapped = true, TextColor3 = Theme.white })
 	recent[text] = toast
 	Ui.tween(scale, 0.25, { Scale = 1 }, Enum.EasingStyle.Back)
 	Sounds.play(if kind == "reward" or kind == "quest" then "Coin" else "Notify")

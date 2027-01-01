@@ -33,6 +33,21 @@ local function rebirth(player, data, expected)
 	return true, "Rebirth " .. target .. " ! Récompense : " .. text
 end
 
+-- Change directement le nombre de Rebirths (panneau admin) : les places fermées se vident.
+function RebirthService.set(player, amount)
+	local data = S.DataService.get(player)
+	data.rebirths = amount
+	for slot in pairs(data.slots) do
+		if tonumber(slot) > Rebirths.slots(amount) then
+			data.slots[slot] = nil
+		end
+	end
+	S.BaseService.updateFloors(player, true)
+	S.BaseService.refreshAll(player)
+	S.StateService.dirty(player, "slots")
+	S.EconomyService.recalculate(player)
+end
+
 function RebirthService.Init(services)
 	S = services
 	S.SecurityService.handle("Rebirth", { rate = 0.5, burst = 1, args = { S.SecurityService.Check.integer(1, 100000) } }, rebirth)

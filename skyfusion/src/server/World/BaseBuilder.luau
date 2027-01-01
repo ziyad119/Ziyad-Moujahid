@@ -35,11 +35,11 @@ end
 
 local function buildPad(model, origin, slot)
 	local cf = BaseBuilder.slotCFrame(origin, slot)
-	local pad = Kit.disc(model, cf * CF(0, -0.68, 0), 10, 1.35, Kit.hex("2E4A8C"), nil, { name = "Pad_" .. slot, deco = "Platform" })
+	local pad = Kit.disc(model, cf * CF(0, -0.68, 0), 10, 1.35, Kit.hex("6E6A78"), Enum.Material.Cobblestone, { name = "Pad_" .. slot, deco = "Platform" })
 	pad:SetAttribute("Slot", slot)
 	Kit.tag(pad, "CreaturePad")
-	Kit.disc(model, cf * CF(0, -0.02, 0), 8.6, 0.12, Kit.hex("35B7FF"), Enum.Material.Neon, { name = "PadGlow_" .. slot, deco = "Trim", collide = false, shadow = false })
-	Kit.disc(model, cf * CF(0, 0.03, 0), 7.6, 0.14, Kit.hex("2E4A8C"), nil, { name = "PadTop_" .. slot, deco = "Platform", collide = false, shadow = false })
+	Kit.disc(model, cf * CF(0, -0.02, 0), 8.6, 0.12, Kit.hex("FF4B3E"), Enum.Material.SmoothPlastic, { name = "PadGlow_" .. slot, deco = "Trim", collide = false, shadow = false })
+	Kit.disc(model, cf * CF(0, 0.03, 0), 7.6, 0.14, Kit.hex("6E6A78"), Enum.Material.Cobblestone, { name = "PadTop_" .. slot, deco = "Platform", collide = false, shadow = false })
 	return pad
 end
 
@@ -54,60 +54,60 @@ local function buildStairs(model, origin, floor)
 	for i = 1, steps do
 		local y = bottom + (top - bottom) * i / steps
 		local z = startZ + run * (i - 0.5)
-		Kit.block(model, origin * CF(x, y - 0.35, z), V3(8, 0.7, run + 0.3), Kit.hex("9CCBF2"), nil, { deco = "Stairs", collide = false })
+		Kit.block(model, origin * CF(x, y - 0.35, z), V3(8, 0.7, run + 0.3), Kit.hex("E0AE6C"), Enum.Material.WoodPlanks, { deco = "Stairs", collide = false })
 	end
 	local length = math.sqrt((endZ - startZ) ^ 2 + (top - bottom) ^ 2)
 	local slope = math.atan2(top - bottom, endZ - startZ)
 	Kit.block(model, origin * CF(x, (bottom + top) / 2 - 0.35, (startZ + endZ) / 2) * ANG(-slope, 0, 0), V3(8, 0.7, length + 0.6), Color3.new(1, 1, 1), nil, { name = "Ramp", alpha = 1, shadow = false })
-	Kit.block(model, origin * CF(x, top - 0.5, (endZ + D / 2) / 2), V3(8.4, 1, D / 2 - endZ), Kit.hex("9CCBF2"), nil, { deco = "Stairs" })
-	-- Rampes lumineuses.
+	Kit.block(model, origin * CF(x, top - 0.5, (endZ + D / 2) / 2), V3(8.4, 1, D / 2 - endZ), Kit.hex("E0AE6C"), Enum.Material.WoodPlanks, { deco = "Stairs" })
+	-- Rampes.
 	for _, offset in ipairs({ -4, 4 }) do
-		Kit.block(model, origin * CF(x + offset, (bottom + top) / 2 + 2.6, (startZ + endZ) / 2) * ANG(-slope, 0, 0), V3(0.4, 0.4, length), Kit.hex("35B7FF"), Enum.Material.Neon, { deco = "Trim", shadow = false, collide = false })
+		Kit.block(model, origin * CF(x + offset, (bottom + top) / 2 + 2.6, (startZ + endZ) / 2) * ANG(-slope, 0, 0), V3(0.4, 0.4, length), Kit.hex("FF4B3E"), Enum.Material.SmoothPlastic, { deco = "Trim", shadow = false, collide = false })
 	end
 	for i = 0, 3 do
 		local t = i / 3
 		for _, offset in ipairs({ -4, 4 }) do
-			Kit.block(model, origin * CF(x + offset, bottom + (top - bottom) * t + 1.4, startZ + (endZ - startZ) * t), V3(0.4, 2.8, 0.4), Kit.hex("F7FBFF"), nil, { deco = "Wall", collide = false })
+			Kit.block(model, origin * CF(x + offset, bottom + (top - bottom) * t + 1.4, startZ + (endZ - startZ) * t), V3(0.4, 2.8, 0.4), Kit.hex("9A5B32"), Enum.Material.Wood, { deco = "Wall", collide = false })
 		end
 	end
 	-- Poteaux sous le palier.
-	Kit.block(model, origin * CF(x, top / 2 - 0.5, D / 2 - 2), V3(2, top - 1, 2), Kit.hex("F7FBFF"), nil, { deco = "Wall" })
+	Kit.block(model, origin * CF(x, top / 2 - 0.5, D / 2 - 2), V3(2, top - 1, 2), Kit.hex("9A5B32"), Enum.Material.Wood, { deco = "Wall" })
 end
 
 function BaseBuilder.buildFloor(parent, origin, floor)
 	local model = Kit.model(parent, "Floor" .. floor)
 	local y = floorY(floor)
-	Kit.block(model, origin * CF(0, y - 0.6, 0), V3(W, 1.2, D), Kit.hex("DCEBFA"), nil, { name = "Slab", deco = "Floor" })
-	-- Liseré lumineux autour de la dalle.
+	Kit.block(model, origin * CF(0, y - 0.6, 0), V3(W, 1.2, D), Kit.hex("D69C5A"), Enum.Material.WoodPlanks, { name = "Slab", deco = "Floor" })
+	-- Liseré autour de la dalle.
 	for _, side in ipairs({ -1, 1 }) do
-		Kit.block(model, origin * CF(0, y - 0.5, side * (D / 2 + 0.2)), V3(W + 0.8, 0.6, 0.4), Kit.hex("35B7FF"), Enum.Material.Neon, { deco = "Trim", collide = false, shadow = false })
-		Kit.block(model, origin * CF(side * (W / 2 + 0.2), y - 0.5, 0), V3(0.4, 0.6, D), Kit.hex("35B7FF"), Enum.Material.Neon, { deco = "Trim", collide = false, shadow = false })
+		Kit.block(model, origin * CF(0, y - 0.5, side * (D / 2 + 0.2)), V3(W + 0.8, 0.6, 0.4), Kit.hex("FF4B3E"), Enum.Material.SmoothPlastic, { deco = "Trim", collide = false, shadow = false })
+		Kit.block(model, origin * CF(side * (W / 2 + 0.2), y - 0.5, 0), V3(0.4, 0.6, D), Kit.hex("FF4B3E"), Enum.Material.SmoothPlastic, { deco = "Trim", collide = false, shadow = false })
 	end
 	-- Mur du fond avec trois niches.
-	local wall = Kit.hex("F7FBFF")
-	Kit.block(model, origin * CF(0, y + (H - 1.2) / 2, D / 2 - 0.7), V3(W, H - 1.2, 1.4), wall, nil, { deco = "Wall" })
+	local wall = Kit.hex("9A5B32")
+	Kit.block(model, origin * CF(0, y + (H - 1.2) / 2, D / 2 - 0.7), V3(W, H - 1.2, 1.4), wall, Enum.Material.Wood, { deco = "Wall" })
 	for _, x in ipairs({ -18, 0, 18 }) do
-		Kit.block(model, origin * CF(x, y + 7.2, D / 2 - 1.6), V3(12.5, 11, 0.4), Kit.hex("DCEBFA"), nil, { deco = "Floor", collide = false })
-		Kit.block(model, origin * CF(x, y + 13, D / 2 - 1.65), V3(12.5, 0.5, 0.5), Kit.hex("35B7FF"), Enum.Material.Neon, { deco = "Trim", collide = false, shadow = false })
+		Kit.block(model, origin * CF(x, y + 7.2, D / 2 - 1.6), V3(12.5, 11, 0.4), Kit.hex("D69C5A"), Enum.Material.WoodPlanks, { deco = "Floor", collide = false })
+		Kit.block(model, origin * CF(x, y + 13, D / 2 - 1.65), V3(12.5, 0.5, 0.5), Kit.hex("FF4B3E"), Enum.Material.SmoothPlastic, { deco = "Trim", collide = false, shadow = false })
 	end
 	-- Colonnes et garde-corps.
 	for _, side in ipairs({ -1, 1 }) do
 		for _, z in ipairs({ -D / 2 + 1.3, 1, D / 2 - 1.3 }) do
-			Kit.block(model, origin * CF(side * (W / 2 - 1.3), y + (H - 1.2) / 2, z), V3(2, H - 1.2, 2), wall, nil, { deco = "Wall" })
+			Kit.block(model, origin * CF(side * (W / 2 - 1.3), y + (H - 1.2) / 2, z), V3(2, H - 1.2, 2), wall, Enum.Material.Wood, { deco = "Wall" })
 		end
 		-- Le fond des côtés reste ouvert pour accéder aux escaliers.
-		Kit.block(model, origin * CF(side * (W / 2 - 1), y + 1.5, -4.5), V3(0.7, 3, D - 14), wall, nil, { deco = "Wall" })
-		Kit.block(model, origin * CF(side * (W / 2 - 1), y + 3.2, -4.5), V3(1, 0.4, D - 14), Kit.hex("35B7FF"), Enum.Material.Neon, { deco = "Trim", collide = false, shadow = false })
+		Kit.block(model, origin * CF(side * (W / 2 - 1), y + 1.5, -4.5), V3(0.7, 3, D - 14), wall, Enum.Material.Wood, { deco = "Wall" })
+		Kit.block(model, origin * CF(side * (W / 2 - 1), y + 3.2, -4.5), V3(1, 0.4, D - 14), Kit.hex("FF4B3E"), Enum.Material.SmoothPlastic, { deco = "Trim", collide = false, shadow = false })
 		-- Poutres hautes.
-		Kit.block(model, origin * CF(side * (W / 2 - 1.3), y + H - 1.9, 0), V3(1.6, 1.4, D), wall, nil, { deco = "Wall" })
+		Kit.block(model, origin * CF(side * (W / 2 - 1.3), y + H - 1.9, 0), V3(1.6, 1.4, D), wall, Enum.Material.Wood, { deco = "Wall" })
 		-- Lampes.
-		local lamp = Kit.ball(model, origin * CF(side * 9, y + H - 3.4, D / 2 - 3), 1.8, Kit.hex("BFE8FF"), Enum.Material.Neon, { name = "Lamp", deco = "Light", collide = false, shadow = false })
-		Kit.light(lamp, Kit.hex("BFE8FF"), 26, 1.1)
+		local lamp = Kit.ball(model, origin * CF(side * 9, y + H - 3.4, D / 2 - 3), 1.8, Kit.hex("FFE2A0"), Enum.Material.Neon, { name = "Lamp", deco = "Light", collide = false, shadow = false })
+		Kit.light(lamp, Kit.hex("FFE2A0"), 26, 1.1)
 	end
-	Kit.block(model, origin * CF(0, y + H - 1.9, -D / 2 + 1.3), V3(W, 1.4, 1.6), wall, nil, { deco = "Wall" })
+	Kit.block(model, origin * CF(0, y + H - 1.9, -D / 2 + 1.3), V3(W, 1.4, 1.6), wall, Enum.Material.Wood, { deco = "Wall" })
 	if floor >= 2 then
-		Kit.block(model, origin * CF(0, y + 1.6, -D / 2 + 0.6), V3(W - 4, 3, 0.4), Kit.hex("BFE8FF"), Enum.Material.Glass, { alpha = 0.6 })
-		Kit.block(model, origin * CF(0, y + 3.3, -D / 2 + 0.6), V3(W - 4, 0.4, 0.7), Kit.hex("35B7FF"), Enum.Material.Neon, { deco = "Trim", collide = false, shadow = false })
+		Kit.block(model, origin * CF(0, y + 1.6, -D / 2 + 0.6), V3(W - 4, 3, 0.4), Kit.hex("FFE2A0"), Enum.Material.Glass, { alpha = 0.6 })
+		Kit.block(model, origin * CF(0, y + 3.3, -D / 2 + 0.6), V3(W - 4, 0.4, 0.7), Kit.hex("FF4B3E"), Enum.Material.SmoothPlastic, { deco = "Trim", collide = false, shadow = false })
 		buildStairs(model, origin, floor)
 	end
 	for i = 1, 6 do
@@ -124,18 +124,18 @@ function BaseBuilder.build(parent, origin, index)
 
 	local outside = Kit.model(base, "Outside")
 	-- Allée, panneau du propriétaire, collecteur, socle de statue.
-	Kit.block(outside, origin * CF(0, 0.2, -D / 2 - 9), V3(16, 0.4, 19), Kit.hex("DCEBFA"), nil, { deco = "Floor" })
+	Kit.block(outside, origin * CF(0, 0.2, -D / 2 - 9), V3(16, 0.4, 19), Kit.hex("D69C5A"), Enum.Material.WoodPlanks, { deco = "Floor" })
 	for _, side in ipairs({ -1, 1 }) do
-		Kit.block(outside, origin * CF(side * 14, 8.5, -D / 2 - 1.4), V3(1.4, 17, 1.4), Kit.hex("F7FBFF"), nil, { deco = "Wall" })
+		Kit.block(outside, origin * CF(side * 14, 8.5, -D / 2 - 1.4), V3(1.4, 17, 1.4), Kit.hex("9A5B32"), Enum.Material.Wood, { deco = "Wall" })
 	end
 	local board = Kit.block(outside, origin * CF(0, 15.2, -D / 2 - 1.6), V3(31, 6.4, 1), Kit.hex("1B2050"), nil, { name = "OwnerSign" })
-	Kit.block(outside, origin * CF(0, 18.7, -D / 2 - 1.6), V3(32, 0.6, 1.4), Kit.hex("35B7FF"), Enum.Material.Neon, { deco = "Trim", collide = false })
-	Kit.block(outside, origin * CF(0, 11.7, -D / 2 - 1.6), V3(32, 0.6, 1.4), Kit.hex("35B7FF"), Enum.Material.Neon, { deco = "Trim", collide = false })
+	Kit.block(outside, origin * CF(0, 18.7, -D / 2 - 1.6), V3(32, 0.6, 1.4), Kit.hex("FF4B3E"), Enum.Material.SmoothPlastic, { deco = "Trim", collide = false })
+	Kit.block(outside, origin * CF(0, 11.7, -D / 2 - 1.6), V3(32, 0.6, 1.4), Kit.hex("FF4B3E"), Enum.Material.SmoothPlastic, { deco = "Trim", collide = false })
 	local gui = Kit.sign(board, Enum.NormalId.Front, 30)
 	Kit.label(gui, { name = "Owner", text = "Base libre", size = UDim2.fromScale(0.94, 0.5), position = UDim2.fromScale(0.03, 0.06) })
 	Kit.label(gui, { name = "Income", text = "En attente d'un joueur", size = UDim2.fromScale(0.94, 0.32), position = UDim2.fromScale(0.03, 0.6), color = Color3.fromRGB(255, 211, 77) })
 
-	local collector = Kit.disc(outside, origin * CF(21, 0.45, -D / 2 - 11), 11, 0.9, Kit.hex("2E4A8C"), nil, { name = "CollectorBase", deco = "Platform" })
+	local collector = Kit.disc(outside, origin * CF(21, 0.45, -D / 2 - 11), 11, 0.9, Kit.hex("6E6A78"), Enum.Material.Cobblestone, { name = "CollectorBase", deco = "Platform" })
 	local pad = Kit.disc(outside, origin * CF(21, 1, -D / 2 - 11), 8.6, 0.3, Color3.fromRGB(61, 220, 132), Enum.Material.Neon, { name = "Collector", touch = true })
 	Kit.tag(pad, "Collector")
 	collector.CanTouch = false
@@ -143,8 +143,8 @@ function BaseBuilder.build(parent, origin, index)
 	Kit.label(tag, { name = "Title", text = "COLLECTEUR", size = UDim2.fromScale(1, 0.4) })
 	Kit.label(tag, { name = "Amount", text = "$0", size = UDim2.fromScale(1, 0.58), position = UDim2.fromScale(0, 0.42), color = Color3.fromRGB(125, 255, 170) })
 
-	Kit.disc(outside, origin * CF(-21, 0.9, -D / 2 - 11), 9, 1.8, Kit.hex("2E4A8C"), nil, { name = "StatueBase", deco = "Platform" })
-	Kit.disc(outside, origin * CF(-21, 1.9, -D / 2 - 11), 7.6, 0.3, Kit.hex("35B7FF"), Enum.Material.Neon, { deco = "Trim", collide = false })
+	Kit.disc(outside, origin * CF(-21, 0.9, -D / 2 - 11), 9, 1.8, Kit.hex("6E6A78"), Enum.Material.Cobblestone, { name = "StatueBase", deco = "Platform" })
+	Kit.disc(outside, origin * CF(-21, 1.9, -D / 2 - 11), 7.6, 0.3, Kit.hex("FF4B3E"), Enum.Material.SmoothPlastic, { deco = "Trim", collide = false })
 
 	BaseBuilder.buildFloor(base, origin, 1)
 	BaseBuilder.updateSlots(base, 0)

@@ -46,8 +46,8 @@ return {
 		})
 
 		-- Plan des 18 places.
-		local slotBar = Ui.frame(body, { Name = "Slots", Size = UDim2.fromOffset(616, 108), Position = UDim2.fromOffset(0, 408), BackgroundColor3 = Theme.cloud, Corner = 18 })
-		local slotTitle = Ui.title(slotBar, "", 16, { Size = UDim2.fromOffset(330, 24), Position = UDim2.fromOffset(14, 6) })
+		local slotBar = Ui.frame(body, { Name = "Slots", Size = UDim2.fromOffset(616, 108), Position = UDim2.fromOffset(0, 408), BackgroundColor3 = Theme.skyDark, Corner = 18, Stroke = { Theme.line, 3 } })
+		local slotTitle = Ui.title(slotBar, "", 19, { Size = UDim2.fromOffset(390, 28), Position = UDim2.fromOffset(14, 7), TextColor3 = Theme.white })
 		Ui.button(slotBar, { text = "Placer les meilleures", style = "mint", size = UDim2.fromOffset(196, 32), position = UDim2.new(1, -8, 0, 5), anchor = Vector2.new(1, 0), textSize = 15, corner = 10, onClick = function()
 			Net.call("PlaceBest")
 		end })
@@ -55,7 +55,7 @@ return {
 		Ui.grid(slotGrid, 62, 28, 4)
 		local slots = {}
 		for slot = 1, GameConfig.MaxSlots do
-			local cell = Ui.new("TextButton", { Parent = slotGrid, Name = "Slot" .. slot, LayoutOrder = slot, AutoButtonColor = true, Text = tostring(slot), FontFace = Theme.strong, TextSize = 12, TextTruncate = Enum.TextTruncate.AtEnd, Corner = 8 })
+			local cell = Ui.new("TextButton", { Parent = slotGrid, Name = "Slot" .. slot, LayoutOrder = slot, AutoButtonColor = true, Text = tostring(slot), FontFace = Theme.strong, TextSize = 12, TextTruncate = Enum.TextTruncate.AtEnd, Corner = 10, Stroke = { Theme.ink, 2 } })
 			cell.Activated:Connect(function()
 				local occupant = State.slots[tostring(slot)]
 				-- Place occupée : montre sa créature. Place libre : y pose la créature choisie.
@@ -72,8 +72,7 @@ return {
 		-- Fiche de la créature choisie.
 		local detail = Ui.frame(body, { Name = "Detail", Size = UDim2.fromOffset(328, 516), Position = UDim2.fromOffset(632, 0), BackgroundColor3 = Theme.white, Corner = 22, Stroke = { Theme.line, 2 } })
 		local sheet = Ui.frame(detail, { Size = UDim2.fromScale(1, 1) })
-		local stageBox = Ui.frame(sheet, { Size = UDim2.new(1, -20, 0, 186), Position = UDim2.fromOffset(10, 10), BackgroundColor3 = Theme.white, Corner = 16 })
-		local stageGradient = Ui.new("UIGradient", { Parent = stageBox, Rotation = 90 })
+		local stageBox = Ui.frame(sheet, { Size = UDim2.new(1, -20, 0, 186), Position = UDim2.fromOffset(10, 10), BackgroundColor3 = Theme.sky, Corner = 20, Stroke = { Theme.line, 3 } })
 		local view, viewKey
 		local name = Ui.title(sheet, "", 24, { Size = UDim2.new(1, -20, 0, 28), Position = UDim2.fromOffset(10, 200), TextXAlignment = Enum.TextXAlignment.Center })
 		local rarityChip = Ui.chip(sheet, "", Theme.sky, { Size = UDim2.fromOffset(190, 24), Position = UDim2.new(0.5, 0, 0, 231), AnchorPoint = Vector2.new(0.5, 0), TextSize = 15 })
@@ -123,9 +122,9 @@ return {
 		-- Mode vente, avec confirmation.
 		local sale = Ui.frame(detail, { Size = UDim2.fromScale(1, 1), Visible = false })
 		Ui.tile(sale, "coin", Theme.orange, { Size = UDim2.fromOffset(90, 90), Position = UDim2.new(0.5, 0, 0, 34), AnchorPoint = Vector2.new(0.5, 0) })
-		Ui.title(sale, "Vendre des créatures", 23, { Size = UDim2.new(1, 0, 0, 30), Position = UDim2.fromOffset(0, 138), TextXAlignment = Enum.TextXAlignment.Center })
+		Ui.title(sale, "Vendre", 30, { Size = UDim2.new(1, 0, 0, 30), Position = UDim2.fromOffset(0, 138), TextXAlignment = Enum.TextXAlignment.Center })
 		local saleText = Ui.text(sale, "", 17, { Size = UDim2.new(1, -40, 0, 110), Position = UDim2.fromOffset(20, 176), TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Center, TextColor3 = Theme.inkSoft, TextYAlignment = Enum.TextYAlignment.Top })
-		Ui.button(sale, { text = "Choisir les communes rangées", style = "light", size = UDim2.fromOffset(300, 48), position = UDim2.fromOffset(14, 296), textSize = 16, onClick = function()
+		Ui.button(sale, { text = "Toutes les communes", style = "light", size = UDim2.fromOffset(300, 48), position = UDim2.fromOffset(14, 296), textSize = 16, onClick = function()
 			local count = 0
 			marked = {}
 			for uid, item in pairs(State.creatures) do
@@ -187,8 +186,8 @@ return {
 						marked[uid] = nil
 					end
 				end
-				saleText.Text = if armed then "Ces " .. count .. " créature(s) disparaîtront définitivement. Appuie encore pour confirmer."
-					else "Touche les cartes à vendre. Les créatures verrouillées sont protégées.\n\n" .. count .. " choisie(s) : " .. NumberFormat.money(value)
+				saleText.Text = if armed then count .. " créature(s) vendue(s) pour toujours. Sûr ?"
+					else "Touche les cartes à vendre.\n\n" .. count .. " choisie(s)"
 				confirmSale.setText(if armed then "Confirmer la vente" else "Vendre pour " .. NumberFormat.money(value))
 				confirmSale.setEnabled(count > 0 and count <= 100, if armed then "pink" else "orange")
 				return
@@ -207,14 +206,14 @@ return {
 				end
 				view = Preview.creature(sheet, item.id, item.variant, { Size = UDim2.new(1, -20, 0, 186), Position = UDim2.fromOffset(10, 10), ZIndex = 3 }, true)
 			end
-			stageGradient.Color = ColorSequence.new(rarity.color:Lerp(Theme.white, 0.15), rarity.color:Lerp(Theme.white, 0.75))
+			stageBox.BackgroundColor3 = rarity.color
 			name.Text = def.name
 			rarityChip.Text = if item.variant == "Normal" then rarity.name else rarity.name .. " · " .. Variants.ById[item.variant].name
 			rarityChip.BackgroundColor3 = rarity.color
 			rarityChip.TextColor3 = if rarity.id == "Secret" or rarity.id == "Epic" or rarity.id == "Mythic" then Theme.white else Theme.ink
-			incomeLine.Text = NumberFormat.money(Formulas.creatureIncome(item)) .. " par seconde"
+			incomeLine.Text = NumberFormat.money(Formulas.creatureIncome(item)) .. "/s"
 			powerLine.Text = NumberFormat.short(Formulas.creaturePower(item)) .. " de force"
-			levelLine.Text = "Niveau " .. item.level .. " sur " .. GameConfig.MaxCreatureLevel
+			levelLine.Text = "Niveau " .. item.level .. "/" .. GameConfig.MaxCreatureLevel
 			local slot = State.slotOf(selected)
 			placeButton.setText(if slot then "Retirer de la base" else "Placer dans la base")
 			placeButton.label.TextSize = 17
@@ -238,7 +237,7 @@ return {
 				if item then
 					used += 1
 					local def = Creatures.ById[item.id]
-					cell.Text = def.name
+					cell.Text = def.short
 					cell.BackgroundColor3 = Rarities.ById[def.rarity].color
 					cell.TextColor3 = if def.rarity == "Secret" or def.rarity == "Epic" or def.rarity == "Mythic" then Theme.white else Theme.ink
 				elseif slot <= unlocked then
@@ -251,7 +250,7 @@ return {
 					cell.TextColor3 = Theme.ink
 				end
 			end
-			slotTitle.Text = "Places : " .. used .. "/" .. unlocked .. "   Inventaire : " .. State.creatureCount() .. "/" .. GameConfig.MaxInventory
+			slotTitle.Text = "Base " .. used .. "/" .. unlocked .. "   Sac " .. State.creatureCount() .. "/" .. GameConfig.MaxInventory
 		end
 
 		function refresh()

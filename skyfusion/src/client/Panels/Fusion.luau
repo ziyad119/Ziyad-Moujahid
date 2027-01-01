@@ -17,7 +17,7 @@ local Theme = Ui.Theme
 
 return {
 	id = "Fusion",
-	title = "Laboratoire de fusion",
+	title = "Labo de fusion",
 	icon = "fusion",
 	color = Theme.violet,
 	build = function(body)
@@ -27,7 +27,8 @@ return {
 		local refresh
 		local lab = Ui.frame(body, { Name = "Lab", Size = UDim2.fromOffset(960, 458), Position = UDim2.fromOffset(0, 58) })
 		local recipes = Ui.scroll(body, { Name = "Recipes", Size = UDim2.fromOffset(960, 458), Position = UDim2.fromOffset(0, 58), Visible = false })
-		Ui.grid(recipes, 470, 104, 12)
+		Ui.new("UIPadding", { Parent = recipes, PaddingTop = UDim.new(0, 4), PaddingLeft = UDim.new(0, 4), PaddingBottom = UDim.new(0, 8) })
+		Ui.grid(recipes, 462, 104, 14)
 
 		local function requestPreview()
 			ticket += 1
@@ -83,7 +84,7 @@ return {
 			end)
 			cards[i].root.Size = UDim2.fromScale(1, 1)
 		end
-		local help = Ui.text(right, "", 17, { Size = UDim2.fromOffset(412, 190), Position = UDim2.fromOffset(20, 146), TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Center, TextColor3 = Theme.inkSoft })
+		local help = Ui.title(right, "", 26, { Size = UDim2.fromOffset(412, 190), Position = UDim2.fromOffset(20, 146), TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Center })
 		local info = Ui.frame(right, { Size = UDim2.fromOffset(428, 230), Position = UDim2.fromOffset(12, 144) })
 		local outcomeList = Ui.frame(info, { Size = UDim2.new(1, 0, 0, 118) })
 		Ui.list(outcomeList, 6)
@@ -107,11 +108,11 @@ return {
 			local wait = State.stats.fusionReadyAt - State.now()
 			help.Visible = preview == nil
 			info.Visible = preview ~= nil
-			help.Text = previewError or (if #chosen < 2 then "Choisis 2 à 4 créatures de la même rareté.\n\nPlus tu en mets, plus tu as de chances d'obtenir la rareté supérieure. Certaines combinaisons cachent une recette secrète." else "Calcul des possibilités…")
+			help.Text = previewError or (if #chosen < 2 then "Mets 2 à 4 créatures de la même rareté !" else "Calcul des possibilités…")
 			if preview then
 				costText.Text = "Coût : " .. NumberFormat.money(preview.cost)
 				costText.TextColor3 = if State.stats.money >= preview.cost then Theme.ink else Theme.red
-				cooldownText.Text = "Recharge du laboratoire ensuite : " .. NumberFormat.time(preview.cooldown)
+				cooldownText.Text = "Recharge : " .. NumberFormat.time(preview.cooldown)
 			end
 			confirm.setText(if wait > 0 then "Recharge : " .. NumberFormat.time(wait) else "Fusionner")
 			confirm.setEnabled(preview ~= nil and wait <= 0 and State.stats.money >= preview.cost)
@@ -123,26 +124,26 @@ return {
 				return
 			end
 			for i, outcome in ipairs(preview.outcomes) do
-				local line = Ui.frame(outcomeList, { Size = UDim2.new(1, 0, 0, 56), LayoutOrder = i, BackgroundColor3 = Theme.paper, Corner = 14 })
+				local line = Ui.frame(outcomeList, { Size = UDim2.new(1, 0, 0, 56), LayoutOrder = i, BackgroundColor3 = Theme.paper, Corner = 14, Stroke = { Theme.line, 3 } })
 				local rarity = outcome.rarity and Rarities.ById[outcome.rarity]
 				Ui.chip(line, if outcome.secret then "Réaction inconnue" elseif outcome.creature then Creatures.ById[outcome.creature].name else rarity.name, if rarity then rarity.color else Theme.ink, { Size = UDim2.fromOffset(if outcome.secret then 176 else 124, 26), Position = UDim2.fromOffset(8, 5), TextSize = 16 })
 				Ui.title(line, NumberFormat.percent(outcome.chance), 21, { Size = UDim2.fromOffset(110, 30), Position = UDim2.new(1, -10, 0, 3), AnchorPoint = Vector2.new(1, 0), TextXAlignment = Enum.TextXAlignment.Right })
-				Ui.text(line, if outcome.secret then "Un résultat secret t'attend." else string.format("Force %s à %s   ·   niveau %d", NumberFormat.short(outcome.powerMin), NumberFormat.short(outcome.powerMax), outcome.level), 15, { Size = UDim2.new(1, -20, 0, 20), Position = UDim2.fromOffset(12, 33), TextColor3 = Theme.inkSoft })
+				Ui.text(line, if outcome.secret then "???" else string.format("Force %s à %s   ·   niveau %d", NumberFormat.short(outcome.powerMin), NumberFormat.short(outcome.powerMax), outcome.level), 15, { Size = UDim2.new(1, -20, 0, 20), Position = UDim2.fromOffset(12, 33), TextColor3 = Theme.inkSoft })
 			end
 			local parts = {}
 			for _, entry in ipairs(preview.variants) do
 				table.insert(parts, Variants.ById[entry.variant].name .. " " .. NumberFormat.percent(entry.chance))
 			end
-			variantText.Text = "Variante du résultat : " .. table.concat(parts, "  ·  ")
+			variantText.Text = "Variante : " .. table.concat(parts, "  ·  ")
 		end
 
 		local function paintRecipes()
 			Ui.clear(recipes)
 			for i, recipe in ipairs(State.recipes) do
-				local card = Ui.frame(recipes, { LayoutOrder = i, BackgroundColor3 = Theme.white, Corner = 20, Stroke = { if recipe.known then Theme.gold else Theme.line, 2 } })
+				local card = Ui.frame(recipes, { LayoutOrder = i, BackgroundColor3 = if recipe.known then Theme.gold else Theme.white, Corner = 20, Stroke = { Theme.line, 3 } })
 				Ui.tile(card, if recipe.known then "star" else "lock", if recipe.known then Theme.gold else Theme.gray, { Size = UDim2.fromOffset(64, 64), Position = UDim2.fromOffset(18, 20) })
 				Ui.title(card, if recipe.known then Creatures.ById[recipe.result].name else "Recette inconnue", 21, { Size = UDim2.fromOffset(360, 28), Position = UDim2.fromOffset(98, 14) })
-				local text = "Indice : " .. recipe.hint
+				local text = recipe.hint
 				if recipe.known then
 					local names = {}
 					for _, id in ipairs(recipe.ingredients) do

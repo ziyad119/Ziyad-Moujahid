@@ -55,9 +55,11 @@ function Formulas.variantOdds(luck)
 	local list, rest = {}, 100
 	for i = 2, #Variants.List do
 		local variant = Variants.List[i]
-		local chance = variant.chance * luck
-		rest -= chance
-		table.insert(list, { variant = variant.id, chance = chance })
+		if variant.chance > 0 then
+			local chance = variant.chance * luck
+			rest -= chance
+			table.insert(list, { variant = variant.id, chance = chance })
+		end
 	end
 	table.insert(list, 1, { variant = "Normal", chance = rest })
 	return list

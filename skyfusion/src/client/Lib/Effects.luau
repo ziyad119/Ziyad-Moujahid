@@ -85,9 +85,9 @@ local function reveal(scene, result, x, width)
 	view.ImageTransparency = 0
 	Ui.title(card, def.name, 32, { Size = UDim2.new(1, 0, 0, 38), Position = UDim2.fromOffset(0, 284), TextColor3 = Theme.white, TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 4, Stroke = { Theme.ink, 3, text = true } })
 	local label = if result.variant == "Normal" then rarity.name else rarity.name .. " · " .. variant.name
-	Ui.chip(card, label, light, { Size = UDim2.fromOffset(math.min(width - 10, 220), 30), Position = UDim2.new(0.5, 0, 0, 326), AnchorPoint = Vector2.new(0.5, 0), TextSize = 18, ZIndex = 4 })
+	Ui.chip(card, label, rarity.color, { Size = UDim2.fromOffset(math.min(width - 10, 220), 30), Position = UDim2.new(0.5, 0, 0, 326), AnchorPoint = Vector2.new(0.5, 0), TextSize = 18, ZIndex = 4 })
 	local item = { id = result.id, variant = result.variant, level = 1 }
-	Ui.title(card, NumberFormat.money(Formulas.creatureIncome(item)) .. "/s", 24, { Size = UDim2.new(1, 0, 0, 30), Position = UDim2.fromOffset(0, 362), TextColor3 = Color3.fromRGB(125, 255, 170), TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 4 })
+	Ui.title(card, NumberFormat.money(Formulas.creatureIncome(item)) .. "/s", 24, { Size = UDim2.new(1, 0, 0, 30), Position = UDim2.fromOffset(0, 362), TextColor3 = Theme.cash, TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 4 })
 	if result.isNew then
 		Ui.chip(card, "NOUVEAU", Theme.pink, { Size = UDim2.fromOffset(104, 28), Position = UDim2.fromOffset(width / 2 + 30, 6), Rotation = 8, TextSize = 16, ZIndex = 6 })
 	end
@@ -165,7 +165,7 @@ function Effects.openBlocks(blockId, results, options)
 			holder.Rotation = math.sin(t * 50 + i * 2) * 7 * energy
 		end)
 	end
-	local hint = Ui.text(scene, "Touche l'écran pour passer", 18, { Size = UDim2.new(1, 0, 0, 26), Position = UDim2.new(0, 0, 1, -40), TextColor3 = Theme.cloud, TextXAlignment = Enum.TextXAlignment.Center })
+	local hint = Ui.text(scene, "Touche pour passer", 18, { Size = UDim2.new(1, 0, 0, 26), Position = UDim2.new(0, 0, 1, -40), TextColor3 = Theme.cloud, TextXAlignment = Enum.TextXAlignment.Center })
 	Sounds.play("Whoosh")
 	layer.Activated:Connect(function()
 		hint.Visible = false
@@ -275,6 +275,27 @@ function Effects.travel(name)
 		Ui.tween(layer, 0.5, { BackgroundTransparency = 1 })
 		task.wait(0.55)
 		layer:Destroy()
+	end)
+end
+
+-- Grande annonce d'un admin.
+function Effects.announce(data)
+	local old = gui:FindFirstChild("Announce")
+	if old then
+		old:Destroy()
+	end
+	local holder = Ui.frame(gui, { Name = "Announce", Size = UDim2.fromOffset(600, 130), Position = UDim2.fromScale(0.5, 0.36), AnchorPoint = Vector2.new(0.5, 0.5), ZIndex = 95 })
+	Ui.fit(holder, 900, 620, { max = 1.2, min = 0.5 })
+	local box = Ui.frame(holder, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Theme.red, Corner = 20, Rotation = -1.2, Stroke = { Theme.ink, 6 } })
+	local scale = Ui.new("UIScale", { Parent = box, Scale = 0.3 })
+	Ui.title(box, "ADMIN " .. data.from, 24, { Size = UDim2.new(1, -40, 0, 34), Position = UDim2.fromOffset(20, 8), TextColor3 = Theme.gold, TextXAlignment = Enum.TextXAlignment.Center })
+	Ui.title(box, data.text, 27, { Size = UDim2.new(1, -40, 1, -52), Position = UDim2.fromOffset(20, 42), TextColor3 = Theme.white, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Center })
+	Ui.tween(scale, 0.35, { Scale = 1 }, Enum.EasingStyle.Back)
+	Sounds.play("Reveal")
+	task.delay(7, function()
+		if holder.Parent then
+			holder:Destroy()
+		end
 	end)
 end
 

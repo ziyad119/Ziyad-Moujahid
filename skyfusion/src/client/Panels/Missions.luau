@@ -19,9 +19,9 @@ return {
 	color = Theme.violet,
 	build = function(body)
 		local current = "daily"
-		local timer = Ui.text(body, "", 16, { Size = UDim2.fromOffset(330, 48), Position = UDim2.new(1, 0, 0, 0), AnchorPoint = Vector2.new(1, 0), TextXAlignment = Enum.TextXAlignment.Right, TextColor3 = Theme.inkSoft })
+		local timer = Ui.title(body, "", 19, { Size = UDim2.fromOffset(330, 48), Position = UDim2.new(1, 0, 0, 0), AnchorPoint = Vector2.new(1, 0), TextXAlignment = Enum.TextXAlignment.Right, TextColor3 = Theme.white })
 		local scroll = Ui.scroll(body, { Size = UDim2.fromOffset(960, 456), Position = UDim2.fromOffset(0, 60) })
-		Ui.new("UIPadding", { Parent = scroll, PaddingTop = UDim.new(0, 3), PaddingLeft = UDim.new(0, 3), PaddingBottom = UDim.new(0, 8) })
+		Ui.new("UIPadding", { Parent = scroll, PaddingTop = UDim.new(0, 5), PaddingLeft = UDim.new(0, 5), PaddingBottom = UDim.new(0, 8) })
 		Ui.list(scroll, 10)
 		local rows = {}
 
@@ -68,7 +68,7 @@ return {
 			local now = State.now()
 			local day = 86400
 			local left = if current == "daily" then day - now % day else 7 * day - (now + 3 * day) % (7 * day)
-			timer.Text = "Nouvelles missions dans " .. (if left > 2 * day then math.floor(left / day) .. " jours" else NumberFormat.time(left))
+			timer.Text = "Nouvelles dans " .. (if left > 2 * day then math.floor(left / day) .. " jours" else NumberFormat.time(left))
 		end
 
 		local signature
@@ -84,7 +84,7 @@ return {
 			else
 				for i, quest in ipairs(if current == "daily" then Quests.Daily else Quests.Weekly) do
 					if State.quests[current][quest.id] then
-						row(i, quest.id, icons[quest.stat] or "star", quest.text, "Récompense : " .. RewardText.list(quest.reward, State.stats.income), function()
+						row(i, quest.id, icons[quest.stat] or "star", quest.text, RewardText.list(quest.reward, State.stats.income), function()
 							Net.call("ClaimQuest", quest.id)
 						end)
 					end

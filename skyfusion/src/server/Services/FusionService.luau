@@ -68,8 +68,8 @@ local function plan(data, uids)
 		cooldown = math.ceil((Fusion.CooldownBase + Fusion.CooldownPerRarity * highestRarity) * (1 - 0.05 * speedLevel) * S.EventService.mult("fusionCooldown")),
 		outcomes = {},
 	}
-	local nextVariant = math.min(lowestVariant + 1, #Variants.List)
-	local variantChance = if lowestVariant < #Variants.List then Fusion.VariantChance[count] else 0
+	local nextVariant = if lowestVariant < Variants.LastFusion then lowestVariant + 1 else lowestVariant
+	local variantChance = if lowestVariant < Variants.LastFusion then Fusion.VariantChance[count] else 0
 	result.variants = {
 		{ variant = Variants.List[lowestVariant].id, chance = 100 - variantChance },
 	}

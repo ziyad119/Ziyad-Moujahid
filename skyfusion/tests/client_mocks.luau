@@ -56,24 +56,18 @@ function client.install(game, player)
 		end,
 	}
 	client.player = player
-	env.substitutions = {
+	for from, to in pairs({
 		["camera.ViewportSize"] = "TestClient.viewport",
 		["UserInputService.TouchEnabled"] = "TestClient.touch",
 		["UserInputService.KeyboardEnabled"] = "(not TestClient.touch)",
 		["Players.LocalPlayer"] = "TestClient.player",
-		[":Destroy()"] = ":TestDestroy()",
-	}
+	}) do
+		env.substitutions[from] = to
+	end
 
 	local function method(class, name, fn)
 		roblox.implementMethod(class, name, fn)
 	end
-	-- Dans Roblox, un objet détruit reste lisible et tous ses descendants perdent leur parent.
-	method("Instance", "TestDestroy", function(self)
-		for _, item in ipairs(self:GetDescendants()) do
-			item.Parent = nil
-		end
-		self.Parent = nil
-	end)
 	method("Workspace", "GetServerTimeNow", function()
 		return mocks.os.time()
 	end)

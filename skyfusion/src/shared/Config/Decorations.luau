@@ -27,9 +27,9 @@ local M = Enum.Material
 -- unlock : voir Util/Unlocks
 Decorations.Themes = {
 	{
-		id = "sky", name = "Base des nuages", desc = "Le style d'origine, clair et aérien.",
-		floor = { rgb("DCEBFA"), M.SmoothPlastic }, wall = { rgb("F7FBFF"), M.SmoothPlastic }, stairs = { rgb("9CCBF2"), M.SmoothPlastic },
-		platform = { rgb("2E4A8C"), M.SmoothPlastic }, trim = { rgb("35B7FF"), M.Neon }, light = { rgb("BFE8FF") }, statue = "none", particles = "none",
+		id = "sky", name = "Base en bois", desc = "Des planches, des clous et du courage.",
+		floor = { rgb("D69C5A"), M.WoodPlanks }, wall = { rgb("9A5B32"), M.Wood }, stairs = { rgb("E0AE6C"), M.WoodPlanks },
+		platform = { rgb("6E6A78"), M.Cobblestone }, trim = { rgb("FF4B3E"), M.SmoothPlastic }, light = { rgb("FFE2A0") }, statue = "none", particles = "none",
 	},
 	{
 		id = "volcanic", name = "Base volcanique", desc = "Basalte, lave et braises.", unlock = { kind = "stat", stat = "machineSeconds", goal = 900, text = "S'entraîner 15 minutes sur les machines" },
@@ -85,7 +85,7 @@ for _, creature in ipairs(Creatures.List) do
 		local dark = creature.primary:Lerp(Color3.new(0, 0, 0), 0.35)
 		table.insert(Decorations.Themes, {
 			id = "og_" .. creature.id,
-			name = "Domaine de " .. creature.name,
+			name = "Domaine de " .. creature.short,
 			desc = "Base entièrement décorée par " .. creature.name .. ".",
 			unlock = { kind = "creature", creature = creature.id, text = "Posséder " .. creature.name },
 			floor = { creature.primary:Lerp(creature.secondary, 0.25), M.Marble },

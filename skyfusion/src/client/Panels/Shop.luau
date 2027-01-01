@@ -1,4 +1,4 @@
--- Boutique : Lucky Blocks, marché aux créatures et Power Shop.
+-- Boutique : Lucky Blocks, marché aux créatures, Power Shop et codes promo.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("SkyFusion")
 local LuckyBlocks = require(Shared.Config.LuckyBlocks)
@@ -15,24 +15,25 @@ local Net = require(Lib.Net)
 local Preview = require(Lib.Preview)
 local Effects = require(Lib.Effects)
 local CreatureCard = require(Lib.CreatureCard)
+local CodesPage = require(Lib.CodesPage)
 local Theme = Ui.Theme
 
 -- ===== Lucky Blocks =====
 local function buildBlocks(page)
 	local selected = "Common"
-	local left = Ui.frame(page, { Size = UDim2.fromOffset(548, 456) })
-	Ui.grid(left, 130, 222, 9)
+	local left = Ui.frame(page, { Size = UDim2.fromOffset(548, 456), Position = UDim2.fromOffset(4, 4) })
+	Ui.grid(left, 128, 218, 11)
 	local cards = {}
 	local right = Ui.frame(page, { Name = "Detail", Size = UDim2.fromOffset(396, 456), Position = UDim2.fromOffset(564, 0), BackgroundColor3 = Theme.white, Corner = 22, Stroke = { Theme.line, 2 } })
 	local view
 	local name = Ui.title(right, "", 23, { Size = UDim2.fromOffset(230, 30), Position = UDim2.fromOffset(150, 14) })
-	local price = Ui.title(right, "", 22, { Size = UDim2.fromOffset(230, 26), Position = UDim2.fromOffset(150, 46), TextColor3 = Theme.mintDark })
+	local price = Ui.title(right, "", 22, { Size = UDim2.fromOffset(230, 26), Position = UDim2.fromOffset(150, 46), TextColor3 = Theme.cash })
 	local info = Ui.text(right, "", 15, { Size = UDim2.fromOffset(232, 42), Position = UDim2.fromOffset(150, 74), TextColor3 = Theme.inkSoft, TextWrapped = true })
-	Ui.title(right, "Chances exactes", 18, { Size = UDim2.fromOffset(200, 22), Position = UDim2.fromOffset(18, 126) })
+	Ui.title(right, "Chances", 20, { Size = UDim2.fromOffset(200, 22), Position = UDim2.fromOffset(18, 126) })
 	local luckChip = Ui.chip(right, "", Theme.mint, { Size = UDim2.fromOffset(112, 22), Position = UDim2.new(1, -18, 0, 126), AnchorPoint = Vector2.new(1, 0) })
 	local rows = Ui.frame(right, { Size = UDim2.fromOffset(360, 120), Position = UDim2.fromOffset(18, 154) })
 	Ui.list(rows, 5)
-	Ui.title(right, "Variantes", 18, { Size = UDim2.fromOffset(200, 22), Position = UDim2.fromOffset(18, 282) })
+	Ui.title(right, "Variantes", 20, { Size = UDim2.fromOffset(200, 22), Position = UDim2.fromOffset(18, 282) })
 	local variants = Ui.frame(right, { Size = UDim2.fromOffset(360, 56), Position = UDim2.fromOffset(18, 308) })
 	Ui.grid(variants, 117, 25, 4)
 
@@ -58,7 +59,7 @@ local function buildBlocks(page)
 			view:Destroy()
 		end
 		view = Preview.block(right, selected, { Size = UDim2.fromOffset(122, 112), Position = UDim2.fromOffset(16, 8) }, true)
-		name.Text = block.name
+		name.Text = Rarities.ById[block.id].name
 		price.Text = NumberFormat.money(block.price)
 		Ui.clear(rows)
 		for i, entry in ipairs(Formulas.blockOdds(block, State.stats.luck)) do
@@ -82,16 +83,16 @@ local function buildBlocks(page)
 		local free = State.blocks[selected] or 0
 		local unlocked = State.stats.rebirths >= block.rebirth
 		luckChip.Text = "Chance x" .. string.format("%.2f", State.stats.luck):gsub("%.", ",")
-		info.Text = if free > 0 then "Tu as " .. free .. " bloc(s) offert(s), utilisé(s) en premier."
-			elseif not unlocked then "Achat possible à partir du Rebirth " .. block.rebirth .. "."
-			else "Payé uniquement avec les SkyCoins gagnés en jeu."
+		info.Text = if free > 0 then free .. " gratuit(s) à ouvrir !"
+			elseif not unlocked then "Il te faut le Rebirth " .. block.rebirth
+			else ""
 		for amount, button in pairs({ [1] = one, [3] = three }) do
 			local paid = math.max(0, amount - free)
 			button.setEnabled(paid == 0 or (unlocked and State.stats.money >= paid * block.price))
 		end
 		for id, card in pairs(cards) do
-			card.stroke.Color = if id == selected then Theme.pink else Rarities.ById[id].color
-			card.stroke.Thickness = if id == selected then 5 else 2
+			card.stroke.Color = if id == selected then Theme.white else Theme.ink
+			card.stroke.Thickness = if id == selected then 6 else 3
 			local tokens = State.blocks[id] or 0
 			card.free.Visible = tokens > 0
 			card.free.Text = "x" .. tokens
@@ -108,13 +109,11 @@ local function buildBlocks(page)
 	end
 	for i, block in ipairs(LuckyBlocks.List) do
 		local rarity = Rarities.ById[block.id]
-		local card = Ui.frame(left, { Name = block.id, LayoutOrder = i, BackgroundColor3 = Theme.white, Corner = 18 })
-		local stroke = Ui.new("UIStroke", { Parent = card, Thickness = 2, Color = rarity.color })
-		local wash = Ui.frame(card, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Theme.white, Corner = 18 })
-		Ui.new("UIGradient", { Parent = wash, Rotation = 90, Color = ColorSequence.new(rarity.color:Lerp(Theme.white, 0.35), Theme.white) })
+		local card = Ui.frame(left, { Name = block.id, LayoutOrder = i, BackgroundColor3 = rarity.color, Corner = 18 })
+		local stroke = Ui.new("UIStroke", { Parent = card, Thickness = 3, Color = Theme.ink })
 		Preview.block(card, block.id, { Size = UDim2.fromOffset(122, 122), Position = UDim2.fromOffset(4, 10), ZIndex = 2 })
-		Ui.title(card, rarity.name, 19, { Size = UDim2.new(1, -8, 0, 24), Position = UDim2.fromOffset(4, 138), TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 3 })
-		Ui.title(card, NumberFormat.money(block.price), 19, { Size = UDim2.new(1, -8, 0, 24), Position = UDim2.fromOffset(4, 164), TextXAlignment = Enum.TextXAlignment.Center, TextColor3 = Theme.mintDark, ZIndex = 3 })
+		Ui.title(card, rarity.name, 21, { Size = UDim2.new(1, -4, 0, 24), Position = UDim2.fromOffset(2, 136), TextXAlignment = Enum.TextXAlignment.Center, TextColor3 = Theme.white, ZIndex = 3 })
+		Ui.title(card, NumberFormat.money(block.price), 23, { Size = UDim2.new(1, -4, 0, 26), Position = UDim2.fromOffset(2, 162), TextXAlignment = Enum.TextXAlignment.Center, TextColor3 = Theme.cash, ZIndex = 3 })
 		local lock = Ui.chip(card, "Rebirth " .. block.rebirth, Theme.ink, { Size = UDim2.fromOffset(96, 22), Position = UDim2.new(0.5, 0, 1, -28), AnchorPoint = Vector2.new(0.5, 0), ZIndex = 3 })
 		local free = Ui.chip(card, "", Theme.pink, { Size = UDim2.fromOffset(44, 26), Position = UDim2.new(1, -6, 0, 6), AnchorPoint = Vector2.new(1, 0), TextSize = 17, ZIndex = 4 })
 		cards[block.id] = { stroke = stroke, lock = lock, free = free }
@@ -137,10 +136,9 @@ end
 
 -- ===== Marché =====
 local function buildMarket(page)
-	local timer = Ui.title(page, "", 20, { Size = UDim2.fromOffset(600, 30) })
-	Ui.text(page, "Choisis exactement la créature que tu veux. Le stock change toutes les 5 minutes.", 16, { Size = UDim2.fromOffset(940, 22), Position = UDim2.fromOffset(0, 28), TextColor3 = Theme.inkSoft })
-	local list = Ui.frame(page, { Size = UDim2.fromOffset(960, 390), Position = UDim2.fromOffset(0, 62) })
-	Ui.grid(list, 150, 380, 12)
+	local timer = Ui.title(page, "", 26, { Size = UDim2.fromOffset(600, 34), TextColor3 = Theme.white })
+	local list = Ui.frame(page, { Size = UDim2.fromOffset(960, 390), Position = UDim2.fromOffset(3, 50) })
+	Ui.grid(list, 149, 390, 12)
 	local market
 	local slots = {}
 	local loading = false
@@ -295,7 +293,7 @@ return {
 	build = function(body)
 		local pages, controllers = {}, {}
 		local current = "Blocks"
-		local builders = { Blocks = buildBlocks, Market = buildMarket, Power = buildPower }
+		local builders = { Blocks = buildBlocks, Market = buildMarket, Power = buildPower, Codes = CodesPage }
 		for id in pairs(builders) do
 			pages[id] = Ui.frame(body, { Name = id, Size = UDim2.fromOffset(960, 458), Position = UDim2.fromOffset(0, 58), Visible = false })
 		end
@@ -309,7 +307,7 @@ return {
 			end
 			controllers[id].refresh(nil)
 		end
-		local select = Ui.tabs(body, { { id = "Blocks", name = "Lucky Blocks" }, { id = "Market", name = "Marché" }, { id = "Power", name = "Power Shop" } }, { size = UDim2.fromOffset(700, 48), width = 170, style = "pink", onSelect = show })
+		local select = Ui.tabs(body, { { id = "Blocks", name = "Lucky Blocks" }, { id = "Market", name = "Marché" }, { id = "Power", name = "Power Shop" }, { id = "Codes", name = "Codes" } }, { size = UDim2.fromOffset(760, 48), width = 178, textSize = 21, style = "pink", onSelect = show })
 		select(current, true)
 		return {
 			open = function(options)

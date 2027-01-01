@@ -3,11 +3,13 @@
 	Utilisation : lune run tests/server
 ]]
 local task = require("@lune/task")
+local CFrame_new = require("@lune/roblox").CFrame.new
 local env = require("./env")
 local mocks = require("./mocks")
 
 local function run()
 local game = env.load("build/SKYFUSION.rbxl")
+mocks.creatorId = 103
 mocks.install(game)
 mocks.speed = 40
 local warnings = {}
@@ -232,6 +234,11 @@ check("recette secrète non révélée", preview.ok and preview.result.outcomes[
 fused = ask(a, "Fuse", secret)
 check("recette secrète", fused.ok and fused.result.result.id == "vaporion" and fused.result.discovered, fused.message)
 da.fusionReadyAt = 0
+local cover = { giveMany("nuagin", 1)[1], giveMany("foudralion", 1)[1] }
+fused = ask(a, "Fuse", cover)
+check("recette du Lapilion", fused.ok and fused.result.result.id == "lapilion" and fused.result.discovered, fused.message)
+check("Lapilion absent des Lucky Blocks", Creatures.ById.lapilion.source == "fusion" and not table.find(Creatures.ByRarity.Mythic, Creatures.ById.lapilion))
+da.fusionReadyAt = 0
 check("fusion avec créature volée impossible", not ask(a, "Fuse", { secret[1], secret[2] }).ok)
 
 section("Rebirths et étages")
@@ -405,6 +412,178 @@ wait(2)
 check("6e joueur refusé", mocks.kicked[#mocks.kicked].player == extra and Data.get(extra) == nil)
 mocks.leave(extra)
 
+section("Un million de codes promo")
+local Codes = env.require(services.CodeService)
+local PromoCodes = env.require(Config.PromoCodes)
+check("exactement 1 000 000 de codes", PromoCodes.Total == 1000000, PromoCodes.Total)
+check("les 8 raretés ont des codes", #PromoCodes.List == #Rarities.List)
+check("codes prêts", Codes.ready())
+local seenCodes, wrong, doubles = {}, 0, 0
+for i = 0, 999999, 487 do
+	local code = Codes.code(i)
+	wrong += if Codes.numberOf(code) == i and #code == 18 then 0 else 1
+	doubles += if seenCodes[code] then 1 else 0
+	seenCodes[code] = true
+end
+check("codes valides et relus", wrong == 0, wrong)
+check("codes tous différents", doubles == 0, doubles)
+check("code inventé refusé", Codes.numberOf("SKY-AAAA-AAAA-AAAA") == nil)
+local common = Codes.code(12)
+check("code modifié refusé", Codes.numberOf(string.sub(common, 1, 17) .. (if string.sub(common, 18) == "A" then "B" else "A")) == nil)
+local codeBlocks = da.blocks.Legendary or 0
+local legendary = PromoCodes.ById.Legendary.first + 5
+local redeemed = ask(a, "RedeemCode", string.lower(Codes.code(legendary)))
+check("code légendaire accepté", redeemed.ok and redeemed.result.rarity == "Legendary" and da.blocks.Legendary == codeBlocks + 1, redeemed.message)
+check("même code refusé", not ask(a, "RedeemCode", Codes.code(legendary)).ok)
+local unique = Codes.code(PromoCodes.ById.OG.first)
+local otherPlayer = others[3]
+check("code OG : premier joueur servi", ask(a, "RedeemCode", unique).ok)
+local late = ask(otherPlayer, "RedeemCode", unique)
+check("code OG : le deuxième arrive trop tard", not late.ok and string.find(late.message, "Trop tard") ~= nil, late.message)
+check("code raté non décompté", (Data.get(otherPlayer).codesDay.count or 0) == 0 and countOf(Data.get(otherPlayer).codes) == 0)
+for i = 1, PromoCodes.PerDay - 2 do
+	check("code du jour " .. i, ask(a, "RedeemCode", Codes.code(100 + i)).ok)
+end
+local tooMany = ask(a, "RedeemCode", Codes.code(200))
+check("limite par jour", not tooMany.ok and string.find(tooMany.message, "par jour") ~= nil, tooMany.message)
+mocks.timeOffset += 86400
+check("nouveau jour, nouveaux codes", ask(a, "RedeemCode", Codes.code(200)).ok)
+
+section("Panneau admin")
+local Events = env.require(services.EventService)
+local Boss = env.require(services.BossService)
+local BossConfig = env.require(Config.Boss)
+local Wild = env.require(services.WildService)
+local AdminEvents = env.require(Config.AdminEvents)
+local owner, pal = others[1], others[2]
+local dp, downer = Data.get(pal), Data.get(owner)
+local function admin(command, payload)
+	return ask(owner, "Admin", command, payload or {})
+end
+check("état admin envoyé au propriétaire", ask(owner, "GetState").result.admin == true)
+check("les autres ne sont pas admin", ask(pal, "GetState").result.admin == false)
+local palMoney = dp.money
+for _, command in ipairs({ "info", "money", "give", "ban", "event", "codes", "say" }) do
+	check("refusé sans être admin : " .. command, not ask(pal, "Admin", command, { target = 104, amount = 1e9, id = "money", minutes = 5, rarity = "OG", page = 1, text = "x" }).ok)
+end
+check("rien gagné en trichant", dp.money < palMoney + 1e8 and next(mocks.banned) == nil)
+local info = admin("info")
+check("liste des joueurs", info.ok and #info.result.players >= 4, info.message)
+check("commande inconnue", not admin("nimporte").ok)
+check("argument invalide", not ask(owner, "Admin", "money", "texte").ok)
+check("donner un brainrot", admin("give", { target = 104, id = "pizzarino", variant = "Diamond", level = 7, amount = 2 }).ok)
+local gifts = 0
+for _, item in pairs(dp.creatures) do
+	gifts += if item.id == "pizzarino" and item.variant == "Diamond" and item.level == 7 then 1 else 0
+end
+check("brainrots reçus", gifts == 2, gifts)
+for _, bad in ipairs({ { target = 104, id = "nexistepas", variant = "Normal", level = 1, amount = 1 }, { target = 104, id = "tostino", variant = "Faux", level = 1, amount = 1 }, { target = 104, id = "tostino", variant = "Normal", level = 99, amount = 1 }, { target = 104, id = "tostino", variant = "Normal", level = 1, amount = 1e6 }, { target = 42, id = "tostino", variant = "Normal", level = 1, amount = 1 }, {} }) do
+	check("don invalide refusé", not admin("give", bad).ok)
+end
+check("mettre l'argent", admin("money", { target = 104, amount = 12345, set = true }).ok and dp.money >= 12345 and dp.money < 1e8, dp.money)
+palMoney = dp.money
+check("donner de l'argent", admin("money", { target = 104, amount = 5e9 }).ok and dp.money >= palMoney + 5e9)
+for _, bad in ipairs({ -5, 0 / 0, math.huge, "10" }) do
+	check("montant refusé " .. tostring(bad), not admin("money", { target = 104, amount = bad }).ok)
+end
+local rares = dp.blocks.Rare or 0
+check("offrir des blocs", admin("blocks", { target = 104, id = "Rare", amount = 3 }).ok and dp.blocks.Rare == rares + 3)
+check("offrir à tout le monde", admin("blocks", { target = 0, id = "Rare", amount = 1 }).ok and dp.blocks.Rare == rares + 4 and (downer.blocks.Rare or 0) >= 1)
+check("mettre les Rebirths", admin("rebirths", { target = 104, amount = 12 }).ok and dp.rebirths == 12 and Base.baseOf(pal):FindFirstChild("Floor3") ~= nil)
+check("redescendre les Rebirths", admin("rebirths", { target = 104, amount = 0 }).ok and dp.rebirths == 0 and Base.baseOf(pal):FindFirstChild("Floor2") == nil)
+for slot in pairs(dp.slots) do
+	check("aucune créature sur une place fermée", tonumber(slot) <= Rebirths.slots(0), slot)
+end
+check("bonus", admin("boost", { target = 104, kind = "income", minutes = 5 }).ok)
+check("bonus invalide", not admin("boost", { target = 104, kind = "vol", minutes = 5 }).ok)
+check("faire venir", admin("move", { target = 104, bring = true }).ok and (pal.Character:GetPivot().Position - owner.Character:GetPivot().Position).Magnitude < 15)
+check("aller voir", admin("move", { target = 104, bring = false }).ok)
+check("geler", admin("freeze", { target = 104 }).ok and pal.Character.HumanoidRootPart.Anchored)
+check("dégeler", admin("freeze", { target = 104 }).ok and not pal.Character.HumanoidRootPart.Anchored)
+check("impossible de geler un admin", not admin("freeze", { target = 103 }).ok)
+check("impossible de bannir un admin", not admin("ban", { target = 103, days = 1 }).ok)
+check("impossible de bannir tout le monde", not admin("ban", { target = 0, days = 1 }).ok)
+mocks.outbox = {}
+check("annonce", admin("say", { text = "Salut, pas méchant", all = true }).ok)
+local heard
+for _, message in ipairs(mocks.outbox) do
+	if message.event == "Effect" and message.args[1] == "Announce" then
+		heard = message.args[2].text
+	end
+end
+check("annonce filtrée par Roblox", heard == "Salut, pas #######", heard)
+check("annonce envoyée aux autres serveurs", #mocks.published == 1)
+mocks.onMessage({ Data = { job = "autre-serveur", action = "event", payload = { id = "money", seconds = 60 } } })
+check("événement reçu d'un autre serveur", Events.mult("income") >= 5)
+mocks.onMessage({ Data = { job = mocks.jobId, action = "stop", payload = {} } })
+check("son propre message est ignoré", Events.mult("income") >= 5)
+check("tout arrêter", admin("stop").ok and Events.mult("income") < 5)
+local incomeBefore = Economy.values(pal).income
+for _, event in ipairs(AdminEvents.List) do
+	check("admin abuse : " .. event.name, admin("event", { id = event.id, minutes = 5 }).ok)
+end
+check("argent x5 appliqué", Economy.values(pal).income >= incomeBefore * 2, Economy.values(pal).income / incomeBefore)
+check("lune : gravité", game:GetService("Workspace").Gravity < 100)
+check("géants", pal.Character:GetScale() > 2)
+check("événements envoyés", #ask(pal, "GetState").result.live.events == #AdminEvents.List)
+check("événement inconnu", not admin("event", { id = "rien", minutes = 5 }).ok)
+admin("stop")
+wait(2)
+check("gravité normale", game:GetService("Workspace").Gravity > 100)
+check("taille normale", math.abs(pal.Character:GetScale() - 1) < 0.01)
+check("pluie de blocs", admin("event", { id = "blocks", minutes = 1 }).ok)
+check("invasion", admin("event", { id = "invasion", minutes = 1 }).ok and Wild.count() == 12, Wild.count())
+check("lâcher un brainrot", admin("wild", { id = "lavatrico", variant = "Golden", amount = 1 }).ok and Wild.count() == 13)
+local target
+for _, model in ipairs(game:GetService("Workspace").SkyFusionWild:GetChildren()) do
+	if model:GetAttribute("Creature") == "lavatrico" or string.find(model:GetFullName(), "lavatrico") or (model:FindFirstChild("Label") and string.find(model.Label.TextLabel.Text, Creatures.ById.lavatrico.name)) then
+		target = model
+	end
+end
+check("brainrot visible sur la place", target ~= nil)
+local wildPrompt = target:FindFirstChildWhichIsA("ProximityPrompt", true)
+pal.Character.HumanoidRootPart.CFrame = target:GetPivot()
+a.Character.HumanoidRootPart.CFrame = target:GetPivot()
+local held = countOf(dp.creatures)
+env.signalOf(game:GetService("ProximityPromptService"), "PromptTriggered"):Fire(wildPrompt, pal)
+env.signalOf(game:GetService("ProximityPromptService"), "PromptTriggered"):Fire(wildPrompt, a)
+check("le premier l'attrape, une seule fois", countOf(dp.creatures) == held + 1 and Wild.count() == 12)
+check("maximum 30 sur la place", admin("wild", { id = "tostino", variant = "Normal", amount = 20 }).ok and Wild.count() == 30, Wild.count())
+check("place pleine refusée", not admin("wild", { id = "tostino", variant = "Normal", amount = 1 }).ok)
+local listing = admin("codes", { rarity = "OG", page = 13 })
+check("liste des codes", listing.ok and #listing.result.codes == 4 and listing.result.pages == 13, listing.message)
+check("le code montré marche", listing.ok and Codes.numberOf(listing.result.codes[1].code) == listing.result.codes[1].number - 1)
+check("page inexistante", not admin("codes", { rarity = "OG", page = 14 }).ok)
+
+section("Boss")
+local function bossDrops()
+	return ask(pal, "GetState").result.live.boss
+end
+check("boss lancé", admin("event", { id = "boss", minutes = 1 }).ok and Boss.view().hp ~= nil)
+check("vie envoyée au client", bossDrops().max == Boss.view().max)
+pal.Character.HumanoidRootPart.CFrame = Base.spawnCFrame(pal)
+check("trop loin pour frapper", not ask(pal, "HitBoss").ok)
+pal.Character.HumanoidRootPart.CFrame = CFrame_new(BossConfig.position)
+local fullHp, hitCount = Boss.view().hp, 0
+check("frapper", ask(pal, "HitBoss").ok and Boss.view().hp < fullHp)
+local palBlocks, rewardMoney = countOf(dp.blocks), dp.money
+while Boss.view().hp and hitCount < 900 do
+	hitCount += 1
+	if not mocks.request(pal, "HitBoss").ok then
+		wait(0.3)
+	end
+end
+check("boss vaincu", Boss.view().hp == nil, hitCount)
+check("récompense du boss", dp.money > rewardMoney and countOf(dp.blocks) >= palBlocks)
+check("boss absent : rien à frapper", not ask(pal, "HitBoss").ok)
+check("boss relançable", Boss.spawn() and not Boss.spawn())
+wait(BossConfig.duration + 5)
+check("le boss s'enfuit", Boss.view().hp == nil)
+check("bannir", admin("ban", { target = 104, days = 1 }).ok and mocks.banned[104] == 86400)
+check("débannir", admin("unban", { id = 104 }).ok and mocks.banned[104] == nil)
+check("exclure", admin("kick", { target = 104 }).ok and mocks.kicked[#mocks.kicked].player == pal)
+check("journal rempli", #admin("info").result.journal > 15)
+
 section("Sauvegarde et rechargement")
 local snapshotMoney, rebirthsA, creaturesA = da.money, da.rebirths, countOf(da.creatures)
 mocks.leave(a)
@@ -423,14 +602,16 @@ check("créature de départ non redonnée", countOf(da.creatures) == creaturesA)
 check("étages reconstruits", Base.baseOf(a):FindFirstChild("Floor3") ~= nil)
 
 section("Gains hors ligne")
-local reserve = da.reserve
+local held = da.reserve + da.money
 mocks.leave(a)
 wait(3)
 mocks.timeOffset += 3600
 a = mocks.join(101)
 wait(4)
 da = Data.get(a)
-check("réserve remplie pendant l'absence", da.reserve > reserve and da.reserve > 1000, da.reserve)
+-- Le robot collecteur peut déjà avoir vidé la réserve dans l'argent : on compte les deux.
+local gained = da.reserve + da.money - held
+check("gains pendant l'absence", gained > Economy.values(a).income * 600, gained)
 
 section("Verrou de session et pannes")
 mocks.stores.SkyFusion_Players_v1.player_200 = { data = { money = 77 }, session = { job = "autre-serveur", time = mocks.os.time() + 600 } }

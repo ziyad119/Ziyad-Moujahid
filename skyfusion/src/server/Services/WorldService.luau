@@ -33,6 +33,8 @@ local function near(player, position, distance)
 	return root ~= nil and (root.CFrame.Position - position).Magnitude <= distance
 end
 
+WorldService.near = near
+
 local function teleport(player, cframe)
 	local character = player.Character
 	if character and rootOf(player) then
@@ -199,7 +201,11 @@ function WorldService.applyCharacter(player)
 	if not data or not humanoid then
 		return
 	end
-	humanoid.WalkSpeed = GameConfig.BaseWalkSpeed * (if data.items.boots then 1.4 else 1)
+	humanoid.WalkSpeed = GameConfig.BaseWalkSpeed * (if data.items.boots then 1.4 else 1) * S.EventService.mult("speed")
+	local scale = S.EventService.mult("scale")
+	if math.abs(character:GetScale() - scale) > 0.01 then
+		character:ScaleTo(scale)
+	end
 	for _, child in ipairs(character:GetChildren()) do
 		if child.Name == "SkyFusionGear" then
 			child:Destroy()

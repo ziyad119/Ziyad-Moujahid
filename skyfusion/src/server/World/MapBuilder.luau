@@ -157,32 +157,36 @@ local function bridge(parent, from, to)
 		if i % 2 == 0 then
 			for _, side in ipairs({ -1, 1 }) do
 				Kit.block(parent, origin * CF(side * 6.3, 2, 0), V3(0.9, 4, 0.9), hex("8A5A3B"), M.Wood)
-				Kit.ball(parent, origin * CF(side * 6.3, 4.4, 0), 1.3, SKY, M.Neon, { collide = false, shadow = false })
+				Kit.ball(parent, origin * CF(side * 6.3, 4.4, 0), 1.5, hex("D64533"), M.Wood, { collide = false, shadow = false })
 			end
 		end
 	end
 end
 
 local function lamp(parent, cf)
-	Kit.disc(parent, cf * CF(0, 0.5, 0), 2.4, 1, INK)
-	Kit.disc(parent, cf * CF(0, 5, 0), 0.8, 9, WHITE)
+	Kit.disc(parent, cf * CF(0, 0.5, 0), 2.6, 1, hex("77707F"), M.Cobblestone)
+	Kit.block(parent, cf * CF(0, 5, 0), V3(0.9, 9, 0.9), hex("7A4A2A"), M.Wood)
+	Kit.block(parent, cf * CF(0, 12, 0), V3(4, 0.7, 4), hex("D64533"), M.WoodPlanks)
 	local bulb = Kit.ball(parent, cf * CF(0, 10.4, 0), 2.6, hex("FFF1B8"), M.Neon, { shadow = false })
-	Kit.ring(parent, cf * CF(0, 10.4, 0), 2, 8, 0.35, GOLD, M.Foil, { collide = false })
-	Kit.light(bulb, hex("FFE9A8"), 22, 0.7)
+		Kit.light(bulb, hex("FFE9A8"), 22, 0.7)
 end
 
 -- ===== Bâtiments =====
 
-local function buildingBase(parent, origin, width, depth, color)
-	Kit.block(parent, origin * CF(0, 0.5, 0), V3(width, 1, depth), hex("E4EEF9"), nil, { name = "Dalle" })
-	Kit.block(parent, origin * CF(0, 0.3, 0), V3(width + 3, 0.6, depth + 3), color, nil)
-	Kit.block(parent, origin * CF(0, 0.45, -depth / 2 - 4), V3(18, 0.5, 6), hex("E4EEF9"))
+local function buildingBase(parent, origin, width, depth)
+	Kit.block(parent, origin * CF(0, 0.5, 0), V3(width, 1, depth), hex("C98E55"), M.WoodPlanks, { name = "Dalle" })
+	Kit.block(parent, origin * CF(0, 0.3, 0), V3(width + 3, 0.6, depth + 3), hex("77707F"), M.Cobblestone)
+	Kit.block(parent, origin * CF(0, 0.45, -depth / 2 - 4), V3(18, 0.5, 6), hex("E0AE6C"), M.WoodPlanks)
 end
 
 local function titleBoard(parent, cf, width, height, text, color, background)
-	local board = Kit.block(parent, cf, V3(width, height, 1.4), background or INK, nil, { name = "Enseigne" })
-	Kit.block(parent, cf * CF(0, height / 2 + 0.3, 0), V3(width + 1, 0.8, 1.9), color, M.Neon, { collide = false })
-	Kit.block(parent, cf * CF(0, -height / 2 - 0.3, 0), V3(width + 1, 0.8, 1.9), color, M.Neon, { collide = false })
+	-- Panneau de bois peint, cloué un peu de travers.
+	cf *= ANG(0, 0, rad(1.6))
+	local board = Kit.block(parent, cf, V3(width, height, 1.4), background or color:Lerp(INK, 0.12), M.SmoothPlastic, { name = "Enseigne" })
+	for _, side in ipairs({ -1, 1 }) do
+		Kit.block(parent, cf * CF(0, side * height / 2, 0) * ANG(0, 0, rad(side * 0.5)), V3(width + 2.4, 1.3, 2), hex("7A4A2A"), M.Wood, { collide = false })
+		Kit.block(parent, cf * CF(side * width / 2, 0, 0), V3(1.3, height + 2.2, 2.1), hex("7A4A2A"), M.Wood, { collide = false })
+	end
 	local gui = Kit.sign(board, Enum.NormalId.Front, 24)
 	Kit.label(gui, { text = text, size = UDim2.fromScale(0.94, 0.78), position = UDim2.fromScale(0.03, 0.11) })
 	return board
@@ -202,14 +206,14 @@ end
 
 local function luckyShop(parent, origin)
 	local shop = Kit.model(parent, "BoutiqueLuckyBlocks")
-	buildingBase(shop, origin, 74, 34, GOLD)
-	Kit.block(shop, origin * CF(0, 11, 16), V3(74, 20, 2), hex("FFF3D6"))
+	buildingBase(shop, origin, 74, 34)
+	Kit.block(shop, origin * CF(0, 11, 16), V3(74, 20, 2), hex("E58A3C"), M.WoodPlanks)
 	for _, side in ipairs({ -1, 1 }) do
-		Kit.block(shop, origin * CF(side * 36, 11, 8), V3(2, 20, 16), hex("FFF3D6"))
-		Kit.block(shop, origin * CF(side * 36, 11, -15), V3(2.6, 20, 2.6), PINK)
+		Kit.block(shop, origin * CF(side * 36, 11, 8), V3(2, 20, 16), hex("E58A3C"), M.WoodPlanks)
+		Kit.block(shop, origin * CF(side * 36, 11, -15), V3(2.6, 20, 2.6), hex("7A4A2A"), M.Wood)
 	end
-	Kit.block(shop, origin * CF(0, 21.6, 1), V3(78, 1.6, 36), INK)
-	awning(shop, origin, 76, 20, -20, PINK, hex("FFFFFF"))
+	Kit.block(shop, origin * CF(0, 21.6, 1), V3(78, 1.6, 36), hex("B93226"), M.WoodPlanks)
+	awning(shop, origin, 76, 20, -20, hex("E8392E"), hex("FFFFFF"))
 	titleBoard(shop, origin * CF(0, 28, -15), 56, 10, "LUCKY BLOCKS", GOLD)
 	-- Grand bloc tournant sur le toit.
 	local giant = Kit.luckyBlock(shop, origin * CF(0, 42, 4) * ANG(rad(18), rad(30), 0), 15, GOLD, hex("E27A00"))
@@ -235,12 +239,12 @@ local function luckyShop(parent, origin)
 	end
 	-- Marché aux créatures, sur le côté.
 	local market = origin * CF(-52, 0, -6)
-	Kit.block(shop, market * CF(0, 0.4, 0), V3(20, 0.8, 18), hex("E4EEF9"))
+	Kit.block(shop, market * CF(0, 0.4, 0), V3(20, 0.8, 18), hex("C98E55"), M.WoodPlanks)
 	Kit.block(shop, market * CF(0, 2.6, -2), V3(16, 3.6, 4), hex("B9774A"), M.WoodPlanks)
 	Kit.block(shop, market * CF(0, 4.6, -2), V3(17, 0.6, 5), hex("E9B873"), M.WoodPlanks)
 	for _, side in ipairs({ -1, 1 }) do
-		Kit.block(shop, market * CF(side * 8.6, 6.5, -3), V3(1, 12, 1), WHITE)
-		Kit.block(shop, market * CF(side * 8.6, 6.5, 6), V3(1, 12, 1), WHITE)
+		Kit.block(shop, market * CF(side * 8.6, 6.5, -3), V3(1, 12, 1), hex("7A4A2A"), M.Wood)
+		Kit.block(shop, market * CF(side * 8.6, 6.5, 6), V3(1, 12, 1), hex("7A4A2A"), M.Wood)
 	end
 	awning(shop, market, 20, 12.5, 0, MINT, hex("FFFFFF"))
 	titleBoard(shop, market * CF(0, 16, -3.5), 20, 5, "MARCHÉ", MINT)
@@ -284,13 +288,13 @@ end
 
 local function powerShop(parent, origin)
 	local shop = Kit.model(parent, "PowerShop")
-	buildingBase(shop, origin, 50, 32, SKY)
-	local metal = hex("2B3470")
-	Kit.block(shop, origin * CF(0, 10, 15), V3(50, 18, 2), metal, M.Metal)
+	buildingBase(shop, origin, 50, 32)
+	local metal = hex("3766C8")
+	Kit.block(shop, origin * CF(0, 10, 15), V3(50, 18, 2), metal, M.DiamondPlate)
 	for _, side in ipairs({ -1, 1 }) do
-		Kit.block(shop, origin * CF(side * 24, 10, 6), V3(2, 18, 18), metal, M.Metal)
+		Kit.block(shop, origin * CF(side * 24, 10, 6), V3(2, 18, 18), metal, M.DiamondPlate)
 		for i = 0, 3 do
-			Kit.block(shop, origin * CF(side * 25.1, 4 + i * 4, 6), V3(0.4, 0.7, 17), SKY, M.Neon, { collide = false, shadow = false })
+			Kit.block(shop, origin * CF(side * 25.1, 4 + i * 4, 6), V3(0.4, 0.7, 17), GOLD, M.SmoothPlastic, { collide = false, shadow = false })
 		end
 		-- Bobines d'énergie.
 		local coil = origin * CF(side * 19, 1, -11)
@@ -300,12 +304,12 @@ local function powerShop(parent, origin)
 		end
 		Kit.ball(shop, coil * CF(0, 9.6, 0), 3.4, hex("9BE7FF"), M.Neon, { shadow = false })
 	end
-	Kit.block(shop, origin * CF(0, 19.6, 2), V3(54, 1.4, 30), INK, M.Metal)
-	Kit.block(shop, origin * CF(0, 20.6, -12.6), V3(54, 0.6, 0.8), SKY, M.Neon, { collide = false })
+	Kit.block(shop, origin * CF(0, 19.6, 2), V3(54, 1.4, 30), hex("4A4658"), M.DiamondPlate)
+	Kit.block(shop, origin * CF(0, 20.6, -12.6), V3(54, 1, 0.8), GOLD, M.SmoothPlastic, { collide = false })
 	titleBoard(shop, origin * CF(0, 26, -12), 44, 9, "POWER SHOP", SKY)
 	-- Comptoir et vendeur.
-	Kit.block(shop, origin * CF(0, 2.9, 1), V3(20, 3.8, 4), hex("E4EEF9"), M.Metal)
-	Kit.block(shop, origin * CF(0, 4.9, 1), V3(21, 0.4, 5), SKY, M.Neon, { collide = false })
+	Kit.block(shop, origin * CF(0, 2.9, 1), V3(20, 3.8, 4), hex("9A5B32"), M.WoodPlanks)
+	Kit.block(shop, origin * CF(0, 4.9, 1), V3(21, 0.5, 5), hex("E0AE6C"), M.Wood, { collide = false })
 	animated(shop, "turbinet", origin * CF(0, 1.6, 7), 1.5)
 	local counter = Kit.block(shop, origin * CF(0, 4, -1), V3(10, 3, 3), WHITE, nil, { alpha = 1, collide = false, shadow = false })
 	local prompt = Kit.prompt(counter, "Améliorer", "Power Shop", 0, 15)
@@ -324,9 +328,9 @@ end
 
 local function codeShop(parent, origin)
 	local shop = Kit.model(parent, "EspaceCodes")
-	buildingBase(shop, origin, 42, 30, MINT)
+	buildingBase(shop, origin, 42, 30)
 	-- Une arche géante autour d'un terminal.
-	Kit.ring(shop, origin * CF(0, 7, 8), 15, 26, 3, { MINT, WHITE }, nil, { upright = true, depth = 3 })
+	Kit.ring(shop, origin * CF(0, 7, 8), 15, 26, 3, { MINT, GOLD }, M.Brick, { upright = true, depth = 3 })
 	Kit.block(shop, origin * CF(0, 8, 9), V3(24, 15, 1.4), INK)
 	local screen = Kit.block(shop, origin * CF(0, 9, 8), V3(21, 11, 0.6), hex("0E3B34"))
 	local gui = Kit.sign(screen, Enum.NormalId.Front, 30)
@@ -344,7 +348,7 @@ local function codeShop(parent, origin)
 		Kit.egg(shop, gift * CF(-0.9, 6.6, 0) * ANG(0, 0, rad(-30)), V3(2, 1.2, 1), GOLD)
 	end
 	titleBoard(shop, origin * CF(0, 27, 8), 34, 8, "CODES", MINT)
-	local console = Kit.block(shop, origin * CF(0, 2.6, 2), V3(9, 3.4, 3), hex("E4EEF9"))
+	local console = Kit.block(shop, origin * CF(0, 2.6, 2), V3(9, 3.4, 3), hex("9A5B32"), M.WoodPlanks)
 	Kit.block(shop, origin * CF(0, 4.6, 1.6) * ANG(rad(-20), 0, 0), V3(8.4, 0.4, 3.4), MINT, M.Neon, { collide = false })
 	local prompt = Kit.prompt(console, "Entrer un code", "Terminal", 0, 15)
 	prompt:SetAttribute("Panel", "Codes")
@@ -354,7 +358,7 @@ end
 
 local function fusionLab(parent, origin)
 	local lab = Kit.model(parent, "LaboratoireFusion")
-	buildingBase(lab, origin, 56, 36, PINK)
+	buildingBase(lab, origin, 56, 36)
 	local glass = hex("D8F4FF")
 	-- Réacteur central sous un dôme.
 	Kit.disc(lab, origin * CF(0, 1.6, 4), 20, 1.4, INK, M.Metal)
@@ -384,7 +388,7 @@ local function fusionLab(parent, origin)
 	end
 	Kit.disc(lab, origin * CF(0, 17, 4), 8, 2.4, hex("3A3F78"), M.Metal)
 	titleBoard(lab, origin * CF(0, 24, 4), 46, 8, "LABO DE FUSION", PINK)
-	local console = Kit.block(lab, origin * CF(0, 2.8, -11), V3(8, 3.6, 2.6), hex("E4EEF9"))
+	local console = Kit.block(lab, origin * CF(0, 2.8, -11), V3(8, 3.6, 2.6), hex("9A5B32"), M.WoodPlanks)
 	Kit.block(lab, origin * CF(0, 4.8, -11.4) * ANG(rad(-22), 0, 0), V3(7.4, 0.4, 3), PINK, M.Neon, { collide = false })
 	local prompt = Kit.prompt(console, "Fusionner", "Laboratoire", 0, 15)
 	prompt:SetAttribute("Panel", "Fusion")
@@ -394,10 +398,10 @@ end
 local function rebirthShrine(parent, origin)
 	local shrine = Kit.model(parent, "SanctuaireRebirth")
 	for i = 0, 3 do
-		Kit.disc(shrine, origin * CF(0, 0.6 + i * 1.2, 2), 50 - i * 9, 1.2, if i % 2 == 0 then hex("F1E6FF") else hex("D9C4FF"), M.Marble)
+		Kit.disc(shrine, origin * CF(0, 0.6 + i * 1.2, 2), 50 - i * 9, 1.2, if i % 2 == 0 then hex("A78BD6") else hex("8A6CC0"), M.Brick)
 	end
 	-- Rampe d'accès.
-	Kit.block(shrine, origin * CF(0, 2.1, -20) * ANG(rad(-15.5), 0, 0) * ANG(0, rad(180), 0), V3(12, 0.8, 19), hex("F1E6FF"), M.Marble)
+	Kit.block(shrine, origin * CF(0, 2.1, -20) * ANG(rad(-15.5), 0, 0) * ANG(0, rad(180), 0), V3(12, 0.8, 19), hex("A78BD6"), M.Brick)
 	local portal = origin * CF(0, 16, 6)
 	Kit.ring(shrine, portal, 10.5, 24, 2.2, { VIOLET, hex("C9A8FF") }, M.Marble, { upright = true, depth = 2.4 })
 	Kit.disc(shrine, portal * ANG(rad(90), 0, 0), 19, 0.4, hex("B98CFF"), M.Neon, { alpha = 0.35, collide = false, shadow = false })
@@ -406,7 +410,7 @@ local function rebirthShrine(parent, origin)
 	Kit.particles(heart, { color = hex("D9C4FF"), rate = 20, size = 0.9, speed = 8, life = 2, spread = 180 })
 	for i = 1, 6 do
 		local pillar = origin * ANG(0, rad(i * 60 + 30), 0) * CF(0, 0, -20) * CF(0, 0, 2)
-		Kit.disc(shrine, pillar * CF(0, 9, 0), 2.6, 15, hex("F8F2FF"), M.Marble)
+		Kit.disc(shrine, pillar * CF(0, 9, 0), 2.6, 15, hex("8A6CC0"), M.Cobblestone)
 		Kit.block(shrine, pillar * CF(0, 18, 0) * ANG(rad(45), 0, rad(45)), V3(2.4, 2.4, 2.4), VIOLET, M.Neon, { collide = false, shadow = false })
 	end
 	titleBoard(shrine, origin * CF(0, 32, 6), 34, 8, "REBIRTH", VIOLET)
@@ -437,10 +441,10 @@ end
 local function leaderboard(parent, origin, id, title, color)
 	local model = Kit.model(parent, "Classement_" .. id)
 	for _, side in ipairs({ -1, 1 }) do
-		Kit.block(model, origin * CF(side * 13.6, 13, 0), V3(2, 26, 2.4), color)
-		Kit.ball(model, origin * CF(side * 13.6, 27, 0), 3.2, GOLD, M.Neon, { shadow = false })
+		Kit.block(model, origin * CF(side * 13.6, 13, 0), V3(2.2, 26, 2.4), hex("7A4A2A"), M.Wood)
+		Kit.ball(model, origin * CF(side * 13.6, 27, 0), 3.2, color, M.SmoothPlastic, { shadow = false })
 	end
-	Kit.block(model, origin * CF(0, 1, 0.4), V3(32, 2, 5), INK)
+	Kit.block(model, origin * CF(0, 1, 0.4), V3(32, 2, 5), hex("77707F"), M.Cobblestone)
 	local screen = Kit.block(model, origin * CF(0, 13.4, 0), V3(25.4, 22.6, 1.2), hex("131742"), nil, { name = "Screen" })
 	screen:SetAttribute("Board", id)
 	screen:SetAttribute("Title", title)
@@ -451,9 +455,8 @@ end
 
 local function podium(parent)
 	local model = Kit.model(parent, "Podium")
-	Kit.disc(model, CF(0, 0.8, 0), 46, 1.6, hex("E4EEF9"), M.Marble)
-	Kit.disc(model, CF(0, 1.7, 0), 41, 0.4, SKY, M.Neon, { collide = false })
-	Kit.disc(model, CF(0, 1.9, 0), 39.5, 0.6, INK)
+	Kit.disc(model, CF(0, 0.8, 0), 46, 1.6, hex("8E8794"), M.Cobblestone)
+	Kit.disc(model, CF(0, 1.9, 0), 41, 0.6, hex("B93226"), M.Fabric)
 	local medals = { { 0, 0, 7, hex("FFC93C") }, { -11.5, 2, 4.6, hex("C8D4E6") }, { 11.5, 2, 3.2, hex("D9884A") } }
 	for rank, medal in ipairs(medals) do
 		local stand = Kit.disc(model, CF(medal[1], 2 + medal[3] / 2, medal[2]), 9.4, medal[3], medal[4], M.Foil, { name = "Stand" .. rank })
@@ -608,19 +611,25 @@ end
 local function hubIsland(parent)
 	local rng = Random.new(2024)
 	local ground = Kit.model(parent, "IleCentrale")
-	islandBody(ground, CF(), ISLAND_RADIUS, hex("86D96B"), hex("B5794A"), hex("8C7BA8"), rng)
+	islandBody(ground, CF(), ISLAND_RADIUS, hex("6CC644"), hex("B5794A"), hex("8C7BA8"), rng)
 	-- Place et chemins.
-	Kit.disc(ground, CF(0, 0.15, 0), 152, 0.5, hex("DDE8F7"), M.SmoothPlastic)
-	Kit.disc(ground, CF(0, 0.25, 0), 140, 0.5, hex("F4F8FF"), M.SmoothPlastic)
-	Kit.disc(ground, CF(0, 0.35, 0), 84, 0.5, hex("CFE3FA"), M.SmoothPlastic)
-	Kit.ring(ground, CF(0, 0.5, 0), 56, 40, 1.6, { SKY, WHITE }, M.Neon, { depth = 0.3, collide = false, shadow = false })
+	Kit.disc(ground, CF(0, 0.15, 0), 152, 0.5, hex("8E8794"), M.Cobblestone)
+	Kit.disc(ground, CF(0, 0.25, 0), 143, 0.5, hex("E3B97A"), M.Sand)
+	Kit.disc(ground, CF(0, 0.35, 0), 84, 0.5, hex("C98E55"), M.WoodPlanks)
+	Kit.ring(ground, CF(0, 0.5, 0), 43, 44, 2, { hex("8E8794"), hex("A79FAD"), hex("77707F") }, M.Cobblestone, { depth = 0.3, collide = false, shadow = false })
 	for i = 0, 9 do
 		local angle = i * 36
 		local stop = if i % 2 == 0 then BASE_RADIUS - 30 else 138
 		local length = stop - 68
-		Kit.block(ground, at(angle, 68 + length / 2, 0.12), V3(16, 0.5, length), hex("E4EEF9"))
+		Kit.block(ground, at(angle, 68 + length / 2, 0.12), V3(16, 0.5, length), hex("E3B97A"), M.Sand)
 		for _, side in ipairs({ -1, 1 }) do
-			Kit.block(ground, at(angle, 68 + length / 2, 0.2) * CF(side * 8.3, 0, 0), V3(0.9, 0.6, length), hex("9CCBF2"))
+			-- Bordure de pierres toutes différentes.
+			local z = 9 - length / 2 -- après le bord de la place
+			while z < length / 2 do
+				local size = rng:NextNumber(3.6, 7)
+				Kit.block(ground, at(angle, 68 + length / 2, 0.2) * CF(side * (8.4 + rng:NextNumber(-0.3, 0.3)), 0, z + size / 2) * ANG(0, rad(rng:NextNumber(-7, 7)), 0), V3(rng:NextNumber(1.3, 2.1), rng:NextNumber(0.6, 1.3), size - 0.4), hex("8E8794"):Lerp(hex("B8AFA6"), rng:NextNumber()), M.Cobblestone, { collide = false, shadow = false })
+				z += size
+			end
 			if i % 2 == 0 then
 				lamp(ground, at(angle, 100) * CF(side * 12, 0, 0))
 			end
@@ -663,7 +672,7 @@ local function hubIsland(parent)
 		local radius = rng:NextNumber(112, ISLAND_RADIUS - 16)
 		local nearest = math.abs((angle + 18) % 36 - 18) -- écart avec le chemin le plus proche
 		local sideways = math.sin(rad(nearest)) * radius
-		local onBuilding = radius < 214 and sideways < 50
+		local onBuilding = radius < 214 and sideways < 68 -- le marché dépasse de la boutique
 		local onFall = false
 		for _, fall in ipairs({ 18, 162, 234, 306 }) do
 			local gap = math.abs((angle - fall + 180) % 360 - 180)
@@ -704,7 +713,7 @@ local function hubIsland(parent)
 	for i, angle in ipairs({ 90, 270 }) do
 		local islet = Kit.model(parent, if i == 1 then "JardinDeCristaux" else "Belvedere")
 		local center = at(angle, ISLAND_RADIUS + 92, 6)
-		islandBody(islet, center, 40, if i == 1 then hex("A98BE8") else hex("86D96B"), hex("B5794A"), hex("8C7BA8"), rng)
+		islandBody(islet, center, 40, if i == 1 then hex("A98BE8") else hex("6CC644"), hex("B5794A"), hex("8C7BA8"), rng)
 		bridge(islet, at(angle, ISLAND_RADIUS - 4).Position, at(angle, ISLAND_RADIUS + 54, 6).Position)
 		if i == 1 then
 			for j = 1, 6 do
@@ -716,7 +725,7 @@ local function hubIsland(parent)
 				tree(islet, center * ANG(0, rad(j * 72), 0) * CF(0, 0, -28), "pink", 1.1, rng)
 			end
 			animated(islet, "draconuee", center * CF(0, 2.4, 8), 2.4)
-			Kit.disc(islet, center * CF(0, 1, 8), 18, 2.4, hex("E4EEF9"), M.Marble)
+			Kit.disc(islet, center * CF(0, 1, 8), 18, 2.4, hex("8E8794"), M.Cobblestone)
 			for j = 1, 2 do
 				harvestCrystal(islet, center * CF(if j == 1 then -16 else 16, 0, -14), "hub", 14 + j, MINT)
 			end

@@ -35,15 +35,17 @@ local WorldFx = require(Lib.WorldFx)
 local Boards = require(Lib.Boards)
 local CreatureAnimator = require(Lib.CreatureAnimator)
 local NumberFormat = require(ReplicatedStorage.SkyFusion.Util.NumberFormat)
+local Boss = require(ReplicatedStorage.SkyFusion.Config.Boss)
+local AdminEvents = require(ReplicatedStorage.SkyFusion.Config.AdminEvents)
 local Theme = Ui.Theme
 
 -- ===== Écran de chargement =====
 local loading = Ui.frame(gui, { Name = "Loading", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Theme.sky, ZIndex = 200 })
-Ui.new("UIGradient", { Parent = loading, Rotation = 90, Color = ColorSequence.new(Color3.fromHex("FFFFFF"), Color3.fromHex("BFE6FF")) })
+Ui.new("UIGradient", { Parent = loading, Rotation = 90, Color = ColorSequence.new(Color3.fromHex("FFFFFF"), Color3.fromHex("9AD6FF")) })
 local loadingBox = Ui.frame(loading, { Size = UDim2.fromOffset(700, 240), Position = UDim2.fromScale(0.5, 0.5), AnchorPoint = Vector2.new(0.5, 0.5) })
 Ui.fit(loadingBox, 760, 300)
-Ui.title(loadingBox, "SKYFUSION", 104, { Size = UDim2.new(1, 0, 0, 130), TextColor3 = Theme.white, TextXAlignment = Enum.TextXAlignment.Center, Stroke = { Theme.ink, 6, text = true } })
-local loadingText = Ui.title(loadingBox, "Ta base arrive dans le ciel…", 28, { Size = UDim2.new(1, 0, 0, 40), Position = UDim2.fromOffset(0, 142), TextXAlignment = Enum.TextXAlignment.Center })
+Ui.title(loadingBox, "SKYFUSION", 130, { Rotation = -2, Size = UDim2.new(1, 0, 0, 130), TextColor3 = Theme.white, TextXAlignment = Enum.TextXAlignment.Center, Stroke = { Theme.ink, 9, text = true } })
+local loadingText = Ui.title(loadingBox, "Ça charge…", 34, { TextColor3 = Theme.white, Size = UDim2.new(1, 0, 0, 40), Position = UDim2.fromOffset(0, 142), TextXAlignment = Enum.TextXAlignment.Center })
 
 -- ===== Modules =====
 Notifier.init(gui)
@@ -94,6 +96,19 @@ local effects = {
 		Effects.travel(data.name)
 	end,
 	Leaderboards = State.setBoards,
+	BossHp = State.setBoss,
+	BossHit = function(data)
+		Sounds.play("Hit")
+		local offset = Vector3.new(math.random(-50, 50) / 10, math.random(90, 200) / 10, -4)
+		WorldFx.floatText(Boss.position + offset, "-" .. NumberFormat.short(data.damage), Color3.fromHex("FF5A4A"))
+		WorldFx.burst(Boss.position + offset, Theme.red, 10, 16)
+	end,
+	BossDown = function()
+		Sounds.play("Boom")
+		WorldFx.shake(1.2, 0.9)
+		WorldFx.burst(Boss.position + Vector3.new(0, 12, 0), Theme.gold, 120, 60)
+	end,
+	Announce = Effects.announce,
 }
 Net.remotes.Effect.OnClientEvent:Connect(function(name, data)
 	if effects[name] then
@@ -106,6 +121,22 @@ ProximityPromptService.PromptTriggered:Connect(function(prompt, player)
 	local panel = prompt:GetAttribute("Panel")
 	if panel and player == Players.LocalPlayer then
 		App.open(panel, { Tab = prompt:GetAttribute("Tab"), Focus = prompt:GetAttribute("Focus") })
+	end
+end)
+
+-- ===== Ciel arc-en-ciel (événement admin) =====
+local tint = Instance.new("ColorCorrectionEffect")
+tint.Name = "SkyFusionTint"
+tint.Parent = game:GetService("Lighting")
+game:GetService("RunService").RenderStepped:Connect(function()
+	local active = false
+	for _, entry in ipairs(State.live.events) do
+		active = active or (AdminEvents.ById[entry.id].sky and entry.expires > State.now())
+	end
+	if active then
+		tint.TintColor = Color3.fromHSV(os.clock() * 0.15 % 1, 0.4, 1)
+	elseif tint.TintColor ~= Color3.new(1, 1, 1) then
+		tint.TintColor = Color3.new(1, 1, 1)
 	end
 end)
 
@@ -128,7 +159,7 @@ while not State.ready do
 		State.apply(snapshot)
 	else
 		if os.clock() - started > 15 then
-			loadingText.Text = "Le serveur prépare encore ta sauvegarde…"
+			loadingText.Text = "Encore un petit instant…"
 		end
 		task.wait(1.5)
 	end

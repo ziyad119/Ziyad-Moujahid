@@ -56,8 +56,10 @@ local shapes = {
 	check = { { 8, 14, 9, 4, 45, 0.4, "w" }, { 14.6, 11.4, 15, 4, -45, 0.4, "w" } },
 	close = { { 12, 12, 18, 4.4, 45, 0.5, "w" }, { 12, 12, 18, 4.4, -45, 0.5, "w" } },
 	clock = { { 12, 12, 20, 20, 0, R, "w" }, { 12, 8.6, 2.6, 8, 0, 0.5, "d" }, { 14.6, 12.6, 7, 2.6, 20, 0.5, "d" } },
-	book = { { 7.2, 12, 9.4, 16, 0, 0.14, "w" }, { 16.8, 12, 9.4, 16, 0, 0.14, "w" }, { 12, 12, 1.6, 17, 0, 0.3, "d" }, { 17, 9, 4, 4, 45, 0.2, "a" } },
 	block = { { 12, 12, 18, 18, 0, 0.2, "w" }, { 12, 12, 7.6, 7.6, 0, 0.14, "a" }, { 12, 12, 7.6, 7.6, 45, 0.14, "a" } },
+	book = { { 12, 12, 17, 20, 0, 0.16, "w" }, { 5, 12, 3.4, 20, 0, 0.2, "d" }, { 13.6, 10.6, 6, 6, 45, 0.2, "a" } },
+	shield = { { 12, 9, 17, 12, 0, 0.2, "w" }, { 12, 14, 12, 12, 45, 0.3, "w" }, { 12, 11, 7, 7, 0, 0.14, "a" }, { 12, 11, 7, 7, 45, 0.14, "a" } },
+	sword = { { 14, 9.6, 5, 17, 45, 0.15, "w" }, { 8, 16, 4, 11, -45, 0.4, "a" }, { 5, 19, 4, 7, 45, 0.4, "d" } },
 	plus = { { 12, 12, 16, 4.6, 0, 0.5, "w" }, { 12, 12, 4.6, 16, 0, 0.5, "w" } },
 	left = { { 10.4, 8.6, 11, 4, -45, 0.5, "w" }, { 10.4, 15.4, 11, 4, 45, 0.5, "w" } },
 	right = { { 13.6, 8.6, 11, 4, 45, 0.5, "w" }, { 13.6, 15.4, 11, 4, -45, 0.5, "w" } },
@@ -66,7 +68,7 @@ local shapes = {
 Icons.shapes = shapes
 
 --[[ Dessine une icône.
-	props : Size (UDim2), Position, AnchorPoint, main, shade, accent (couleurs) ]]
+	props : Size (UDim2), Position, AnchorPoint, Rotation, main, shade, accent (couleurs) ]]
 function Icons.draw(parent, name, props)
 	local holder = Instance.new("Frame")
 	holder.Name = "Icon_" .. name
@@ -75,22 +77,31 @@ function Icons.draw(parent, name, props)
 	holder.Position = props.Position or UDim2.new()
 	holder.AnchorPoint = props.AnchorPoint or Vector2.zero
 	holder.ZIndex = props.ZIndex or 1
+	holder.Rotation = props.Rotation or 0
 	local colors = { w = props.main or Color3.new(1, 1, 1), d = props.shade or Color3.fromRGB(27, 32, 80), a = props.accent or Color3.fromRGB(255, 211, 77) }
-	for index, shape in ipairs(shapes[name] or shapes.star) do
-		local piece = Instance.new("Frame")
-		piece.BorderSizePixel = 0
-		piece.AnchorPoint = Vector2.new(0.5, 0.5)
-		piece.Position = UDim2.fromScale(shape[1] / 24, shape[2] / 24)
-		piece.Size = UDim2.fromScale(shape[3] / 24, shape[4] / 24)
-		piece.Rotation = shape[5]
-		piece.BackgroundColor3 = colors[shape[7]]
-		piece.ZIndex = index
-		if shape[6] > 0 then
+	local function piece(shape, grow, color, order)
+		local part = Instance.new("Frame")
+		part.BorderSizePixel = 0
+		part.AnchorPoint = Vector2.new(0.5, 0.5)
+		part.Position = UDim2.fromScale(shape[1] / 24, shape[2] / 24)
+		part.Size = UDim2.fromScale((shape[3] + grow) / 24, (shape[4] + grow) / 24)
+		part.Rotation = shape[5]
+		part.BackgroundColor3 = color
+		part.ZIndex = order
+		if shape[6] > 0 or grow > 0 then
 			local corner = Instance.new("UICorner")
-			corner.CornerRadius = UDim.new(shape[6] / 2, 0)
-			corner.Parent = piece
+			corner.CornerRadius = UDim.new(math.max(shape[6], if grow > 0 then 0.2 else 0) / 2, 0)
+			corner.Parent = part
 		end
-		piece.Parent = holder
+		part.Parent = holder
+	end
+	-- D'abord la silhouette noire, un peu plus grande : elle fait le contour dessiné au feutre.
+	local list = shapes[name] or shapes.star
+	for _, shape in ipairs(list) do
+		piece(shape, 3, Color3.fromRGB(21, 18, 43), 1)
+	end
+	for index, shape in ipairs(list) do
+		piece(shape, 0, colors[shape[7]], index + 1)
 	end
 	holder.Parent = parent
 	return holder

@@ -15,7 +15,7 @@ local Theme = Ui.Theme
 
 return {
 	id = "Rebirth",
-	title = "Sanctuaire des Rebirths",
+	title = "Rebirth",
 	icon = "rebirth",
 	color = Color3.fromHex("5B3FD6"),
 	build = function(body, app)
@@ -24,17 +24,17 @@ return {
 		local left = Ui.frame(body, { Size = UDim2.fromOffset(470, 516), BackgroundColor3 = Theme.white, Corner = 22, Stroke = { Theme.line, 2 } })
 		local title = Ui.title(left, "", 30, { Size = UDim2.new(1, -40, 0, 40), Position = UDim2.fromOffset(20, 14) })
 		local slotsText = Ui.text(left, "", 17, { Size = UDim2.new(1, -40, 0, 24), Position = UDim2.fromOffset(20, 54), TextColor3 = Theme.inkSoft })
-		Ui.title(left, "Conditions", 20, { Size = UDim2.fromOffset(300, 26), Position = UDim2.fromOffset(20, 92) })
+		Ui.title(left, "Il te faut", 22, { Size = UDim2.fromOffset(300, 26), Position = UDim2.fromOffset(20, 92) })
 		local function condition(icon, color, y)
 			Ui.tile(left, icon, color, { Size = UDim2.fromOffset(46, 46), Position = UDim2.fromOffset(20, y) })
 			return Ui.bar(left, { Size = UDim2.fromOffset(368, 32), Position = UDim2.fromOffset(80, y + 7), TextSize = 17 }, color)
 		end
 		local moneyBar = condition("coin", Theme.mint, 126)
 		local powerBar = condition("power", Theme.sky, 184)
-		Ui.title(left, "Ce que tu perds", 20, { Size = UDim2.fromOffset(300, 26), Position = UDim2.fromOffset(20, 250) })
+		Ui.title(left, "Tu perds", 22, { Size = UDim2.fromOffset(300, 26), Position = UDim2.fromOffset(20, 250) })
 		local lose = Ui.text(left, "", 16, { Size = UDim2.fromOffset(430, 44), Position = UDim2.fromOffset(20, 276), TextWrapped = true, TextColor3 = Theme.inkSoft, TextYAlignment = Enum.TextYAlignment.Top })
-		Ui.title(left, "Ce que tu gardes", 20, { Size = UDim2.fromOffset(300, 26), Position = UDim2.fromOffset(20, 326) })
-		Ui.text(left, "Toutes tes créatures et leurs niveaux, ta force, ta base, tes décorations, tes améliorations et tes équipements.", 16, { Size = UDim2.fromOffset(430, 64), Position = UDim2.fromOffset(20, 352), TextWrapped = true, TextColor3 = Theme.inkSoft, TextYAlignment = Enum.TextYAlignment.Top })
+		Ui.title(left, "Tu gardes", 22, { Size = UDim2.fromOffset(300, 26), Position = UDim2.fromOffset(20, 326) })
+		Ui.text(left, "Créatures, niveaux, force, base, déco, améliorations et équipement.", 16, { Size = UDim2.fromOffset(430, 64), Position = UDim2.fromOffset(20, 352), TextWrapped = true, TextColor3 = Theme.inkSoft, TextYAlignment = Enum.TextYAlignment.Top })
 		local confirm = Ui.button(left, { text = "", icon = "rebirth", style = "violet", size = UDim2.fromOffset(430, 70), position = UDim2.fromOffset(20, 430), textSize = 25, iconSize = 34, onClick = function()
 			if not armed then
 				armed = true
@@ -58,10 +58,10 @@ return {
 		end })
 
 		local right = Ui.frame(body, { Size = UDim2.fromOffset(474, 516), Position = UDim2.fromOffset(486, 0) })
-		Ui.title(right, "Ce que tu gagnes", 24, { Size = UDim2.fromOffset(400, 32) })
+		Ui.title(right, "Tu gagnes", 30, { Size = UDim2.fromOffset(400, 34), TextColor3 = Theme.white })
 		local gains = Ui.frame(right, { Size = UDim2.fromOffset(474, 300), Position = UDim2.fromOffset(0, 40) })
 		Ui.list(gains, 10)
-		Ui.title(right, "Chemin des Rebirths", 20, { Size = UDim2.fromOffset(400, 26), Position = UDim2.fromOffset(0, 352) })
+		Ui.title(right, "La suite", 26, { Size = UDim2.fromOffset(400, 30), Position = UDim2.fromOffset(0, 348), TextColor3 = Theme.white })
 		local path = Ui.frame(right, { Size = UDim2.fromOffset(474, 128), Position = UDim2.fromOffset(0, 384) })
 		Ui.grid(path, 72, 58, 8)
 		local steps = {}
@@ -101,7 +101,7 @@ return {
 					table.insert(extra, theme.name)
 				end
 			end
-			gain(4, "gift", Theme.pink, if #extra > 0 then "Récompense, et débloque : " .. table.concat(extra, ", ") else "Récompense", RewardText.list(Rebirths.reward(nextOne), State.stats.income))
+			gain(4, "gift", Theme.pink, if #extra > 0 then "Cadeau, et débloque : " .. table.concat(extra, ", ") else "Cadeau", RewardText.list(Rebirths.reward(nextOne), State.stats.income))
 			for i, step in ipairs(steps) do
 				step.BackgroundColor3 = if i <= now then Theme.gold elseif i == nextOne then Color3.fromHex("DCD2FF") else Theme.white
 			end
@@ -111,13 +111,13 @@ return {
 			local target = State.stats.rebirths + 1
 			local cost, power = Rebirths.cost(target), Rebirths.powerRequired(target)
 			title.Text = "Rebirth " .. target
-			slotsText.Text = "Tu es au Rebirth " .. State.stats.rebirths .. ", avec " .. State.unlockedSlots() .. " places."
+			slotsText.Text = State.unlockedSlots() .. " places ouvertes"
 			moneyBar(State.stats.money / cost, NumberFormat.money(State.stats.money) .. " / " .. NumberFormat.money(cost))
 			powerBar(State.stats.power / power, NumberFormat.short(State.stats.power) .. " / " .. NumberFormat.short(power) .. " force")
 			local kept = math.max(0, State.stats.money - cost) * Rebirths.KeepMoneyRate
-			lose.Text = "Le prix du Rebirth, puis 90 % des SkyCoins restants." .. (if State.stats.money >= cost then " Il te restera " .. NumberFormat.money(kept) .. "." else "")
+			lose.Text = "Le prix, et 90 % de l'argent qui reste." .. (if State.stats.money >= cost then " Il te restera " .. NumberFormat.money(kept) .. "." else "")
 			local ready = State.stats.money >= cost and State.stats.power >= power
-			confirm.setText(if armed then "Appuie encore pour confirmer" elseif ready then "Lancer le Rebirth " .. target else "Conditions non remplies")
+			confirm.setText(if armed then "Appuie encore pour confirmer" elseif ready then "Lancer le Rebirth " .. target else "Pas encore prêt")
 			confirm.setEnabled(ready, if armed then "pink" else "violet")
 			paintGains()
 		end

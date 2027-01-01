@@ -8,4 +8,5 @@ return {
 	{ id = "r6", result = "equinoxe", hint = "Quand l'éclipse rencontre le soleil et le prisme", ingredients = { "eclipsor", "nemesolaire", "prismadon" } },
 	{ id = "r7", result = "omegalithe", hint = "L'archonte, le zénith et l'empyrée", ingredients = { "solarchonte", "zenithar", "empyrion" } },
 	{ id = "r8", result = "fusion_supreme", hint = "Les quatre plus grands secrets réunis", ingredients = { "voidrake", "paradoxon", "ombromega", "anomalie_zero" } },
+	{ id = "r9", result = "lapilion", hint = "Le plus doux des nuages et le lion de la foudre", ingredients = { "nuagin", "foudralion" } },
 }

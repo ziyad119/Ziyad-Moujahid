@@ -8,7 +8,7 @@ Events.List = {
 	{ id = "gold", name = "Ruée vers l'or", desc = "Revenus x2", income = 2, color = Color3.fromRGB(255, 200, 44) },
 	{ id = "force", name = "Orage d'énergie", desc = "Force des machines x3", training = 3, color = Color3.fromRGB(92, 140, 255) },
 	{ id = "luck", name = "Ciel porte-bonheur", desc = "Chance x1,5", luck = 1.5, color = Color3.fromRGB(61, 220, 132) },
-	{ id = "fusion", name = "Labo en surchauffe", desc = "Recharge des fusions divisée par 2", fusionCooldown = 0.5, color = Color3.fromRGB(255, 79, 139) },
+	{ id = "fusion", name = "Labo en surchauffe", desc = "Fusions 2x plus rapides", fusionCooldown = 0.5, color = Color3.fromRGB(255, 79, 139) },
 	{ id = "crystals", name = "Pluie de cristaux", desc = "Cristaux x3", crystals = 3, color = Color3.fromRGB(125, 227, 255) },
 }
 

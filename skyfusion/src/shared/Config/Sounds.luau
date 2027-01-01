@@ -10,5 +10,6 @@ return {
 	Coin = { id = "rbxasset://sounds/electronicpingshort.wav", volume = 0.25, speed = 1.6 },
 	Reveal = { id = "rbxasset://sounds/victory.wav", volume = 0.5 },
 	Whoosh = { id = "rbxasset://sounds/swoosh.wav", volume = 0.4 },
+	Hit = { id = "rbxasset://sounds/swordslash.wav", volume = 0.4 },
 	Boom = { id = "rbxasset://sounds/bass.wav", volume = 0.7 },
 }

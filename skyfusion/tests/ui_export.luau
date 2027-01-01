@@ -29,7 +29,7 @@ local function node(item)
 			out.text = item.PlaceholderText
 		end
 		out.tx, out.ty, out.wrap = item.TextXAlignment.Name, item.TextYAlignment.Name, item.TextWrapped
-		out.title = string.find(item.FontFace.Family, "Fredoka") ~= nil
+		out.title = string.find(item.FontFace.Family, "LuckiestGuy") ~= nil
 		out.weight = item.FontFace.Weight.Name
 	end
 	if item:IsA("ViewportFrame") then

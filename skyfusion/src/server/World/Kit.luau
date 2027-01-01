@@ -94,11 +94,14 @@ function Kit.label(parent, props)
 	label.BackgroundTransparency = 1
 	label.Size = props.size or UDim2.fromScale(1, 1)
 	label.Position = props.position or UDim2.fromScale(0, 0)
-	label.FontFace = Font.new("rbxasset://fonts/families/FredokaOne.json")
+	label.FontFace = Font.new("rbxasset://fonts/families/LuckiestGuy.json")
 	label.Text = props.text or ""
 	label.TextColor3 = props.color or Color3.new(1, 1, 1)
 	label.TextScaled = true
 	label.TextWrapped = true
+	local padding = Instance.new("UIPadding") -- cette police est dessinée un peu trop haut
+	padding.PaddingTop = UDim.new(0.1, 0)
+	padding.Parent = label
 	if props.stroke ~= false then
 		local stroke = Instance.new("UIStroke")
 		stroke.Color = props.strokeColor or Color3.fromRGB(20, 24, 62)

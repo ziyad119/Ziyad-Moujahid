@@ -1,5 +1,5 @@
 --[[
-	Catalogue des créatures (112 créatures originales).
+	Catalogue des créatures (toutes originales, brainrots compris).
 	Chaque ligne : { id, nom, morphologie, couleur principale, secondaire, accent, { détails } }
 	Morphologies et détails : voir CreatureFactory.
 	Le revenu et la force viennent de la rareté, avec +4 % par position dans la liste.
@@ -131,6 +131,29 @@ local raw = {
 	},
 }
 
+-- Les brainrots : des objets absurdes avec des jambes. Ils sortent des Lucky Blocks comme les autres.
+local brainrots = {
+	Common = {
+		{ "tostino", "Tostino Pattino", "toast", "C98B4B", "FFE3AE", "FF4B3E", {} },
+		{ "cactino", "Cactino Pianino", "pianocactus", "4DB964", "E8FFD8", "FF5C9B", {} },
+	},
+	Rare = { { "fromagio", "Fromagio Turbino", "cheese", "FFC93A", "FFF0A8", "2F7BFF", {} } },
+	Epic = {
+		{ "pasteco", "Pasteco Robotto", "melon", "35B45B", "FF6476", "FFE14D", {} },
+		{ "croissanto", "Croissanto Motoro", "croissant", "E59A3E", "FFC471", "7A3BFF", {} },
+	},
+	Legendary = { { "lumako", "Lumako Volkano", "volcanosnail", "7A4A3A", "B7E36B", "FF5A2B", {} } },
+	Mythic = { { "burgerello", "Burgerello Spaziale", "burger", "F0A54A", "FFF1CF", "3BF0FF", {} } },
+	Divine = { { "pizzarino", "Pizzarino Angelino", "pizza", "FFD65C", "D9873C", "E8352E", { "halo", "wings" } } },
+	Secret = { { "lavatrico", "Lavatrico Tornado", "washer", "F4F7FF", "C9D3EA", "28C8FF", { "ring" } } },
+	OG = { { "ananasso", "Ananasso Galattico", "pineapple", "FFB52E", "5CE07A", "FF3EA5", { "ring", "shards" } } },
+}
+
+-- Gagné seulement en battant le boss.
+local bossOnly = {
+	Mythic = { { "skyvoleur", "Skyvoleur", "thief", "3C3A5E", "F2F4FF", "FF4B6B", {} } },
+}
+
 -- Créatures obtenues seulement avec les recettes secrètes du laboratoire.
 local fusionOnly = {
 	Rare = { { "vaporion", "Vaporion", "blob", "E6F4FF", "FFD3B0", "FF8A5C", { "horns", "flame", "halo" } } },
@@ -139,7 +162,10 @@ local fusionOnly = {
 		{ "magmagivre", "Magmagivre", "quad", "FF5A36", "7FD4FF", "FFFFFF", { "horns", "crystal", "flame" } },
 	},
 	Legendary = { { "cyclonacre", "Cyclonacre", "serpent", "D7E8FF", "FFD3F0", "5B8CFF", { "crown", "ring", "gem" } } },
-	Mythic = { { "novadrake", "Novadrake", "dragon", "FF3D6E", "FFE08A", "7DF9FF", { "crown", "flame", "shards" } } },
+	Mythic = {
+		{ "novadrake", "Novadrake", "dragon", "FF3D6E", "FFE08A", "7DF9FF", { "crown", "flame", "shards" } },
+		{ "lapilion", "Lapilion", "cloudcat", "F6EEFF", "FFFFFF", "4BA3FF", { "rainbowMane", "bunnyEars", "tail" } }, -- la créature de la miniature du jeu
+	},
 	Divine = { { "equinoxe", "Équinoxe", "bird", "1E1B4B", "FFF7D6", "FFB84D", { "halo", "crown", "shards", "tail" } } },
 	Secret = { { "omegalithe", "Omégalithe", "golem", "0F1B2D", "FFD86B", "62F5FF", { "crown", "halo", "ring", "crystal" } } },
 	OG = { { "fusion_supreme", "Fusion Suprême", "titan", "140F2E", "FF4F8B", "2BE3FF", { "wings", "crown", "halo", "ring", "shards" } } },
@@ -149,11 +175,13 @@ Creatures.List = {}
 Creatures.ById = {}
 Creatures.ByRarity = {} -- uniquement les créatures qui sortent des Lucky Blocks et fusions classiques
 
-local function add(rarity, row, position, exclusive)
+-- source : "block" (Lucky Blocks et fusions), "fusion" (recette secrète) ou "boss".
+local function add(rarity, row, position, source, brainrot)
 	local factor = 1 + 0.04 * (position - 1)
 	local creature = {
 		id = row[1],
 		name = row[2],
+		short = if utf8.len(row[2]) >= 14 and row[1] ~= "fusion_supreme" then string.match(row[2], "^%S+") else row[2], -- pour les petites cartes
 		archetype = row[3],
 		primary = Color3.fromHex(row[4]),
 		secondary = Color3.fromHex(row[5]),
@@ -162,7 +190,8 @@ local function add(rarity, row, position, exclusive)
 		rarity = rarity.id,
 		income = math.round(rarity.income * factor),
 		power = math.round(rarity.power * factor),
-		fusionOnly = exclusive,
+		source = source,
+		brainrot = brainrot == true,
 		order = #Creatures.List + 1,
 	}
 	assert(not Creatures.ById[creature.id], "Identifiant de créature en double : " .. creature.id)
@@ -174,10 +203,16 @@ end
 for _, rarity in ipairs(Rarities.List) do
 	local pool = {}
 	for position, row in ipairs(raw[rarity.id]) do
-		table.insert(pool, add(rarity, row, position, false))
+		table.insert(pool, add(rarity, row, position, "block"))
+	end
+	for _, row in ipairs(brainrots[rarity.id] or {}) do
+		table.insert(pool, add(rarity, row, #pool + 1, "block", true))
 	end
 	for offset, row in ipairs(fusionOnly[rarity.id] or {}) do
-		add(rarity, row, #pool + offset + 2, true)
+		add(rarity, row, #pool + offset + 2, "fusion")
+	end
+	for _, row in ipairs(bossOnly[rarity.id] or {}) do
+		add(rarity, row, #pool + 5, "boss", true)
 	end
 	Creatures.ByRarity[rarity.id] = pool
 end

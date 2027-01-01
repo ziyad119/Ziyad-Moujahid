@@ -13,16 +13,16 @@ local looks = { hub = { "star", Theme.sky }, volcan = { "flame", Theme.orange },
 
 return {
 	id = "Travel",
-	title = "Îles du ciel",
+	title = "Îles",
 	icon = "island",
 	color = Theme.sky,
 	build = function(body, app)
-		local list = Ui.frame(body, { Size = UDim2.fromOffset(960, 516) })
-		Ui.list(list, 10)
+		local list = Ui.frame(body, { Size = UDim2.fromOffset(952, 516), Position = UDim2.fromOffset(4, 2) })
+		Ui.list(list, 12)
 		local rows = {}
 		for i, island in ipairs(Zones.Islands) do
 			local look = looks[island.id] or looks.hub
-			local card = Ui.frame(list, { LayoutOrder = i, Size = UDim2.new(1, 0, 0, 94), BackgroundColor3 = Theme.white, Corner = 20, Stroke = { Theme.line, 2 } })
+			local card = Ui.frame(list, { LayoutOrder = i, Size = UDim2.new(1, 0, 0, 92), BackgroundColor3 = Theme.white, Corner = 20, Stroke = { Theme.line, 2 } })
 			Ui.tile(card, look[1], look[2], { Size = UDim2.fromOffset(66, 66), Position = UDim2.fromOffset(14, 14) })
 			Ui.title(card, island.name, 23, { Size = UDim2.fromOffset(500, 30), Position = UDim2.fromOffset(96, 10) })
 			local machines = {}

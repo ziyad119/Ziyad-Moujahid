@@ -46,6 +46,7 @@ local function template()
 		decorOwned = {},
 		themes = { sky = true },
 		codes = {},
+		codesDay = { day = 0, count = 0 },
 		recipes = {},
 		stats = { blocksOpened = 0, fusions = 0, levelUps = 0, crystals = 0, machineSeconds = 0, upgrades = 0, earned = 0, playSeconds = 0, rebirths = 0, chests = 0 },
 		quests = { day = 0, week = 0, daily = {}, weekly = {} },

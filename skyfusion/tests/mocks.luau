@@ -227,6 +227,62 @@ function mocks.install(game)
 		return list
 	end)
 
+	-- Panneau admin : propriétaire du jeu, messages entre serveurs, filtre de texte, bannissement.
+	mocks.creatorId = mocks.creatorId or 0
+	globals.TestGame = { creatorId = mocks.creatorId, creatorType = roblox.Enum.CreatorType.User }
+	env.substitutions = env.substitutions or {}
+	env.substitutions["game.CreatorId"] = "TestGame.creatorId"
+	env.substitutions["game.CreatorType"] = "TestGame.creatorType"
+	env.substitutions[":Destroy()"] = ":TestDestroy()"
+	-- Dans Roblox, un objet détruit reste lisible et tous ses descendants perdent leur parent.
+	roblox.implementMethod("Instance", "TestDestroy", function(self)
+		for _, item in ipairs(self:GetDescendants()) do
+			item.Parent = nil
+		end
+		self.Parent = nil
+	end)
+	mocks.published, mocks.banned = {}, {}
+	roblox.implementMethod("MessagingService", "PublishAsync", function(_, topic, message)
+		assert(#require("@lune/serde").encode("json", deep(message, topic)) < 1000, "message trop long")
+		table.insert(mocks.published, { topic = topic, message = message })
+	end)
+	roblox.implementMethod("MessagingService", "SubscribeAsync", function(_, _, fn)
+		mocks.onMessage = fn
+	end)
+	roblox.implementMethod("TextService", "FilterStringAsync", function(_, text)
+		return {
+			GetNonChatStringForBroadcastAsync = function()
+				return (string.gsub(text, "méchant", "#######"))
+			end,
+		}
+	end)
+	roblox.implementMethod("Players", "BanAsync", function(_, config)
+		assert(type(config.UserIds) == "table" and #config.DisplayReason <= 400 and #config.PrivateReason <= 1000 and (config.Duration == -1 or config.Duration > 0))
+		mocks.banned[config.UserIds[1]] = config.Duration
+	end)
+	roblox.implementMethod("Players", "UnbanAsync", function(_, config)
+		mocks.banned[config.UserIds[1]] = nil
+	end)
+	local scales = {}
+	roblox.implementMethod("Model", "GetScale", function(self)
+		for _, entry in ipairs(scales) do
+			if entry.model == self then
+				return entry.scale
+			end
+		end
+		return 1
+	end)
+	roblox.implementMethod("Model", "ScaleTo", function(self, scale)
+		assert(scale > 0)
+		for _, entry in ipairs(scales) do
+			if entry.model == self then
+				entry.scale = scale
+				return
+			end
+		end
+		table.insert(scales, { model = self, scale = scale })
+	end)
+
 	-- ===== Outils pour les tests =====
 	local service = game:GetService("Players")
 	function mocks.character(player)

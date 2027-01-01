@@ -13,6 +13,7 @@ local export = require("./ui_export")
 
 local function run()
 local game = env.load("build/SKYFUSION.rbxl")
+mocks.creatorId = 101
 mocks.install(game)
 mocks.speed = 80
 local warnings = {}
@@ -142,21 +143,25 @@ Notifier.show("Récompense récupérée : 2 x Rare Lucky Block", "reward")
 Notifier.show("Il te manque $1.2K pour cet achat.", "error")
 shot("accueil")
 
--- ===== Les dix boutons et le voyage =====
-local ids = { "Shop", "Creatures", "Fusion", "Rebirth", "Decoration", "Leaderboards", "Codes", "Missions", "Rewards", "Settings" }
+-- ===== Tous les boutons de l'écran =====
+local function menu(id)
+	return (hud.Menu:FindFirstChild(id) or hud.Side[id]).Hit
+end
+check("bouton admin visible pour le propriétaire", visible(menu("Admin")))
+local ids = { "Shop", "Creatures", "Index", "Admin", "Fusion", "Rebirth", "Decoration", "Leaderboards", "Codes", "Missions", "Rewards", "Settings" }
 for _, id in ipairs(ids) do
-	client.click(hud.Menu[id].Hit)
+	client.click(menu(id))
 	wait(3)
 	local panel = gui:FindFirstChild("Panel_" .. id)
 	check("le bouton ouvre " .. id, App.current == id and panel ~= nil and panel.Visible)
 	healthy("ouverture de " .. id)
-	client.click(hud.Menu[id].Hit)
+	client.click(menu(id))
 	wait(1)
 	check("le bouton referme " .. id, App.current == nil)
 end
 
 -- ===== Boutique =====
-client.click(hud.Stats.Objective.Hit)
+client.click(hud.Goal.Objective.Hit)
 wait(2)
 check("l'objectif mène à la boutique", App.current == "Shop")
 Economy.addMoney(player, 1e6)
@@ -222,7 +227,7 @@ App.close()
 wait(1)
 
 -- ===== Créatures =====
-client.click(hud.Menu.Creatures.Hit)
+client.click(menu("Creatures"))
 wait(2)
 local creatures = body("Creatures")
 press(creatures, "Placer les meilleures")
@@ -260,7 +265,7 @@ for uid in pairs(State.creatures) do
 		wait(3)
 	end
 end
-client.click(hud.Menu.Fusion.Hit)
+client.click(menu("Fusion"))
 wait(2)
 local fusion = body("Fusion")
 -- Trois créatures identiques suffisent pour tester la réaction ordinaire.
@@ -273,12 +278,14 @@ for _ = 1, 3 do
 	Creature.give(player, id, "Normal", 1)
 end
 wait(3)
+local legendary = env.require(game:GetService("ReplicatedStorage").SkyFusion.Config.Creatures).ById[id].short
 local cards = {}
 for _, item in ipairs(fusion.Lab.Inventory:GetDescendants()) do
-	if item.Name == "Hit" and visible(item) then
+	if item.Name == "Hit" and visible(item) and string.find(label(item.Parent), legendary, 1, true) then
 		table.insert(cards, item)
 	end
 end
+check("trois cartes identiques", #cards >= 3, #cards)
 for i = 1, 3 do
 	client.click(cards[i])
 	wait(5)
@@ -300,7 +307,7 @@ wait(1)
 Economy.addTraining(player, 1e9)
 
 wait(2)
-client.click(hud.Menu.Rebirth.Hit)
+client.click(menu("Rebirth"))
 wait(2)
 shot("rebirth")
 client.click(find(body("Rebirth"), "Lancer le Rebirth 1"))
@@ -321,7 +328,7 @@ for _, def in ipairs(env.require(game:GetService("ReplicatedStorage").SkyFusion.
 end
 Creature.give(player, id, "Normal", 1)
 wait(3)
-client.click(hud.Menu.Decoration.Hit)
+client.click(menu("Decoration"))
 wait(3)
 shot("deco")
 local deco = body("Decoration")
@@ -341,7 +348,7 @@ App.close()
 wait(1)
 
 -- ===== Codes =====
-client.click(hud.Menu.Codes.Hit)
+client.click(menu("Codes"))
 wait(2)
 local box = body("Codes"):FindFirstChild("CodeBox", true)
 box.Text = "mauvais"
@@ -359,7 +366,7 @@ App.close()
 wait(1)
 
 -- ===== Missions et récompenses =====
-client.click(hud.Menu.Missions.Hit)
+client.click(menu("Missions"))
 wait(2)
 shot("missions")
 press(body("Missions"), "Succès")
@@ -369,19 +376,110 @@ check("succès récupéré", client.last == "ClaimAchievement" and client.answer
 press(body("Missions"), "De la semaine")
 press(body("Missions"), "Du jour")
 App.close()
-client.click(hud.Menu.Rewards.Hit)
+client.click(menu("Rewards"))
 wait(2)
 press(body("Rewards"), "Temps de jeu")
 shot("temps")
-press(body("Rewards"), "Collection")
-shot("collection")
-press(body("Rewards"), "Légendaire")
 healthy("missions et récompenses")
 App.close()
 
+wait(1)
+
+-- ===== Index =====
+client.click(menu("Index"))
+wait(2)
+shot("index")
+press(body("Index"), "Brainrots")
+shot("index_brainrots")
+press(body("Index"), "Légendaire")
+for _, card in ipairs(body("Index").Grid:GetChildren()) do
+	if card:FindFirstChild("Hit") then
+		client.click(card.Hit)
+	end
+end
+healthy("index")
+App.close()
+wait(1)
+
+-- ===== Codes à rareté dans la boutique =====
+local Codes = env.require(services.CodeService)
+local PromoCodes = env.require(game:GetService("ReplicatedStorage").SkyFusion.Config.PromoCodes)
+client.click(menu("Shop"))
+wait(1)
+press(body("Shop"), "Codes")
+local shopBox = body("Shop"):FindFirstChild("CodeBox", true)
+shopBox.Text = Codes.code(PromoCodes.ById.Mythic.first + 3)
+press(body("Shop"), "Valider")
+check("code mythique dans la boutique", client.answer.ok and client.answer.result.rarity == "Mythic", client.answer.message)
+shot("boutique_codes")
+healthy("codes de la boutique")
+App.close()
+wait(1)
+
+-- ===== Panneau admin =====
+client.click(menu("Admin"))
+wait(3)
+local panel = body("Admin")
+press(panel, "Joueur101")
+panel:FindFirstChild("MoneyBox", true).Text = "2,5M"
+local funds = data.money
+press(panel, "Donner")
+check("argent donné par l'admin", client.answer.ok and data.money >= funds + 2.5e6, client.answer.message)
+shot("admin_joueurs")
+press(panel, "Offrir")
+press(panel, "Activer")
+panel:FindFirstChild("RebirthBox", true).Text = tostring(data.rebirths)
+press(panel, "Mettre")
+client.click(find(panel, "Exclure"))
+wait(1)
+check("l'exclusion demande une confirmation", find(panel, "Sûr ?") ~= nil)
+press(panel, "Brainrots")
+count = State.creatureCount()
+client.click(panel:FindFirstChild("Creatures", true).pizzarino.Hit)
+press(panel, "Donner à")
+check("brainrot donné", State.creatureCount() == count + 1, State.creatureCount())
+press(panel, "Lâcher")
+shot("admin_brainrots")
+press(panel, "Admin Abuse")
+for _, id in ipairs({ "money", "moon", "sunset", "boss" }) do
+	client.click(panel:FindFirstChild(id, true).Hit)
+	wait(6)
+	check("admin abuse : " .. id, client.answer ~= nil and client.answer.ok, client.answer.message)
+end
+shot("admin_abuse")
+panel:FindFirstChild("SayBox", true).Text = "Merci d'être là, le boss arrive !"
+press(panel, "Annoncer")
+press(panel, "Codes")
+press(panel, "Secret")
+press(panel, "Après")
+press(panel, "Au hasard")
+check("codes affichés", Codes.numberOf(panel:FindFirstChild("Code1", true).Code.Text) ~= nil)
+shot("admin_codes")
+press(panel, "Journal")
+shot("admin_journal")
+healthy("panneau admin")
+App.close()
+wait(1)
+
+-- ===== Combat de boss =====
+local BossConfig = env.require(game:GetService("ReplicatedStorage").SkyFusion.Config.Boss)
+env.require(services.BossService).spawn()
+player.Character.HumanoidRootPart.CFrame = roblox.CFrame.new(BossConfig.position)
+wait(1)
+check("barre du boss affichée", hud.Boss.Visible and hud.Fight.Visible)
+local hp = State.live.boss.hp
+press(hud.Fight, "Frapper")
+check("le boss perd de la vie", State.live.boss.hp < hp, State.live.boss.hp)
+env.require(services.AdminService)
+env.require(Client.Lib.Effects).announce({ from = "Ziyad", text = "MERCI D'ÊTRE LÀ ! 5 MINUTES D'ARGENT X5 !" })
+shot("boss")
+wait(190)
+check("barre du boss retirée", not hud.Boss.Visible and not hud.Fight.Visible)
+healthy("boss")
+
 -- ===== Classements, paramètres, voyage =====
 wait(200)
-client.click(hud.Menu.Leaderboards.Hit)
+client.click(menu("Leaderboards"))
 wait(3)
 check("classement rempli", #State.boards.income >= 1)
 shot("classements")
@@ -389,7 +487,7 @@ for _, name in ipairs({ "Force", "Fortune", "Rebirths", "Revenus" }) do
 	press(body("Leaderboards"), name)
 end
 healthy("classements")
-client.click(hud.Menu.Settings.Hit)
+client.click(menu("Settings"))
 wait(2)
 shot("parametres")
 for _, item in ipairs(body("Settings"):GetDescendants()) do

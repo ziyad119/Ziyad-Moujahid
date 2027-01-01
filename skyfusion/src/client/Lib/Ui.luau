@@ -12,13 +12,14 @@ Ui.Theme = Theme
 local shortcuts = {
 	Corner = function(object, value)
 		local corner = Instance.new("UICorner")
-		corner.CornerRadius = if type(value) == "number" then UDim.new(0, value) else value
+		-- Coins à peine arrondis partout, sauf les vrais ronds.
+		corner.CornerRadius = if type(value) == "number" then UDim.new(0, math.round(value * 0.45)) else value
 		corner.Parent = object
 	end,
 	Stroke = function(object, value)
 		local stroke = Instance.new("UIStroke")
 		stroke.Color = value[1]
-		stroke.Thickness = value[2] or 2
+		stroke.Thickness = if value.text then value[2] or 2 else math.max(3, value[2] or 3)
 		stroke.Transparency = value[3] or 0
 		stroke.ApplyStrokeMode = if value.text then Enum.ApplyStrokeMode.Contextual else Enum.ApplyStrokeMode.Border
 		stroke.Parent = object
@@ -90,7 +91,17 @@ end
 function Ui.title(parent, text, size, props)
 	props = props or {}
 	props.FontFace = Theme.title
-	return Ui.text(parent, text, size, props)
+	-- Un titre clair a toujours un gros contour noir.
+	local color = props.TextColor3
+	if color and not props.Stroke and color.R * 0.3 + color.G * 0.59 + color.B * 0.11 > 0.45 then
+		props.Stroke = { Theme.ink, math.clamp(size * 0.09, 1.6, 5), text = true }
+	end
+	local label = Ui.text(parent, text, size, props)
+	-- Cette police est dessinée trop haut dans sa ligne : on la redescend.
+	if label.TextYAlignment == Enum.TextYAlignment.Center then
+		Ui.new("UIPadding", { Parent = label, PaddingTop = UDim.new(0, math.round(size * 0.28)) })
+	end
+	return label
 end
 
 function Ui.list(parent, gap, horizontal, props)
@@ -119,8 +130,8 @@ end
 function Ui.scroll(parent, props)
 	props.Parent = parent
 	props.BackgroundTransparency = props.BackgroundTransparency or 1
-	props.ScrollBarThickness = 7
-	props.ScrollBarImageColor3 = Theme.gray
+	props.ScrollBarThickness = 10
+	props.ScrollBarImageColor3 = Theme.ink
 	props.ScrollingDirection = Enum.ScrollingDirection.Y
 	props.CanvasSize = UDim2.new()
 	props.AutomaticCanvasSize = Enum.AutomaticSize.Y
@@ -204,6 +215,7 @@ function Ui.button(parent, options)
 		LayoutOrder = options.order or 0,
 		BackgroundColor3 = style[2],
 		Corner = radius,
+		Stroke = { Theme.ink, 3 },
 		ZIndex = options.z or 1,
 	})
 	local face = Ui.new("TextButton", {
@@ -215,8 +227,8 @@ function Ui.button(parent, options)
 		Text = "",
 		Corner = radius,
 	})
-	local shine = Ui.frame(face, { Size = UDim2.new(1, -12, 0, 5), Position = UDim2.fromOffset(6, 4), BackgroundColor3 = Theme.white, BackgroundTransparency = 0.72, Corner = 3 })
-	local label
+	local shine = Ui.frame(face, { Size = UDim2.fromScale(1, 0.46), BackgroundColor3 = Theme.white, BackgroundTransparency = 0.8, Corner = radius })
+	local label, outline
 	local content = Ui.frame(face, { Size = UDim2.fromScale(1, 1) })
 	if options.icon then
 		Ui.list(content, 8, true, { HorizontalAlignment = Enum.HorizontalAlignment.Center, VerticalAlignment = Enum.VerticalAlignment.Center })
@@ -224,6 +236,7 @@ function Ui.button(parent, options)
 		Ui.icon(content, options.icon, { Size = UDim2.fromOffset(iconSize, iconSize), main = style[3], shade = style[2], accent = if options.style == "gold" then Theme.white else Theme.gold })
 	end
 	if options.text then
+		local thickness = math.clamp((options.textSize or 20) * 0.1, 1.5, 3.5)
 		label = Ui.title(content, options.text, options.textSize or 20, {
 			Size = if options.icon then UDim2.new(0, 0, 1, 0) else UDim2.new(1, -12, 1, 0),
 			Position = UDim2.fromOffset(if options.icon then 0 else 6, 0),
@@ -232,7 +245,11 @@ function Ui.button(parent, options)
 			TextXAlignment = Enum.TextXAlignment.Center,
 			LayoutOrder = 2,
 			TextWrapped = false,
+			Stroke = { Theme.ink, thickness, text = true },
 		})
+		outline = label:FindFirstChildOfClass("UIStroke")
+		outline:SetAttribute("Full", thickness)
+		outline.Thickness = if style[3] == Theme.white then thickness else 0
 		if options.icon then
 			label.TextTruncate = Enum.TextTruncate.None
 		end
@@ -244,11 +261,11 @@ function Ui.button(parent, options)
 	end
 	face.MouseEnter:Connect(function()
 		if button.enabled then
-			Ui.tween(shine, 0.15, { BackgroundTransparency = 0.45 })
+			Ui.tween(shine, 0.15, { BackgroundTransparency = 0.6 })
 		end
 	end)
 	face.MouseLeave:Connect(function()
-		Ui.tween(shine, 0.15, { BackgroundTransparency = 0.72 })
+		Ui.tween(shine, 0.15, { BackgroundTransparency = 0.8 })
 		press(0)
 	end)
 	face.MouseButton1Down:Connect(function()
@@ -281,6 +298,7 @@ function Ui.button(parent, options)
 		face.BackgroundColor3 = new[1]
 		if label then
 			label.TextColor3 = new[3]
+			outline.Thickness = if new[3] == Theme.white then outline:GetAttribute("Full") else 0
 		end
 	end
 	local currentStyle = options.style or "sky"
@@ -336,18 +354,15 @@ end
 
 -- Barre de progression ; renvoie set(valeur 0-1, texte).
 function Ui.bar(parent, props, color)
-	props.BackgroundColor3 = props.BackgroundColor3 or Theme.line
-	props.Corner = UDim.new(1, 0)
+	props.BackgroundColor3 = props.BackgroundColor3 or Theme.track
+	props.Corner = 12
+	props.Stroke = { Theme.ink, 3 }
 	local textSize = props.TextSize or 15
 	props.TextSize = nil
-	-- Le texte est foncé : une couleur sombre est éclaircie pour rester lisible.
 	color = color or Theme.mint
-	if color.R * 0.3 + color.G * 0.59 + color.B * 0.11 < 0.55 then
-		color = color:Lerp(Theme.white, 0.42)
-	end
 	local root = Ui.frame(parent, props)
-	local fill = Ui.frame(root, { Size = UDim2.fromScale(0, 1), BackgroundColor3 = color, Corner = UDim.new(1, 0) })
-	local label = Ui.text(root, "", textSize, { Size = UDim2.fromScale(1, 1), TextXAlignment = Enum.TextXAlignment.Center, FontFace = Theme.strong, ZIndex = 3 })
+	local fill = Ui.frame(root, { Size = UDim2.fromScale(0, 1), BackgroundColor3 = color, Corner = 12 })
+	local label = Ui.title(root, "", textSize, { Size = UDim2.fromScale(1, 1), TextXAlignment = Enum.TextXAlignment.Center, TextColor3 = Theme.white, ZIndex = 3 })
 	return function(ratio, text)
 		ratio = math.clamp(ratio, 0, 1)
 		fill.Visible = ratio > 0.01
@@ -362,22 +377,28 @@ function Ui.chip(parent, text, color, props)
 	local luminance = color.R * 0.3 + color.G * 0.59 + color.B * 0.11
 	props.BackgroundColor3 = color
 	props.BackgroundTransparency = 0
-	props.Corner = UDim.new(1, 0)
+	props.Corner = 14
+	props.Stroke = { Theme.ink, 3 }
 	props.FontFace = Theme.strong
 	props.TextColor3 = props.TextColor3 or (if luminance > 0.55 then Theme.ink else Theme.white)
 	props.TextXAlignment = Enum.TextXAlignment.Center
 	local size = props.TextSize or 14
 	props.TextSize = nil
-	return Ui.text(parent, text, size, props)
+	local label = Ui.text(parent, text, size, props)
+	-- Cette police est dessinée trop haut dans sa ligne : on la redescend.
+	if label.TextYAlignment == Enum.TextYAlignment.Center then
+		Ui.new("UIPadding", { Parent = label, PaddingTop = UDim.new(0, math.round(size * 0.28)) })
+	end
+	return label
 end
 
 -- Tuile colorée avec une icône.
 function Ui.tile(parent, icon, color, props)
 	props.BackgroundColor3 = color
-	props.Corner = props.Corner or UDim.new(0.26, 0)
+	props.Corner = props.Corner or UDim.new(0.14, 0)
+	props.Stroke = { Theme.ink, 3 }
 	local tile = Ui.frame(parent, props)
-	Ui.new("UIGradient", { Parent = tile, Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.new(0.82, 0.82, 0.88)), Rotation = 90 })
-	Ui.icon(tile, icon, { Size = UDim2.fromScale(0.68, 0.68), Position = UDim2.fromScale(0.5, 0.5), AnchorPoint = Vector2.new(0.5, 0.5), shade = color:Lerp(Theme.ink, 0.45) })
+	Ui.icon(tile, icon, { Size = UDim2.fromScale(0.78, 0.78), Position = UDim2.fromScale(0.5, 0.5), AnchorPoint = Vector2.new(0.5, 0.5), shade = color:Lerp(Theme.ink, 0.45) })
 	return tile
 end
 

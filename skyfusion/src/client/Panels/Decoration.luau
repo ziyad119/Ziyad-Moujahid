@@ -39,8 +39,8 @@ return {
 		local side = Ui.frame(body, { Size = UDim2.fromOffset(196, 516) })
 		Ui.list(side, 6)
 		local scroll = Ui.scroll(body, { Size = UDim2.fromOffset(748, 516), Position = UDim2.fromOffset(212, 0) })
-		Ui.new("UIPadding", { Parent = scroll, PaddingTop = UDim.new(0, 3), PaddingLeft = UDim.new(0, 3), PaddingBottom = UDim.new(0, 8) })
-		local layout = Ui.grid(scroll, 360, 130, 12)
+		Ui.new("UIPadding", { Parent = scroll, PaddingTop = UDim.new(0, 6), PaddingLeft = UDim.new(0, 6), PaddingBottom = UDim.new(0, 8) })
+		local layout = Ui.grid(scroll, 356, 130, 14)
 		local buttons, updaters = {}, {}
 
 		local function status()
@@ -51,7 +51,7 @@ return {
 
 		local function themeCard(order, theme)
 			local card = Ui.frame(scroll, { Name = theme.id, LayoutOrder = order, BackgroundColor3 = Theme.white, Corner = 20 })
-			local stroke = Ui.new("UIStroke", { Parent = card, Color = Theme.line, Thickness = 2 })
+			local stroke = Ui.new("UIStroke", { Parent = card, Color = Theme.line, Thickness = 3 })
 			miniature(card, theme, 12, 23)
 			Ui.title(card, theme.name, 15.5, { Size = UDim2.fromOffset(224, 24), Position = UDim2.fromOffset(134, 10) })
 			local desc = Ui.text(card, theme.desc or "", 14, { Size = UDim2.fromOffset(216, 38), Position = UDim2.fromOffset(134, 34), TextWrapped = true, TextColor3 = Theme.inkSoft, TextYAlignment = Enum.TextYAlignment.Top })
@@ -66,8 +66,8 @@ return {
 				local active = State.decor.current.theme == theme.id
 				button.root.Visible = owned == true
 				barRoot.Visible = not owned
-				stroke.Color = if active then Theme.orange else Theme.line
-				stroke.Thickness = if active then 5 else 2
+				stroke.Color = if active then Theme.orangeDark else Theme.line
+				stroke.Thickness = if active then 6 else 3
 				button.setText(if active then "Utilisé" else "Appliquer")
 				button.setStyle(if active then "light" else "orange")
 				if not owned then
@@ -83,7 +83,7 @@ return {
 		local function optionCard(order, category, option)
 			local id = if option then option.id else "theme"
 			local card = Ui.frame(scroll, { Name = id, LayoutOrder = order, BackgroundColor3 = Theme.white, Corner = 20 })
-			local stroke = Ui.new("UIStroke", { Parent = card, Color = Theme.line, Thickness = 2 })
+			local stroke = Ui.new("UIStroke", { Parent = card, Color = Theme.line, Thickness = 3 })
 			local color = Theme.sky
 			if option and type(option.value) == "table" then
 				color = option.value[1]
@@ -100,9 +100,9 @@ return {
 				local chosen = State.decor.current[category]
 				local active = chosen == id or (not option and chosen == nil)
 				local owned = not option or State.decor.owned[id]
-				stroke.Color = if active then Theme.orange else Theme.line
-				stroke.Thickness = if active then 5 else 2
-				note.Text = if not option then "Gratuit" elseif owned then "Possédé" else "À acheter une seule fois"
+				stroke.Color = if active then Theme.orangeDark else Theme.line
+				stroke.Thickness = if active then 6 else 3
+				note.Text = if not option then "Gratuit" elseif owned then "À toi !" else ""
 				if active then
 					button.setText("Utilisé")
 					button.setEnabled(true, "light")
@@ -121,7 +121,7 @@ return {
 			updaters = {}
 			scroll.CanvasPosition = Vector2.zero
 			if current == "themes" then
-				layout.CellSize = UDim2.fromOffset(360, 130)
+				layout.CellSize = UDim2.fromOffset(356, 130)
 				-- Les thèmes débloqués passent en premier.
 				for i, theme in ipairs(Decorations.Themes) do
 					themeCard(if State.decor.themes[theme.id] then i else i + 1000, theme)

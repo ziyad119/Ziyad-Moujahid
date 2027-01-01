@@ -16,6 +16,8 @@ local State = {
 	recipes = {},
 	settings = { music = true, sounds = true, effects = true, lowGraphics = false, hideOthers = false },
 	base = {},
+	admin = false,
+	live = { events = {}, boss = {} },
 	boards = { income = {}, power = {}, fortune = {}, rebirths = {} },
 }
 
@@ -57,6 +59,14 @@ end
 function State.setBoards(boards)
 	State.boards = boards
 	emit({ boards = true })
+end
+
+-- Points de vie du boss, envoyés plusieurs fois par seconde pendant le combat.
+function State.setBoss(data)
+	if State.live.boss.hp then
+		State.live.boss.hp = data.hp
+		emit({ boss = true })
+	end
 end
 
 function State.unlockedSlots()
