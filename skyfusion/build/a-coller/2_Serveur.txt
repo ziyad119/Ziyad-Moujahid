@@ -1,0 +1,4832 @@
+-- SKYFUSION — 2/3 : Script, dans ServerScriptService
+local Node = {}
+Node.__index = Node
+function Node:WaitForChild(name)
+	return self[name]
+end
+Node.FindFirstChild = Node.WaitForChild
+function Node:GetChildren()
+	return self.Children
+end
+local realRequire = require
+local function require(target)
+	if type(target) ~= "table" then
+		return realRequire(target)
+	elseif target.Loader then
+		if target.Result == nil then
+			target.Result = target.Loader(target)
+		end
+		return target.Result
+	end
+	error("Module introuvable")
+end
+local root = setmetatable({ Children = {} }, Node)
+local function define(path, loader)
+	local node = root
+	for name in string.gmatch(path, "[^/]+") do
+		local child = rawget(node, name)
+		if not child then
+			child = setmetatable({ Name = name, Parent = node, Children = {} }, Node)
+			node[name] = child
+			table.insert(node.Children, child)
+		end
+		node = child
+	end
+	node.Loader = loader
+end
+
+local SkyFusionShared = require(game:GetService("ReplicatedStorage"):WaitForChild("SkyFusion"))
+-- Prépare un jeu vide : enlève le sol gris du modèle et règle la lumière.
+do
+	local Lighting = game:GetService("Lighting")
+	for _, name in ipairs({ "Baseplate", "SpawnLocation" }) do
+		local object = workspace:FindFirstChild(name)
+		if object then
+			object:Destroy()
+		end
+	end
+	local function set(object, values)
+		for key, value in pairs(values) do
+			object[key] = value
+		end
+	end
+	local function effect(class, values)
+		local object = Lighting:FindFirstChildOfClass(class) or Instance.new(class)
+		set(object, values)
+		object.Parent = Lighting
+	end
+	set(Lighting, { Ambient = Color3.new(0.42, 0.46, 0.6), OutdoorAmbient = Color3.new(0.5, 0.55, 0.68), Brightness = 2.6, ClockTime = 13.4, GeographicLatitude = 28, ExposureCompensation = 0.1 })
+	effect("Atmosphere", { Density = 0.27, Offset = 0.2, Color = Color3.new(0.78, 0.9, 1), Decay = Color3.new(0.55, 0.68, 0.95), Glare = 0.15, Haze = 1.2 })
+	effect("BloomEffect", { Intensity = 0.55, Size = 26, Threshold = 1.35 })
+	effect("ColorCorrectionEffect", { Brightness = 0.02, Contrast = 0.08, Saturation = 0.18 })
+	effect("SunRaysEffect", { Intensity = 0.06, Spread = 0.8 })
+end
+
+-- ==================== Lib/Sha256 ====================
+define("Lib/Sha256", function(script)
+local band, bxor, bnot, rrotate, rshift = bit32.band, bit32.bxor, bit32.bnot, bit32.rrotate, bit32.rshift
+local K = {}
+local H0 = {}
+do
+local candidate = 2
+while #K < 64 do
+local prime = true
+for d = 2, math.floor(math.sqrt(candidate)) do
+if candidate % d == 0 then
+prime = false
+break
+end
+end
+if prime then
+if #H0 < 8 then
+table.insert(H0, math.floor(math.sqrt(candidate) % 1 * 2 ^ 32))
+end
+local root = candidate ^ (1 / 3)
+root -= (root ^ 3 - candidate) / (3 * root ^ 2)
+table.insert(K, math.floor(root % 1 * 2 ^ 32))
+end
+candidate += 1
+end
+end
+return function(message)
+local length = #message
+message ..= "\128" .. string.rep("\0", (55 - length) % 64) .. string.pack(">I4I4", math.floor(length * 8 / 2 ^ 32), length * 8 % 2 ^ 32)
+local h = table.clone(H0)
+local w = table.create(64)
+for chunk = 1, #message, 64 do
+for i = 1, 16 do
+w[i] = string.unpack(">I4", message, chunk + (i - 1) * 4)
+end
+for i = 17, 64 do
+local x, y = w[i - 15], w[i - 2]
+local s0 = bxor(rrotate(x, 7), rrotate(x, 18), rshift(x, 3))
+local s1 = bxor(rrotate(y, 17), rrotate(y, 19), rshift(y, 10))
+w[i] = (w[i - 16] + s0 + w[i - 7] + s1) % 2 ^ 32
+end
+local a, b, c, d, e, f, g, hh = table.unpack(h)
+for i = 1, 64 do
+local s1 = bxor(rrotate(e, 6), rrotate(e, 11), rrotate(e, 25))
+local t1 = hh + s1 + bxor(band(e, f), band(bnot(e), g)) + K[i] + w[i]
+local s0 = bxor(rrotate(a, 2), rrotate(a, 13), rrotate(a, 22))
+local t2 = s0 + bxor(band(a, b), band(a, c), band(b, c))
+hh, g, f, e, d, c, b, a = g, f, e, (d + t1) % 2 ^ 32, c, b, a, (t1 + t2) % 2 ^ 32
+end
+for i, value in ipairs({ a, b, c, d, e, f, g, hh }) do
+h[i] = (h[i] + value) % 2 ^ 32
+end
+end
+return h
+end
+
+end)
+
+-- ==================== Main ====================
+define("Main", function(script)
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local GameConfig = require(SkyFusionShared.Config.GameConfig)
+local MapBuilder = require(script.Parent.World.MapBuilder)
+MapBuilder.ensure()
+local order = {
+"SecurityService", "StateService", "DataService", "EventService", "EconomyService", "RewardService", "QuestService",
+"CreatureService", "BaseService", "LuckService", "ShopService", "FusionService", "RebirthService",
+"DecorationService", "CodeService", "LeaderboardService", "WorldService", "WildService", "BossService", "AdminService",
+}
+local services = {}
+for _, name in ipairs(order) do
+services[name] = require(script.Parent.Services[name])
+end
+for _, name in ipairs(order) do
+if services[name].Init then
+services[name].Init(services)
+end
+end
+for _, name in ipairs(order) do
+if services[name].Start then
+task.spawn(services[name].Start)
+end
+end
+local function onPlayerAdded(player)
+if #Players:GetPlayers() > GameConfig.MaxPlayers then
+player:Kick("Ce serveur est complet : SKYFUSION accueille " .. GameConfig.MaxPlayers .. " joueurs par serveur.")
+return
+end
+local data = services.DataService.load(player)
+if not data then
+return -- le joueur a déjà été prévenu et déconnecté
+end
+for _, name in ipairs(order) do
+local handler = services[name].PlayerLoaded
+if handler then
+local ok, err = pcall(handler, player, data)
+if not ok then
+warn("[SKYFUSION] " .. name .. ".PlayerLoaded : " .. tostring(err))
+end
+end
+end
+services.StateService.playerReady(player)
+end
+local function onPlayerRemoving(player)
+for i = #order, 1, -1 do
+local name = order[i]
+local handler = services[name].PlayerLeaving
+if handler and name ~= "DataService" then
+local ok, err = pcall(handler, player)
+if not ok then
+warn("[SKYFUSION] " .. name .. ".PlayerLeaving : " .. tostring(err))
+end
+end
+end
+services.DataService.release(player)
+end
+Players.PlayerAdded:Connect(onPlayerAdded)
+Players.PlayerRemoving:Connect(onPlayerRemoving)
+for _, player in ipairs(Players:GetPlayers()) do
+task.spawn(onPlayerAdded, player)
+end
+game:BindToClose(function()
+services.DataService.releaseAll()
+end)
+
+end)
+
+-- ==================== ServerConfig/Admins ====================
+define("ServerConfig/Admins", function(script)
+return {
+}
+
+end)
+
+-- ==================== ServerConfig/Codes ====================
+define("ServerConfig/Codes", function(script)
+return {
+SKYFUSION = { reward = { { type = "money", amount = 2_500 }, { type = "block", id = "Rare", amount = 2 } } },
+RELEASE = { reward = { { type = "block", id = "Epic", amount = 2 } } },
+WELCOME = { reward = { { type = "money", amount = 1_000 }, { type = "block", id = "Common", amount = 5 } } },
+FIRSTREBIRTH = { rebirth = 1, reward = { { type = "block", id = "Legendary", amount = 1 }, { type = "boost", kind = "income", mult = 2, seconds = 1_800 } } },
+LUCKYDAY = { reward = { { type = "boost", kind = "luck", mult = 2, seconds = 900 } } },
+OGSECRET = { reward = { { type = "boost", kind = "power", mult = 2, seconds = 1_800 }, { type = "block", id = "Epic", amount = 3 } } },
+}
+
+end)
+
+-- ==================== ServerConfig/FusionRecipes ====================
+define("ServerConfig/FusionRecipes", function(script)
+return {
+{ id = "r1", result = "vaporion", hint = "L'eau et la lumière du soir", ingredients = { "gouttalo", "lanternin" } },
+{ id = "r2", result = "bosquetor", hint = "La pierre, la mousse et la ronce", ingredients = { "rocafleur", "mycolux", "ronceval" } },
+{ id = "r3", result = "magmagivre", hint = "Le feu et la glace à quatre pattes", ingredients = { "braisille", "givrinou" } },
+{ id = "r4", result = "cyclonacre", hint = "L'orage, l'océan et le désert", ingredients = { "tempestral", "mantareve", "sirocobra" } },
+{ id = "r5", result = "novadrake", hint = "Deux dragons et une étoile", ingredients = { "solarion", "tempodrake", "flametoile" } },
+{ id = "r6", result = "equinoxe", hint = "Quand l'éclipse rencontre le soleil et le prisme", ingredients = { "eclipsor", "nemesolaire", "prismadon" } },
+{ id = "r7", result = "omegalithe", hint = "L'archonte, le zénith et l'empyrée", ingredients = { "solarchonte", "zenithar", "empyrion" } },
+{ id = "r8", result = "fusion_supreme", hint = "Les quatre plus grands secrets réunis", ingredients = { "voidrake", "paradoxon", "ombromega", "anomalie_zero" } },
+{ id = "r9", result = "lapilion", hint = "Le plus doux des nuages et le lion de la foudre", ingredients = { "nuagin", "foudralion" } },
+}
+
+end)
+
+-- ==================== Services/AdminService ====================
+define("Services/AdminService", function(script)
+local MessagingService = game:GetService("MessagingService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local TextService = game:GetService("TextService")
+local Shared = SkyFusionShared
+local AdminEvents = require(Shared.Config.AdminEvents)
+local Creatures = require(Shared.Config.Creatures)
+local GameConfig = require(Shared.Config.GameConfig)
+local LuckyBlocks = require(Shared.Config.LuckyBlocks)
+local PromoCodes = require(Shared.Config.PromoCodes)
+local Variants = require(Shared.Config.Variants)
+local NumberFormat = require(Shared.Util.NumberFormat)
+local Admins = require(script.Parent.Parent.ServerConfig.Admins)
+local AdminService = {}
+local S
+local TOPIC = "SkyFusionAdmin"
+local MAX_REBIRTH = 200
+local journal = {}
+local cache = {}
+local frozen = {}
+local function check(player)
+if table.find(Admins, player.UserId) then
+return true
+elseif game.CreatorId <= 0 then
+return RunService:IsStudio() -- jeu pas encore publié : on est forcément dans Studio
+elseif game.CreatorType == Enum.CreatorType.Group then
+local ok, rank = pcall(player.GetRankInGroup, player, game.CreatorId)
+return ok and rank == 255
+end
+return player.UserId == game.CreatorId
+end
+function AdminService.isAdmin(player)
+if cache[player] == nil then
+cache[player] = check(player)
+end
+return cache[player]
+end
+local function log(player, text)
+table.insert(journal, 1, { time = os.time(), who = player.DisplayName, text = text })
+journal[61] = nil
+end
+local function integer(value, min, max)
+return if type(value) == "number" and value == value and value % 1 == 0 and value >= min and value <= max then value else nil
+end
+local function targets(payload)
+local list = {}
+for _, entry in ipairs(S.DataService.loaded()) do
+if payload.target == 0 or entry.player.UserId == payload.target then
+table.insert(list, entry.player)
+end
+end
+return list, if payload.target == 0 then "tout le monde" else list[1] and list[1].DisplayName
+end
+local function rootOf(player)
+return player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+end
+local remote = {}
+function remote.event(payload)
+S.EventService.start(payload.id, payload.seconds)
+end
+function remote.stop()
+S.EventService.stopAll()
+end
+function remote.instant(payload)
+if payload.id == "boss" then
+S.BossService.spawn()
+elseif payload.id == "invasion" then
+S.StateService.notifyAll("ADMIN ABUSE : invasion de brainrots sur la place !", "event")
+for _ = 1, 12 do
+local found = S.LuckService.rollBlock(LuckyBlocks.ById.Epic, 2)
+S.WildService.spawn(found.id, found.variant)
+end
+elseif payload.id == "blocks" then
+S.StateService.notifyAll("ADMIN ABUSE : pluie de Lucky Blocks !", "event")
+for _, entry in ipairs(S.DataService.loaded()) do
+S.RewardService.grant(entry.player, { { type = "block", id = "Rare", amount = 3 }, { type = "block", id = "Epic", amount = 1 } })
+end
+end
+end
+function remote.say(payload)
+S.StateService.effectAll("Announce", { text = payload.text, from = payload.from })
+end
+local function everywhere(everyServer, action, payload)
+remote[action](payload)
+if not everyServer then
+return ""
+end
+local ok = pcall(function()
+MessagingService:PublishAsync(TOPIC, { job = game.JobId, action = action, payload = payload })
+end)
+return if ok then " sur tous les serveurs" else " (ce serveur seulement : les autres ne répondent pas)"
+end
+local commands = {}
+function commands.info()
+local list = {}
+for _, entry in ipairs(S.DataService.loaded()) do
+local values = S.EconomyService.values(entry.player)
+table.insert(list, {
+id = entry.player.UserId, name = entry.player.DisplayName, user = entry.player.Name, money = entry.data.money, income = values.income,
+power = values.power, rebirths = entry.data.rebirths, creatures = S.CreatureService.count(entry.data), frozen = frozen[entry.player] == true,
+admin = AdminService.isAdmin(entry.player),
+})
+end
+return true, nil, { players = list, wild = S.WildService.count(), journal = journal, codes = S.CodeService.ready(), temporary = S.CodeService.temporary }
+end
+function commands.give(admin, payload)
+local def = Creatures.ById[payload.id]
+local amount, level = integer(payload.amount, 1, 20), integer(payload.level, 1, GameConfig.MaxCreatureLevel)
+local list, name = targets(payload)
+if not def or not Variants.ById[payload.variant] or not amount or not level or #list == 0 then
+return false, "Choisis un joueur et un brainrot."
+end
+for _, player in ipairs(list) do
+for _ = 1, amount do
+S.CreatureService.give(player, def.id, payload.variant, level)
+end
+S.StateService.notify(player, "Un admin t'offre " .. amount .. " x " .. def.name .. " !", "reward")
+end
+log(admin, "donne " .. amount .. " x " .. def.name .. " (" .. payload.variant .. ", niv. " .. level .. ") à " .. name)
+return true, def.name .. " donné à " .. name .. "."
+end
+function commands.wild(admin, payload)
+local def = Creatures.ById[payload.id]
+local amount = integer(payload.amount, 1, 20)
+if not def or not Variants.ById[payload.variant] or not amount then
+return false, "Choisis un brainrot."
+end
+local done = 0
+for _ = 1, amount do
+done += if S.WildService.spawn(def.id, payload.variant) then 1 else 0
+end
+if done == 0 then
+return false, "Il y a déjà 30 brainrots sur la place."
+end
+S.StateService.notifyAll(def.name .. " vient d'apparaître sur la place !", "event")
+log(admin, "fait apparaître " .. done .. " x " .. def.name .. " (" .. payload.variant .. ")")
+return true, done .. " x " .. def.name .. " sur la place."
+end
+function commands.money(admin, payload)
+local list, name = targets(payload)
+local amount = payload.amount
+if #list == 0 or type(amount) ~= "number" or amount ~= amount or amount < 0 or amount > GameConfig.MaxMoney then
+return false, "Montant ou joueur invalide."
+end
+for _, player in ipairs(list) do
+if payload.set == true then
+S.DataService.get(player).money = math.floor(amount)
+S.StateService.dirty(player, "stats")
+else
+S.EconomyService.addMoney(player, math.floor(amount))
+S.StateService.notify(player, "Un admin t'offre " .. NumberFormat.money(amount) .. " !", "reward")
+end
+end
+local text = (if payload.set == true then "met l'argent à " else "donne ") .. NumberFormat.money(amount)
+log(admin, text .. " : " .. name)
+return true, NumberFormat.money(amount) .. " pour " .. name .. "."
+end
+function commands.blocks(admin, payload)
+local list, name = targets(payload)
+local amount = integer(payload.amount, 1, 100)
+if #list == 0 or not LuckyBlocks.ById[payload.id] or not amount then
+return false, "Bloc ou joueur invalide."
+end
+for _, player in ipairs(list) do
+S.RewardService.grant(player, { { type = "block", id = payload.id, amount = amount } })
+S.StateService.notify(player, "Un admin t'offre " .. amount .. " x " .. LuckyBlocks.ById[payload.id].name .. " !", "reward")
+end
+log(admin, "donne " .. amount .. " blocs " .. payload.id .. " à " .. name)
+return true, amount .. " blocs donnés à " .. name .. "."
+end
+function commands.rebirths(admin, payload)
+local list, name = targets(payload)
+local amount = integer(payload.amount, 0, MAX_REBIRTH)
+if #list == 0 or not amount then
+return false, "Rebirths : de 0 à " .. MAX_REBIRTH .. "."
+end
+for _, player in ipairs(list) do
+S.RebirthService.set(player, amount)
+end
+log(admin, "met les Rebirths à " .. amount .. " : " .. name)
+return true, name .. " : Rebirth " .. amount .. "."
+end
+function commands.boost(admin, payload)
+local list, name = targets(payload)
+local minutes = integer(payload.minutes, 1, 120)
+if #list == 0 or not minutes or not table.find({ "income", "power", "luck" }, payload.kind) then
+return false, "Bonus ou joueur invalide."
+end
+for _, player in ipairs(list) do
+S.RewardService.grant(player, { { type = "boost", kind = payload.kind, mult = 2, seconds = minutes * 60 } })
+S.StateService.notify(player, "Un admin t'offre un bonus x2 !", "reward")
+end
+log(admin, "donne un bonus " .. payload.kind .. " de " .. minutes .. " min à " .. name)
+return true, "Bonus x2 donné à " .. name .. "."
+end
+function commands.move(admin, payload)
+local list, name = targets(payload)
+local own = rootOf(admin)
+if #list == 0 or not own then
+return false, "Joueur introuvable."
+end
+if payload.bring == true then
+for i, player in ipairs(list) do
+if player ~= admin and player.Character and rootOf(player) then
+player.Character:PivotTo(own.CFrame * CFrame.new((i - 1) * 4 - 4, 0, -7))
+end
+end
+log(admin, "fait venir " .. name)
+return true, name .. " est près de toi."
+end
+local root = payload.target ~= 0 and rootOf(list[1])
+if not root then
+return false, "Choisis un seul joueur."
+end
+admin.Character:PivotTo(root.CFrame * CFrame.new(4, 0, 4))
+return true, "Te voilà près de " .. name .. "."
+end
+function commands.freeze(admin, payload)
+local list, name = targets(payload)
+local state = nil
+for _, player in ipairs(list) do
+if not AdminService.isAdmin(player) and rootOf(player) then
+state = if state == nil then not frozen[player] else state
+frozen[player] = if state then true else nil
+rootOf(player).Anchored = state
+end
+end
+if state == nil then
+return false, "Impossible sur un admin."
+end
+log(admin, (if state then "gèle " else "libère ") .. name)
+return true, name .. (if state then " ne peut plus bouger." else " peut bouger.")
+end
+local function removable(payload)
+local list, name = targets(payload)
+if payload.target == 0 or not list[1] or AdminService.isAdmin(list[1]) then
+return nil
+end
+return list[1], name
+end
+function commands.kick(admin, payload)
+local player, name = removable(payload)
+if not player then
+return false, "Choisis un joueur qui n'est pas admin."
+end
+log(admin, "exclut " .. name)
+player:Kick("Un admin t'a exclu de ce serveur.")
+return true, name .. " est exclu."
+end
+function commands.ban(admin, payload)
+local player, name = removable(payload)
+local days = integer(payload.days, 0, 365)
+if not player or not days then
+return false, "Choisis un joueur qui n'est pas admin."
+end
+local ok = pcall(function()
+Players:BanAsync({
+UserIds = { player.UserId }, ApplyToUniverse = true, Duration = if days == 0 then -1 else days * 86400,
+DisplayReason = "Tu as été banni de SKYFUSION par un admin.", PrivateReason = "Panneau admin : " .. admin.Name,
+})
+end)
+if not ok then
+return false, "Le bannissement marche seulement dans le jeu publié."
+end
+log(admin, "bannit " .. name .. " (" .. player.UserId .. ") " .. (if days == 0 then "pour toujours" else days .. " jour(s)"))
+return true, name .. " est banni."
+end
+function commands.unban(admin, payload)
+local id = integer(payload.id, 1, 1e15)
+local ok = id and pcall(function()
+Players:UnbanAsync({ UserIds = { id }, ApplyToUniverse = true })
+end)
+if not ok then
+return false, "Écris un UserId valide (jeu publié seulement)."
+end
+log(admin, "débannit " .. id)
+return true, "Joueur " .. id .. " débanni."
+end
+function commands.event(admin, payload)
+local event, minutes = AdminEvents.ById[payload.id], integer(payload.minutes, 1, 60)
+if not event or not minutes then
+return false, "Événement inconnu."
+end
+local instant = table.find(AdminEvents.Instant, event) ~= nil
+local where = everywhere(payload.all == true, if instant then "instant" else "event", { id = event.id, seconds = minutes * 60 })
+log(admin, "lance " .. event.name .. (if instant then "" else " " .. minutes .. " min") .. where)
+return true, event.name .. " lancé" .. where .. "."
+end
+function commands.stop(admin, payload)
+local where = everywhere(payload.all == true, "stop", {})
+log(admin, "arrête les événements" .. where)
+return true, "Événements arrêtés" .. where .. "."
+end
+function commands.say(admin, payload)
+local text = payload.text
+if type(text) ~= "string" or #text < 1 or #text > 200 or not utf8.len(text) then
+return false, "Écris un message de 200 lettres au maximum."
+end
+local ok, filtered = pcall(function()
+return TextService:FilterStringAsync(text, admin.UserId):GetNonChatStringForBroadcastAsync()
+end)
+if not ok then
+return false, "Roblox n'a pas pu vérifier le message. Réessaie."
+end
+local where = everywhere(payload.all == true, "say", { text = filtered, from = admin.DisplayName })
+log(admin, "annonce : " .. filtered)
+return true, "Annonce envoyée" .. where .. "."
+end
+function commands.codes(_, payload)
+local entry = PromoCodes.ById[payload.rarity]
+local page = entry and integer(payload.page, 1, math.ceil(entry.count / 8))
+if not page then
+return false, "Cette page n'existe pas."
+elseif not S.CodeService.ready() then
+return false, "Les codes se préparent, réessaie dans un instant."
+end
+local list = {}
+for i = 0, 7 do
+local offset = (page - 1) * 8 + i
+if offset < entry.count then
+table.insert(list, { number = entry.first + offset + 1, code = S.CodeService.code(entry.first + offset) })
+end
+end
+return true, nil, { codes = list, page = page, pages = math.ceil(entry.count / 8) }
+end
+function AdminService.Init(services)
+S = services
+local function payloadCheck(value)
+return type(value) == "table"
+end
+S.SecurityService.handle("Admin", { rate = 8, burst = 12, args = { S.SecurityService.Check.text(20), payloadCheck } }, function(player, _, command, payload)
+if not AdminService.isAdmin(player) then
+S.SecurityService.report(player, 20)
+return false, "Réservé aux admins."
+end
+if not commands[command] then
+return false, "Commande inconnue."
+end
+return commands[command](player, payload)
+end)
+S.StateService.register("admin", function(player)
+return AdminService.isAdmin(player)
+end)
+end
+function AdminService.Start()
+pcall(function()
+MessagingService:SubscribeAsync(TOPIC, function(message)
+local data = message.Data
+if data.job ~= game.JobId and remote[data.action] then
+remote[data.action](data.payload)
+end
+end)
+end)
+end
+function AdminService.PlayerLeaving(player)
+cache[player], frozen[player] = nil, nil
+end
+return AdminService
+
+end)
+
+-- ==================== Services/BaseService ====================
+define("Services/BaseService", function(script)
+local Players = game:GetService("Players")
+local Workspace = game:GetService("Workspace")
+local ServerStorage = game:GetService("ServerStorage")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Shared = SkyFusionShared
+local BaseBuilder = require(script.Parent.Parent.World.BaseBuilder)
+local CreatureFactory = require(Shared.CreatureFactory)
+local GameConfig = require(Shared.Config.GameConfig)
+local Creatures = require(Shared.Config.Creatures)
+local Rarities = require(Shared.Config.Rarities)
+local Variants = require(Shared.Config.Variants)
+local Rebirths = require(Shared.Config.Rebirths)
+local Decorations = require(Shared.Config.Decorations)
+local Formulas = require(Shared.Util.Formulas)
+local NumberFormat = require(Shared.Util.NumberFormat)
+local BaseService = {}
+local S
+local bases = {} -- [index] = modèle
+local owners = {} -- [index] = joueur
+local playerBase = {} -- [joueur] = index
+local collectorDebounce = {}
+local function templateFor(id, variant)
+local folder = ServerStorage:FindFirstChild("CreatureTemplates")
+if not folder then
+folder = Instance.new("Folder")
+folder.Name = "CreatureTemplates"
+folder.Parent = ServerStorage
+end
+local name = id .. "_" .. variant
+local template = folder:FindFirstChild(name)
+if not template then
+template = CreatureFactory.build(id, variant)
+template.Name = name
+template.Parent = folder
+end
+return template
+end
+function BaseService.baseOf(player)
+local index = playerBase[player]
+return index and bases[index], index
+end
+function BaseService.spawnCFrame(player)
+local base = BaseService.baseOf(player)
+if not base then
+return nil
+end
+return base:GetAttribute("Origin") * CFrame.new(0, 4.5, -BaseBuilder.Depth / 2 - 16)
+end
+local function signLabel(base, name)
+return base.Outside.OwnerSign.Sign[name]
+end
+function BaseService.updateIncomeSign(player, income)
+local base = BaseService.baseOf(player)
+if base then
+signLabel(base, "Income").Text = NumberFormat.money(income) .. " / s"
+end
+end
+function BaseService.updateCollector(player, amount)
+local base = BaseService.baseOf(player)
+if base then
+base.Outside.Collector.Tag.Amount.Text = NumberFormat.money(amount)
+end
+end
+function BaseService.updateLeaderstats(player, data, values)
+local stats = player:FindFirstChild("leaderstats")
+if not stats then
+stats = Instance.new("Folder")
+stats.Name = "leaderstats"
+for _, name in ipairs({ "SkyCoins", "Force", "Rebirths" }) do
+local value = Instance.new("StringValue")
+value.Name = name
+value.Parent = stats
+end
+stats.Parent = player
+end
+stats.SkyCoins.Value = NumberFormat.money(data.money)
+stats.Force.Value = NumberFormat.short(values.power)
+stats.Rebirths.Value = tostring(data.rebirths)
+end
+local function creatureLabel(model, item)
+local def = Creatures.ById[item.id]
+local rarity = Rarities.ById[def.rarity]
+local variant = Variants.ById[item.variant]
+local root = model.PrimaryPart
+local gui = root:FindFirstChild("Info")
+if not gui then
+gui = Instance.new("BillboardGui")
+gui.Name = "Info"
+gui.Size = UDim2.fromScale(10, 4.2)
+gui.StudsOffsetWorldSpace = Vector3.new(0, model:GetAttribute("Height") + 2.9, 0)
+gui.MaxDistance = 70
+gui.LightInfluence = 0
+for i, name in ipairs({ "CreatureName", "Rarity", "Income" }) do
+local label = Instance.new("TextLabel")
+label.Name = name
+label.BackgroundTransparency = 1
+label.FontFace = Font.new("rbxasset://fonts/families/LuckiestGuy.json")
+label.TextScaled = true
+label.Size = UDim2.fromScale(1, if i == 2 then 0.28 else 0.35)
+label.Position = UDim2.fromScale(0, ({ 0, 0.35, 0.64 })[i])
+local stroke = Instance.new("UIStroke")
+stroke.Color = Color3.fromRGB(20, 24, 62)
+stroke.Thickness = 2.5
+stroke.Parent = label
+label.Parent = gui
+end
+gui.Parent = root
+end
+gui.CreatureName.Text = def.name .. "  Niv. " .. item.level
+gui.CreatureName.TextColor3 = Color3.new(1, 1, 1)
+gui.Rarity.Text = if item.variant == "Normal" then rarity.name else rarity.name .. " · " .. variant.name
+gui.Rarity.TextColor3 = if rarity.id == "Secret" then Color3.fromRGB(176, 150, 255) else rarity.color
+gui.Income.Text = NumberFormat.money(Formulas.creatureIncome(item)) .. "/s"
+gui.Income.TextColor3 = Color3.fromRGB(125, 255, 170)
+end
+local function displayFolder(base)
+local folder = base:FindFirstChild("Creatures")
+if not folder then
+folder = Instance.new("Folder")
+folder.Name = "Creatures"
+folder.Parent = base
+end
+return folder
+end
+function BaseService.refreshSlot(player, slot)
+local base = BaseService.baseOf(player)
+local data = S.DataService.get(player)
+if not base or not data then
+return
+end
+local folder = displayFolder(base)
+local name = "Slot" .. slot
+local current = folder:FindFirstChild(name)
+local uid = data.slots[tostring(slot)]
+local item = uid and data.creatures[uid]
+if current then
+if item and current:GetAttribute("Uid") == uid then
+creatureLabel(current, item)
+return
+end
+current:Destroy()
+end
+if not item then
+return
+end
+local model = templateFor(item.id, item.variant):Clone()
+model.Name = name
+model:SetAttribute("Uid", uid)
+model:SetAttribute("OwnerId", player.UserId)
+model:PivotTo(BaseBuilder.slotCFrame(base:GetAttribute("Origin"), slot))
+creatureLabel(model, item)
+model:AddTag("AnimatedCreature")
+model.Parent = folder
+end
+BaseService.refreshLabel = BaseService.refreshSlot
+function BaseService.refreshAll(player)
+for slot = 1, GameConfig.MaxSlots do
+BaseService.refreshSlot(player, slot)
+end
+end
+function BaseService.updateFloors(player, animate)
+local base, index = BaseService.baseOf(player)
+local data = S.DataService.get(player)
+if not base or not data then
+return
+end
+local origin = base:GetAttribute("Origin")
+for floor = Rebirths.floors(data.rebirths) + 1, 3 do -- un admin peut faire redescendre un joueur
+local extra = base:FindFirstChild("Floor" .. floor)
+if extra then
+extra:Destroy()
+end
+end
+for floor = 2, Rebirths.floors(data.rebirths) do
+if not base:FindFirstChild("Floor" .. floor) then
+BaseBuilder.buildFloor(base, origin, floor)
+if animate then
+S.StateService.effectAll("FloorBuilt", { base = index, floor = floor })
+end
+end
+end
+BaseBuilder.updateSlots(base, data.rebirths)
+BaseService.applyDecor(player)
+end
+function BaseService.applyDecor(player)
+local base = BaseService.baseOf(player)
+local data = S.DataService.get(player)
+if base and data then
+BaseBuilder.applyStyle(base, Decorations.resolve(data.decor))
+end
+end
+local function resetBase(index)
+local base = bases[index]
+for floor = 2, 3 do
+local model = base:FindFirstChild("Floor" .. floor)
+if model then
+model:Destroy()
+end
+end
+local folder = base:FindFirstChild("Creatures")
+if folder then
+folder:Destroy()
+end
+BaseBuilder.updateSlots(base, 0)
+BaseBuilder.applyStyle(base, Decorations.resolve({ theme = "sky" }))
+signLabel(base, "Owner").Text = "Base libre"
+signLabel(base, "Income").Text = "En attente d'un joueur"
+base.Outside.Collector.Tag.Amount.Text = "$0"
+base:SetAttribute("OwnerId", nil)
+end
+local function onCollectorTouched(index, hit)
+local character = hit.Parent
+local player = character and Players:GetPlayerFromCharacter(character)
+if not player or owners[index] ~= player then
+return
+end
+local now = os.clock()
+if now - (collectorDebounce[player] or 0) < 1 then
+return
+end
+collectorDebounce[player] = now
+local amount = S.EconomyService.collectReserve(player)
+if amount > 0 then
+S.StateService.effect(player, "Collected", { amount = amount })
+end
+end
+function BaseService.Init(services)
+S = services
+local folder = Workspace:WaitForChild("SkyFusionMap"):WaitForChild("Bases")
+for index = 1, GameConfig.BaseCount do
+local base = folder:WaitForChild("Base" .. index)
+bases[index] = base
+resetBase(index)
+base.Outside.Collector.Touched:Connect(function(hit)
+onCollectorTouched(index, hit)
+end)
+end
+S.StateService.register("base", function(player)
+return { index = playerBase[player] }
+end)
+end
+function BaseService.PlayerLoaded(player, data)
+local index
+for i = 1, GameConfig.BaseCount do
+if not owners[i] then
+index = i
+break
+end
+end
+if not index then
+player:Kick("Aucune base libre sur ce serveur. Rejoins un autre serveur !")
+return
+end
+owners[index] = player
+playerBase[player] = index
+local base = bases[index]
+base:SetAttribute("OwnerId", player.UserId)
+signLabel(base, "Owner").Text = "Base de " .. player.DisplayName
+BaseService.updateFloors(player, false)
+BaseService.refreshAll(player)
+BaseService.updateCollector(player, data.reserve)
+S.EconomyService.recalculate(player)
+BaseService.updateLeaderstats(player, data, S.EconomyService.values(player))
+end
+function BaseService.PlayerLeaving(player)
+local index = playerBase[player]
+if index then
+playerBase[player] = nil
+owners[index] = nil
+resetBase(index)
+end
+collectorDebounce[player] = nil
+end
+return BaseService
+
+end)
+
+-- ==================== Services/BossService ====================
+define("Services/BossService", function(script)
+local ProximityPromptService = game:GetService("ProximityPromptService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
+local Shared = SkyFusionShared
+local Boss = require(Shared.Config.Boss)
+local Creatures = require(Shared.Config.Creatures)
+local LuckyBlocks = require(Shared.Config.LuckyBlocks)
+local CreatureFactory = require(Shared.CreatureFactory)
+local BossService = {}
+local S
+local current -- { model, hp, max, endsAt, hits = { [joueur] = nombre } }
+local nextAt = 0
+local changed = false
+function BossService.view()
+if current then
+return { hp = current.hp, max = current.max, endsAt = current.endsAt }
+end
+return { nextAt = nextAt }
+end
+local function leave()
+local boss = current
+current = nil
+nextAt = os.time() + Boss.every
+boss.model:Destroy()
+S.EventService.broadcast()
+end
+local function bestBlock(data)
+local best = "Common"
+for _, block in ipairs(LuckyBlocks.List) do
+if data.rebirths >= block.rebirth then
+best = block.id
+end
+end
+return if data.rebirths == 0 then "Rare" else best
+end
+local function reward(player, data)
+local text = S.RewardService.grant(player, { { type = "income", seconds = 120, min = 500 }, { type = "block", id = bestBlock(data), amount = 1 } })
+S.StateService.notify(player, "Boss battu : " .. text, "reward")
+local chances = Boss.chances
+local drop = S.LuckService.pick({
+{ id = Boss.prize, variant = "Normal", chance = chances.prize },
+{ id = Boss.creature, variant = "Boss", chance = chances.skin },
+{ id = Boss.creature, variant = "Normal", chance = chances.creature },
+{ chance = 100 - chances.prize - chances.skin - chances.creature },
+})
+if drop.id then
+S.CreatureService.give(player, drop.id, drop.variant, 1)
+local name = Creatures.ById[drop.id].name .. (if drop.variant == "Boss" then " (skin Boss)" else "")
+S.StateService.notifyAll(player.DisplayName .. " a volé " .. name .. " au boss !", "event")
+end
+end
+local function defeat()
+local hits = current.hits
+leave()
+S.StateService.effectAll("BossDown", {})
+for player, count in pairs(hits) do
+local data = S.DataService.get(player)
+if data and count >= Boss.minHits then
+reward(player, data)
+end
+end
+end
+local function damageOf(player)
+return math.floor(100 + 33 * math.log10(1 + S.EconomyService.values(player).power))
+end
+function BossService.hit(player)
+if not current then
+return false, "Le boss n'est pas là."
+elseif not S.WorldService.near(player, Boss.position, Boss.distance) then
+return false, "Approche-toi du boss pour le frapper !"
+end
+local damage = damageOf(player)
+current.hp = math.max(0, current.hp - damage)
+current.hits[player] = (current.hits[player] or 0) + 1
+changed = true
+S.StateService.effect(player, "BossHit", { damage = damage })
+if current.hp <= 0 then
+defeat()
+end
+return true
+end
+function BossService.spawn()
+if current then
+return false
+end
+local hp = math.max(1, #S.DataService.loaded()) * Boss.hits * 100
+local model = CreatureFactory.build(Boss.creature, "Boss", { scale = Boss.scale })
+model.Name = "Boss"
+model:PivotTo(CFrame.new(Boss.position))
+local prompt = Instance.new("ProximityPrompt")
+prompt.ActionText = "Frapper"
+prompt.ObjectText = Boss.name
+prompt.MaxActivationDistance = 34
+prompt.RequiresLineOfSight = false
+prompt:SetAttribute("Boss", true)
+prompt.Parent = model.PrimaryPart
+current = { model = model, hp = hp, max = hp, endsAt = os.time() + Boss.duration, hits = {} }
+model.Parent = Workspace
+model:AddTag("AnimatedCreature")
+S.EventService.broadcast()
+S.StateService.notifyAll(Boss.name .. " a volé une Skyfusion ! Va la lui reprendre sur la place !", "event")
+return true
+end
+function BossService.Init(services)
+S = services
+nextAt = os.time() + 300
+S.SecurityService.handle("HitBoss", { rate = 5, burst = 8 }, BossService.hit)
+ProximityPromptService.PromptTriggered:Connect(function(prompt, player)
+if prompt:GetAttribute("Boss") and S.DataService.get(player) and S.SecurityService.allow(player, "boss", 5, 8) then
+BossService.hit(player)
+end
+end)
+end
+function BossService.Start()
+while true do
+task.wait(0.25)
+if current then
+if os.time() >= current.endsAt then
+leave()
+S.StateService.notifyAll(Boss.name .. " s'est enfui avec la Skyfusion…", "event")
+elseif changed then
+changed = false
+S.StateService.effectAll("BossHp", { hp = current.hp, max = current.max })
+end
+elseif os.time() >= nextAt and #S.DataService.loaded() > 0 then
+BossService.spawn()
+end
+end
+end
+function BossService.PlayerLeaving(player)
+if current then
+current.hits[player] = nil
+end
+end
+return BossService
+
+end)
+
+-- ==================== Services/CodeService ====================
+define("Services/CodeService", function(script)
+local DataStoreService = game:GetService("DataStoreService")
+local HttpService = game:GetService("HttpService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local PromoCodes = require(SkyFusionShared.Config.PromoCodes)
+local Codes = require(script.Parent.Parent.ServerConfig.Codes)
+local sha256 = require(script.Parent.Parent.Lib.Sha256)
+local CodeService = {}
+local S
+local ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789" -- sans I, O, 0 ni 1, faciles à confondre
+local SPACE = 2 ^ 20
+local valueOf = {}
+for i = 1, 32 do
+valueOf[string.sub(ALPHABET, i, i)] = i - 1
+end
+local key, factor, inverse, shift
+CodeService.temporary = false -- vrai si la clé n'a pas pu être sauvegardée (Studio sans accès aux API)
+local function setKey(value)
+local words = sha256("melange|" .. value)
+factor, shift = (words[1] % SPACE) // 8 * 8 + 5, words[2] % SPACE
+inverse = 1
+for _ = 1, 5 do -- inverse de `factor` modulo 2^20 (méthode de Newton)
+inverse = inverse * ((2 - factor * inverse % SPACE) % SPACE) % SPACE
+end
+key = value
+end
+local function encode(value, size)
+local text = ""
+for _ = 1, size do
+text = string.sub(ALPHABET, value % 32 + 1, value % 32 + 1) .. text
+value //= 32
+end
+return text
+end
+local function signature(number)
+local words = sha256(key .. "|" .. number .. "|" .. key)
+return encode(words[1] % SPACE, 4) .. encode(words[2] % SPACE, 4)
+end
+function CodeService.code(number)
+local sign = signature(number)
+return "SKY-" .. encode((number * factor + shift) % SPACE, 4) .. "-" .. string.sub(sign, 1, 4) .. "-" .. string.sub(sign, 5, 8)
+end
+function CodeService.numberOf(text)
+local clean = string.gsub(string.upper(text), "[^%w]", "")
+if not key or #clean ~= 15 or string.sub(clean, 1, 3) ~= "SKY" then
+return nil
+end
+local value = 0
+for i = 4, 7 do
+local digit = valueOf[string.sub(clean, i, i)]
+if not digit then
+return nil
+end
+value = value * 32 + digit
+end
+local number = (value - shift) % SPACE * inverse % SPACE
+if number < PromoCodes.Total and signature(number) == string.sub(clean, 8) then
+return number
+end
+return nil
+end
+function CodeService.ready()
+return key ~= nil
+end
+local function redeemRarity(player, data, number)
+local entry = PromoCodes.rarityOf(number)
+local id = "#" .. number
+if data.codes[id] then
+return false, "Tu as déjà utilisé ce code."
+end
+local today = math.floor(os.time() / 86400)
+if data.codesDay.day ~= today then
+data.codesDay = { day = today, count = 0 }
+end
+if data.codesDay.count >= PromoCodes.PerDay then
+return false, "Maximum " .. PromoCodes.PerDay .. " codes par jour. Reviens demain !"
+end
+data.codes[id] = os.time() -- marqué avant la récompense : impossible de le rejouer
+if entry.uses then
+local ok, count = pcall(function()
+return DataStoreService:GetDataStore("SkyFusion_CodeUses_v1"):UpdateAsync(tostring(number), function(old)
+if (old or 0) >= entry.uses then
+return nil
+end
+return (old or 0) + 1
+end)
+end)
+if not ok or not count then
+data.codes[id] = nil
+return false, if ok then "Trop tard, ce code a déjà été pris !" else "Les codes rares sont en pause. Réessaie dans un instant."
+end
+if S.DataService.get(player) ~= data then
+return false
+end
+end
+data.codesDay.count += 1
+return true, "Gagné : " .. S.RewardService.grant(player, entry.reward), { rarity = entry.id }
+end
+local function redeem(player, data, text)
+local number = CodeService.numberOf(text)
+if number then
+return redeemRarity(player, data, number)
+end
+local code = string.upper((string.gsub(text, "%s", "")))
+local entry = Codes[code]
+if not entry or (entry.expires and os.time() > entry.expires) then
+return false, "Ce code n'existe pas ou a expiré."
+elseif data.codes[code] then
+return false, "Tu as déjà utilisé ce code."
+elseif entry.rebirth and data.rebirths < entry.rebirth then
+return false, "Ce code demande le Rebirth " .. entry.rebirth .. "."
+end
+data.codes[code] = os.time()
+return true, "Gagné : " .. S.RewardService.grant(player, entry.reward), {}
+end
+function CodeService.Init(services)
+S = services
+S.SecurityService.handle("RedeemCode", { rate = 0.5, burst = 3, args = { S.SecurityService.Check.text(30) } }, redeem)
+end
+function CodeService.Start()
+local fresh = HttpService:GenerateGUID(false) .. HttpService:GenerateGUID(false)
+for attempt = 1, 6 do
+local ok, value = pcall(function()
+return DataStoreService:GetDataStore("SkyFusion_Secrets_v1"):UpdateAsync("codes", function(old)
+return old or fresh
+end)
+end)
+if ok and type(value) == "string" then
+setKey(value)
+return
+end
+if game:GetService("RunService"):IsStudio() then
+break
+end
+task.wait(5 * attempt)
+end
+if game:GetService("RunService"):IsStudio() then
+CodeService.temporary = true
+setKey(fresh)
+end
+end
+return CodeService
+
+end)
+
+-- ==================== Services/CreatureService ====================
+define("Services/CreatureService", function(script)
+local HttpService = game:GetService("HttpService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Shared = SkyFusionShared
+local GameConfig = require(Shared.Config.GameConfig)
+local Creatures = require(Shared.Config.Creatures)
+local Variants = require(Shared.Config.Variants)
+local Rebirths = require(Shared.Config.Rebirths)
+local Formulas = require(Shared.Util.Formulas)
+local NumberFormat = require(Shared.Util.NumberFormat)
+local CreatureService = {}
+local S
+function CreatureService.count(data)
+local total = 0
+for _ in pairs(data.creatures) do
+total += 1
+end
+return total
+end
+function CreatureService.hasRoom(data, amount)
+return CreatureService.count(data) + amount <= GameConfig.MaxInventory
+end
+function CreatureService.slotOf(data, uid)
+for slot, placed in pairs(data.slots) do
+if placed == uid then
+return slot
+end
+end
+return nil
+end
+function CreatureService.give(player, id, variant, level)
+local data = S.DataService.get(player)
+assert(data and Creatures.ById[id], "Créature ou joueur invalide")
+local item = { id = id, variant = if Variants.ById[variant] then variant else "Normal", level = math.clamp(level or 1, 1, GameConfig.MaxCreatureLevel) }
+local seen = data.index[id]
+local isNew = seen == nil
+if not seen then
+seen = {}
+data.index[id] = seen
+end
+if not seen[item.variant] then
+seen[item.variant] = true
+S.StateService.dirty(player, "index")
+end
+if not CreatureService.hasRoom(data, 1) then
+local value = Formulas.sellValue(item)
+S.EconomyService.addMoney(player, value)
+S.StateService.notify(player, "Inventaire plein : " .. Creatures.ById[id].name .. " converti en " .. NumberFormat.money(value) .. ".", "error")
+return nil, nil, isNew
+end
+local uid
+repeat
+uid = string.sub(HttpService:GenerateGUID(false):gsub("-", ""), 1, 12)
+until not data.creatures[uid]
+data.creatures[uid] = item
+S.StateService.creatureChanged(player, uid)
+S.EconomyService.recalculate(player)
+return uid, item, isNew
+end
+function CreatureService.take(player, data, uid)
+if not data.creatures[uid] then
+return false
+end
+local slot = CreatureService.slotOf(data, uid)
+if slot then
+data.slots[slot] = nil
+S.StateService.dirty(player, "slots")
+S.BaseService.refreshSlot(player, tonumber(slot))
+end
+data.creatures[uid] = nil
+S.StateService.creatureChanged(player, uid)
+return true
+end
+local function place(player, data, uid, slot)
+if not data.creatures[uid] then
+return false, "Créature introuvable."
+end
+local unlocked = Rebirths.slots(data.rebirths)
+if slot == 0 then
+for i = 1, unlocked do
+if not data.slots[tostring(i)] then
+slot = i
+break
+end
+end
+if slot == 0 then
+return false, "Toutes tes places sont occupées."
+end
+end
+if slot > unlocked then
+return false, "Cette place s'ouvre au Rebirth " .. Rebirths.slotRequirement(slot) .. "."
+end
+local key = tostring(slot)
+local previous = CreatureService.slotOf(data, uid)
+if previous == key then
+return true
+end
+local occupant = data.slots[key]
+data.slots[key] = uid
+if previous then
+data.slots[previous] = occupant -- échange de places
+S.BaseService.refreshSlot(player, tonumber(previous))
+end
+S.BaseService.refreshSlot(player, slot)
+S.StateService.dirty(player, "slots")
+S.EconomyService.recalculate(player)
+return true, Creatures.ById[data.creatures[uid].id].name .. " est en place !"
+end
+local function unplace(player, data, uid)
+local slot = CreatureService.slotOf(data, uid)
+if not slot then
+return false, "Cette créature n'est pas placée."
+end
+data.slots[slot] = nil
+S.BaseService.refreshSlot(player, tonumber(slot))
+S.StateService.dirty(player, "slots")
+S.EconomyService.recalculate(player)
+return true
+end
+local function placeBest(player, data)
+local list = {}
+for uid, item in pairs(data.creatures) do
+table.insert(list, { uid = uid, income = Formulas.creatureIncome(item) })
+end
+if #list == 0 then
+return false, "Tu n'as pas encore de créature."
+end
+table.sort(list, function(a, b)
+if a.income ~= b.income then
+return a.income > b.income
+end
+return a.uid < b.uid
+end)
+local unlocked = Rebirths.slots(data.rebirths)
+local keep = {}
+for i = 1, math.min(unlocked, #list) do
+keep[list[i].uid] = true
+end
+for i = 1, unlocked do
+local uid = data.slots[tostring(i)]
+if uid and keep[uid] then
+keep[uid] = nil
+elseif uid then
+data.slots[tostring(i)] = nil
+end
+end
+local slot = 1
+for i = 1, math.min(unlocked, #list) do
+local uid = list[i].uid
+if keep[uid] then
+while data.slots[tostring(slot)] do
+slot += 1
+end
+data.slots[tostring(slot)] = uid
+end
+end
+S.BaseService.refreshAll(player)
+S.StateService.dirty(player, "slots")
+S.EconomyService.recalculate(player)
+return true, "Tes meilleures créatures sont en place."
+end
+local function levelUp(player, data, uid, amount)
+local item = data.creatures[uid]
+if not item then
+return false, "Créature introuvable."
+elseif item.level >= GameConfig.MaxCreatureLevel then
+return false, "Niveau maximum atteint."
+end
+local gained = 0
+for _ = 1, amount do
+if item.level >= GameConfig.MaxCreatureLevel then
+break
+end
+if not S.EconomyService.spend(player, Formulas.levelCost(item)) then
+break
+end
+item.level += 1
+gained += 1
+end
+if gained == 0 then
+return false, S.EconomyService.missing(data, Formulas.levelCost(item))
+end
+S.QuestService.track(player, "levelUps", gained)
+S.StateService.creatureChanged(player, uid)
+S.EconomyService.recalculate(player)
+local slot = CreatureService.slotOf(data, uid)
+if slot then
+S.BaseService.refreshLabel(player, tonumber(slot))
+end
+return true, Creatures.ById[item.id].name .. " passe au niveau " .. item.level .. " !"
+end
+local function sell(player, data, uids)
+local total, count = 0, 0
+for _, uid in ipairs(uids) do
+local item = data.creatures[uid]
+if not item then
+return false, "Créature introuvable."
+elseif item.locked then
+return false, Creatures.ById[item.id].name .. " est verrouillée."
+end
+end
+if CreatureService.count(data) - #uids < 1 then
+return false, "Garde au moins une créature."
+end
+for _, uid in ipairs(uids) do
+total += Formulas.sellValue(data.creatures[uid])
+CreatureService.take(player, data, uid)
+count += 1
+end
+S.EconomyService.addMoney(player, total)
+S.EconomyService.recalculate(player)
+return true, count .. " créature(s) vendue(s) pour " .. NumberFormat.money(total) .. "."
+end
+local function setLocked(player, data, uid, locked)
+local item = data.creatures[uid]
+if not item then
+return false, "Créature introuvable."
+end
+item.locked = if locked then true else nil
+S.StateService.creatureChanged(player, uid)
+return true
+end
+function CreatureService.Init(services)
+S = services
+local Check = S.SecurityService.Check
+local uid = Check.text(40)
+S.SecurityService.handle("PlaceCreature", { rate = 6, burst = 12, args = { uid, Check.integer(0, GameConfig.MaxSlots) } }, place)
+S.SecurityService.handle("UnplaceCreature", { rate = 6, burst = 12, args = { uid } }, unplace)
+S.SecurityService.handle("PlaceBest", { rate = 1, burst = 3 }, placeBest)
+S.SecurityService.handle("LevelUp", { rate = 8, burst = 12, args = { uid, Check.integer(1, 10) } }, levelUp)
+S.SecurityService.handle("SellCreatures", { rate = 2, burst = 4, args = { Check.idList(1, 100) } }, sell)
+S.SecurityService.handle("LockCreature", { rate = 6, burst = 12, args = { uid, Check.boolean } }, setLocked)
+S.StateService.register("slots", function(_, data)
+return data.slots
+end)
+end
+function CreatureService.PlayerLoaded(player, data)
+if not data.starterGiven then
+data.starterGiven = true
+local uid = CreatureService.give(player, GameConfig.StarterCreature, "Normal", 1)
+if uid then
+data.slots["1"] = uid
+end
+end
+end
+return CreatureService
+
+end)
+
+-- ==================== Services/DataService ====================
+define("Services/DataService", function(script)
+local DataStoreService = game:GetService("DataStoreService")
+local RunService = game:GetService("RunService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Config = SkyFusionShared.Config
+local GameConfig = require(Config.GameConfig)
+local Creatures = require(Config.Creatures)
+local Variants = require(Config.Variants)
+local DataService = {}
+DataService.RetryDelay = 1.5 -- secondes, doublé à chaque tentative
+DataService.LockRetryDelay = 6
+local DATA_VERSION = 1
+local LOCK_TIMEOUT = 360 -- un verrou plus vieux vient d'un serveur arrêté brutalement
+local MAX_ATTEMPTS = 5
+local profiles = {}
+local mainStore, backupStore
+local memoryMode = false
+local memory = {}
+local jobId = game.JobId ~= "" and game.JobId or "studio-" .. tostring(os.time())
+local function template()
+return {
+version = DATA_VERSION,
+money = GameConfig.StartMoney,
+trainPower = 0,
+rebirths = 0,
+reserve = 0,
+creatures = {}, -- [uid] = { id, variant, level, locked }
+slots = {}, -- ["1".."18"] = uid
+blocks = {}, -- Lucky Blocks offerts
+upgrades = {},
+items = {},
+equipment = {},
+decor = { theme = "sky" },
+decorOwned = {},
+themes = { sky = true },
+codes = {},
+codesDay = { day = 0, count = 0 },
+recipes = {},
+stats = { blocksOpened = 0, fusions = 0, levelUps = 0, crystals = 0, machineSeconds = 0, upgrades = 0, earned = 0, playSeconds = 0, rebirths = 0, chests = 0 },
+quests = { day = 0, week = 0, daily = {}, weekly = {} },
+achievements = {},
+login = { lastDay = 0, streak = 0, claimedDay = 0 },
+playtime = { day = 0, seconds = 0, claimed = {} },
+index = {},
+indexClaimed = {},
+boosts = {},
+chests = {},
+fusionReadyAt = 0,
+starterGiven = false,
+lastSeen = 0,
+settings = { music = true, sounds = true, effects = true, lowGraphics = false, hideOthers = false },
+}
+end
+local function reconcile(data, model)
+for key, value in pairs(model) do
+if type(data[key]) ~= type(value) then
+data[key] = if type(value) == "table" then table.clone(value) else value
+elseif type(value) == "table" then
+reconcile(data[key], value)
+end
+end
+end
+local function finite(value, default)
+if type(value) ~= "number" or value ~= value or value < 0 then
+return default
+end
+return math.min(value, GameConfig.MaxMoney)
+end
+local function sanitize(data)
+data.money = finite(data.money, 0)
+data.trainPower = finite(data.trainPower, 0)
+data.reserve = finite(data.reserve, 0)
+data.rebirths = math.floor(finite(data.rebirths, 0))
+for uid, item in pairs(data.creatures) do
+if type(item) ~= "table" or not Creatures.ById[item.id] then
+data.creatures[uid] = nil
+else
+item.variant = if Variants.ById[item.variant] then item.variant else "Normal"
+item.level = math.clamp(math.floor(finite(item.level, 1)), 1, GameConfig.MaxCreatureLevel)
+end
+end
+local used = {}
+for slot, uid in pairs(data.slots) do
+if not data.creatures[uid] or used[uid] or not tonumber(slot) then
+data.slots[slot] = nil
+else
+used[uid] = true
+end
+end
+end
+local function retry(label, attempts, fn)
+local delaySeconds = DataService.RetryDelay
+for attempt = 1, attempts do
+local ok, result = pcall(fn)
+if ok then
+return true, result
+end
+warn(string.format("[SKYFUSION] %s, tentative %d/%d : %s", label, attempt, attempts, tostring(result)))
+if attempt < attempts then
+task.wait(delaySeconds)
+delaySeconds *= 2
+end
+end
+return false
+end
+local function copy(value)
+if type(value) ~= "table" then
+return value
+end
+local result = {}
+for key, item in pairs(value) do
+result[key] = copy(item)
+end
+return result
+end
+local function keyFor(player)
+return "player_" .. player.UserId
+end
+local function acquire(player)
+local key = keyFor(player)
+if memoryMode then
+return "ok", copy(memory[key]) or template()
+end
+local locked = false
+local loaded
+local ok = retry("Chargement de " .. key, MAX_ATTEMPTS, function()
+locked = false
+loaded = nil
+mainStore:UpdateAsync(key, function(saved)
+saved = saved or { data = template() }
+local session = saved.session
+if session and session.job ~= jobId and os.time() - session.time < LOCK_TIMEOUT then
+locked = true
+return nil -- n'écrit rien
+end
+saved.session = { job = jobId, time = os.time() }
+loaded = saved.data
+return saved
+end)
+end)
+if not ok then
+return "error"
+elseif locked then
+return "locked"
+end
+return "ok", loaded
+end
+function DataService.load(player)
+local status, data
+for attempt = 1, 8 do
+status, data = acquire(player)
+if status ~= "locked" or player.Parent ~= Players then
+break
+end
+if attempt < 8 then
+task.wait(DataService.LockRetryDelay)
+end
+end
+if status ~= "ok" then
+if status == "locked" then
+player:Kick("Ta partie est encore ouverte sur un autre serveur. Réessaie dans quelques minutes.")
+else
+player:Kick("Impossible de charger ta sauvegarde. Rien n'est perdu : reconnecte-toi dans un instant.")
+end
+return nil
+end
+if type(data) ~= "table" then
+local found, backup = retry("Copie de secours", 3, function()
+return backupStore:GetAsync(keyFor(player))
+end)
+if not found then
+player:Kick("Impossible de charger ta sauvegarde. Reconnecte-toi dans un instant.")
+return nil
+end
+data = if type(backup) == "table" then backup else template()
+end
+reconcile(data, template())
+sanitize(data)
+data.version = DATA_VERSION
+profiles[player] = { data = data, saving = false }
+if player.Parent ~= Players then
+DataService.release(player) -- parti pendant le chargement : on libère le verrou
+return nil
+end
+return data
+end
+function DataService.get(player)
+local profile = profiles[player]
+return profile and profile.data
+end
+function DataService.loaded()
+local list = {}
+for player, profile in pairs(profiles) do
+table.insert(list, { player = player, data = profile.data })
+end
+return list
+end
+function DataService.save(player, releasing)
+local profile = profiles[player]
+if not profile then
+return false
+end
+while profile.saving do
+task.wait(0.1)
+end
+profile.saving = true
+profile.data.lastSeen = os.time()
+local today = math.floor(os.time() / 86400)
+local backup = releasing and profile.data.backupDay ~= today
+if backup then
+profile.data.backupDay = today
+end
+local snapshot = copy(profile.data)
+local key = keyFor(player)
+if memoryMode then
+memory[key] = snapshot
+profile.saving = false
+return true
+end
+local lost = false
+local ok = retry("Sauvegarde de " .. key, MAX_ATTEMPTS, function()
+mainStore:UpdateAsync(key, function(saved)
+if saved and saved.session and saved.session.job ~= jobId then
+lost = true -- un autre serveur possède le profil : on n'écrase rien
+return nil
+end
+return { data = snapshot, session = if releasing then nil else { job = jobId, time = os.time() } }
+end)
+end)
+profile.saving = false
+if lost then
+warn("[SKYFUSION] Verrou perdu pour " .. key)
+if not releasing then
+player:Kick("Ta partie a été ouverte sur un autre serveur.")
+end
+return false
+end
+if ok and backup then
+pcall(function()
+backupStore:SetAsync(key, snapshot)
+end)
+end
+return ok
+end
+function DataService.release(player)
+if profiles[player] then
+DataService.save(player, true)
+profiles[player] = nil
+end
+end
+function DataService.releaseAll()
+local pending = 0
+for player in pairs(profiles) do
+pending += 1
+task.spawn(function()
+DataService.release(player)
+pending -= 1
+end)
+end
+local deadline = os.clock() + 25
+while pending > 0 and os.clock() < deadline do
+task.wait(0.1)
+end
+end
+function DataService.Init()
+local ok, err = pcall(function()
+mainStore = DataStoreService:GetDataStore(GameConfig.DataStoreName)
+backupStore = DataStoreService:GetDataStore(GameConfig.BackupStoreName)
+if RunService:IsStudio() then
+mainStore:GetAsync("studio_check") -- échoue si l'accès API est désactivé
+end
+end)
+if not ok then
+if RunService:IsStudio() then
+memoryMode = true
+warn("[SKYFUSION] Sauvegarde désactivée dans Studio (active « Enable Studio Access to API Services » dans Game Settings > Security). Détail : " .. tostring(err))
+else
+warn("[SKYFUSION] DataStore indisponible : " .. tostring(err))
+end
+end
+DataService.MemoryMode = memoryMode
+end
+function DataService.Start()
+while true do
+task.wait(GameConfig.AutosaveSeconds)
+for _, entry in ipairs(DataService.loaded()) do
+task.spawn(DataService.save, entry.player, false)
+task.wait(2) -- étale les requêtes
+end
+end
+end
+return DataService
+
+end)
+
+-- ==================== Services/DecorationService ====================
+define("Services/DecorationService", function(script)
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Shared = SkyFusionShared
+local Decorations = require(Shared.Config.Decorations)
+local Unlocks = require(Shared.Util.Unlocks)
+local DecorationService = {}
+local S
+local categories = {}
+for _, category in ipairs(Decorations.Categories) do
+categories[category.id] = true
+end
+local function unlockThemes(player, data)
+for _, theme in ipairs(Decorations.Themes) do
+if not data.themes[theme.id] then
+local current, goal = Unlocks.progress(theme.unlock, data.rebirths, data.stats, data.index)
+if current >= goal then
+data.themes[theme.id] = true
+S.StateService.dirty(player, "decor")
+S.StateService.notify(player, "Nouveau thème débloqué : " .. theme.name .. " !", "reward")
+end
+end
+end
+end
+local function setTheme(player, data, themeId)
+if not Decorations.ThemeById[themeId] then
+return false, "Thème inconnu."
+end
+unlockThemes(player, data)
+if not data.themes[themeId] then
+return false, Decorations.ThemeById[themeId].unlock.text .. " pour débloquer ce thème."
+end
+data.decor = { theme = themeId } -- un nouveau thème remplace les options choisies
+S.BaseService.applyDecor(player)
+S.StateService.dirty(player, "decor")
+return true, Decorations.ThemeById[themeId].name .. " appliquée."
+end
+local function setOption(player, data, category, optionId)
+if not categories[category] then
+return false, "Catégorie inconnue."
+end
+if optionId == "theme" then
+data.decor[category] = nil
+else
+local option = Decorations.OptionById[optionId]
+if not option or option.category ~= category then
+return false, "Décoration inconnue."
+end
+if not data.decorOwned[optionId] then
+if not S.EconomyService.spend(player, option.price) then
+return false, S.EconomyService.missing(data, option.price)
+end
+data.decorOwned[optionId] = true
+end
+data.decor[category] = optionId
+end
+S.BaseService.applyDecor(player)
+S.StateService.dirty(player, "decor")
+return true, "Décoration appliquée."
+end
+function DecorationService.Init(services)
+S = services
+local Check = S.SecurityService.Check
+S.SecurityService.handle("SetTheme", { rate = 2, burst = 4, args = { Check.text(40) } }, setTheme)
+S.SecurityService.handle("SetDecor", { rate = 3, burst = 6, args = { Check.text(20), Check.text(40) } }, setOption)
+S.StateService.register("decor", function(_, data)
+return { current = data.decor, themes = data.themes, owned = data.decorOwned }
+end)
+end
+function DecorationService.PlayerLoaded(player, data)
+unlockThemes(player, data)
+end
+function DecorationService.Start()
+while true do
+task.wait(4)
+for _, entry in ipairs(S.DataService.loaded()) do
+unlockThemes(entry.player, entry.data)
+end
+end
+end
+return DecorationService
+
+end)
+
+-- ==================== Services/EconomyService ====================
+define("Services/EconomyService", function(script)
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Shared = SkyFusionShared
+local GameConfig = require(Shared.Config.GameConfig)
+local PowerShop = require(Shared.Config.PowerShop)
+local Rebirths = require(Shared.Config.Rebirths)
+local LuckyBlocks = require(Shared.Config.LuckyBlocks)
+local Quests = require(Shared.Config.Quests)
+local Formulas = require(Shared.Util.Formulas)
+local NumberFormat = require(Shared.Util.NumberFormat)
+local EconomyService = {}
+local S
+local cache = {} -- valeurs calculées par joueur
+local function count(list)
+local total = 0
+for _ in pairs(list) do
+total += 1
+end
+return total
+end
+function EconomyService.boost(data, kind)
+local boost = data.boosts[kind]
+if boost and boost.expires > os.time() then
+return boost.mult
+end
+return 1
+end
+local function compute(data)
+local creatureIncome, creaturePower = 0, 0
+local placed = {}
+for _, uid in pairs(data.slots) do
+placed[uid] = true
+end
+for uid, item in pairs(data.creatures) do
+if placed[uid] then
+creatureIncome += Formulas.creatureIncome(item)
+creaturePower += Formulas.creaturePower(item)
+else
+creaturePower += Formulas.creaturePower(item) * GameConfig.StoredPowerRate
+end
+end
+local machineIncome = 0
+local equipPower, equipPercent = 0, 0
+for id in pairs(data.items) do
+local item = PowerShop.ById[id]
+if item and item.kind == "machine" then
+machineIncome += item.income
+end
+end
+for _, id in pairs(data.equipment) do
+local item = PowerShop.ById[id]
+if item then
+equipPower += item.power
+equipPercent += item.percent
+end
+end
+local incomeMult = Rebirths.incomeMult(data.rebirths)
+* (1 + 0.08 * (data.upgrades.incomeMult or 0))
+* (1 + Quests.CollectionBonusPercent / 100 * count(data.indexClaimed))
+* EconomyService.boost(data, "income")
+* S.EventService.mult("income")
+local powerMult = Rebirths.powerMult(data.rebirths) * (1 + 0.1 * (data.upgrades.forceMult or 0)) * (1 + equipPercent / 100)
+local luck = (1 + 0.02 * (data.upgrades.luck or 0)) * EconomyService.boost(data, "luck") * S.EventService.mult("luck")
+return {
+income = (creatureIncome + machineIncome) * incomeMult,
+incomeMult = incomeMult,
+power = math.floor((creaturePower + equipPower + data.trainPower) * powerMult),
+powerMult = powerMult,
+luck = math.clamp(luck, 1, LuckyBlocks.MaxLuck),
+}
+end
+function EconomyService.recalculate(player)
+local data = S.DataService.get(player)
+if data then
+cache[player] = compute(data)
+S.StateService.dirty(player, "stats")
+S.BaseService.updateIncomeSign(player, cache[player].income)
+end
+end
+function EconomyService.values(player)
+if not cache[player] then
+local data = S.DataService.get(player)
+cache[player] = data and compute(data) or { income = 0, incomeMult = 1, power = 0, powerMult = 1, luck = 1 }
+end
+return cache[player]
+end
+function EconomyService.addMoney(player, amount)
+local data = S.DataService.get(player)
+if not data or type(amount) ~= "number" or amount ~= amount or amount <= 0 then
+return 0
+end
+local before = data.money
+data.money = math.min(data.money + amount, GameConfig.MaxMoney)
+local gained = data.money - before
+S.QuestService.track(player, "earned", gained)
+S.StateService.dirty(player, "stats")
+return gained
+end
+function EconomyService.spend(player, amount)
+local data = S.DataService.get(player)
+if not data or type(amount) ~= "number" or amount ~= amount or amount < 0 or data.money < amount then
+return false
+end
+data.money -= amount
+S.StateService.dirty(player, "stats")
+return true
+end
+function EconomyService.missing(data, amount)
+return "Il te manque " .. NumberFormat.money(amount - data.money) .. "."
+end
+function EconomyService.addTraining(player, amount)
+local data = S.DataService.get(player)
+if data and amount > 0 then
+data.trainPower = math.min(data.trainPower + amount, GameConfig.MaxMoney)
+local values = EconomyService.values(player)
+values.power = math.floor(values.power + amount * values.powerMult)
+S.StateService.dirty(player, "stats")
+end
+end
+function EconomyService.reserveCap(player, data)
+local cap = EconomyService.values(player).income * GameConfig.ReserveRate * GameConfig.ReserveCapSeconds
+return if data.items.bigReserve then cap * 2 else cap
+end
+function EconomyService.collectReserve(player)
+local data = S.DataService.get(player)
+if not data or data.reserve < 1 then
+return 0
+end
+local amount = math.floor(data.reserve)
+data.reserve = 0
+EconomyService.addMoney(player, amount)
+S.BaseService.updateCollector(player, 0)
+return amount
+end
+local function tick(player, data, seconds)
+local values = EconomyService.values(player)
+if values.income > 0 then
+EconomyService.addMoney(player, values.income * seconds)
+local cap = EconomyService.reserveCap(player, data)
+if data.reserve < cap then
+data.reserve = math.min(cap, data.reserve + values.income * GameConfig.ReserveRate * seconds)
+S.BaseService.updateCollector(player, data.reserve)
+end
+end
+local extractor = PowerShop.extractorPower(data.upgrades.extractor or 0)
+if extractor > 0 then
+EconomyService.addTraining(player, extractor * seconds)
+end
+S.QuestService.addPlaytime(player, data, seconds)
+S.BaseService.updateLeaderstats(player, data, values)
+S.StateService.dirty(player, "stats")
+end
+function EconomyService.Init(services)
+S = services
+S.StateService.register("stats", function(player, data)
+local values = EconomyService.values(player)
+return {
+money = data.money,
+income = values.income,
+incomeMult = values.incomeMult,
+power = values.power,
+powerMult = values.powerMult,
+luck = values.luck,
+rebirths = data.rebirths,
+reserve = data.reserve,
+fusionReadyAt = data.fusionReadyAt,
+boosts = data.boosts,
+lifetime = data.stats,
+}
+end)
+end
+function EconomyService.PlayerLoaded(player, data)
+cache[player] = compute(data)
+local away = os.time() - data.lastSeen
+if data.lastSeen > 0 and away > 60 then
+local rate = GameConfig.OfflineRate * (if data.items.offline then 2 else 1)
+local baseIncome = cache[player].income / (EconomyService.boost(data, "income") * S.EventService.mult("income"))
+local gain = math.floor(baseIncome * rate * math.min(away, GameConfig.OfflineCapSeconds))
+if gain > 0 then
+data.reserve += gain
+task.delay(4, function()
+S.StateService.notify(player, "Pendant ton absence : " .. NumberFormat.money(gain) .. " t'attendent au collecteur !", "reward")
+end)
+end
+end
+end
+function EconomyService.Start()
+local autoCollect = 0
+while true do
+local elapsed = task.wait(GameConfig.IncomeTick)
+elapsed = math.min(elapsed or 1, 5)
+autoCollect += elapsed
+local collect = autoCollect >= 30
+if collect then
+autoCollect = 0
+end
+for _, entry in ipairs(S.DataService.loaded()) do
+if cache[entry.player] then
+for kind, boost in pairs(entry.data.boosts) do
+if boost.expires <= os.time() then
+entry.data.boosts[kind] = nil
+EconomyService.recalculate(entry.player)
+end
+end
+tick(entry.player, entry.data, elapsed)
+if collect and entry.data.items.autoCollect then
+EconomyService.collectReserve(entry.player)
+end
+end
+end
+end
+end
+function EconomyService.PlayerLeaving(player)
+cache[player] = nil
+end
+EconomyService._tick = tick -- utilisé par les tests
+return EconomyService
+
+end)
+
+-- ==================== Services/EventService ====================
+define("Services/EventService", function(script)
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
+local Config = SkyFusionShared.Config
+local Events = require(Config.Events)
+local AdminEvents = require(Config.AdminEvents)
+local EventService = {}
+local S
+local current = nil
+local live = {} -- [id] = heure de fin
+local normalGravity = Workspace.Gravity
+function EventService.mult(kind)
+local event = Events.at(os.time())
+local value = event and event[kind] or 1
+local now = os.time()
+for id, expires in pairs(live) do
+if expires > now then
+value *= AdminEvents.ById[id][kind] or 1
+end
+end
+return value
+end
+function EventService.broadcast()
+for _, entry in ipairs(S.DataService.loaded()) do
+S.StateService.dirty(entry.player, "live")
+end
+end
+local function apply()
+Workspace.Gravity = if live.moon then AdminEvents.ById.moon.gravity else normalGravity
+for _, entry in ipairs(S.DataService.loaded()) do
+S.EconomyService.recalculate(entry.player)
+S.WorldService.applyCharacter(entry.player)
+end
+EventService.broadcast()
+end
+function EventService.start(id, seconds)
+live[id] = os.time() + seconds
+apply()
+S.StateService.notifyAll("ADMIN ABUSE : " .. AdminEvents.ById[id].name .. " !", "event")
+end
+function EventService.stopAll()
+live = {}
+apply()
+end
+function EventService.Init(services)
+S = services
+S.StateService.register("live", function()
+local list = {}
+for id, expires in pairs(live) do
+table.insert(list, { id = id, expires = expires })
+end
+return { events = list, boss = S.BossService.view() }
+end)
+end
+function EventService.Start()
+while true do
+local now = os.time()
+local event, remaining = Events.at(now)
+local id = event and event.id
+if id ~= current then
+current = id
+if event then
+S.StateService.notifyAll(event.name .. " : " .. event.desc .. " pendant " .. math.ceil(remaining / 60) .. " min !", "event")
+end
+for _, entry in ipairs(S.DataService.loaded()) do
+S.EconomyService.recalculate(entry.player)
+end
+end
+local ended = false
+for name, expires in pairs(live) do
+if expires <= now then
+live[name] = nil
+ended = true
+end
+end
+if ended then
+apply()
+end
+task.wait(1)
+end
+end
+return EventService
+
+end)
+
+-- ==================== Services/FusionService ====================
+define("Services/FusionService", function(script)
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Shared = SkyFusionShared
+local Fusion = require(Shared.Config.Fusion)
+local GameConfig = require(Shared.Config.GameConfig)
+local Creatures = require(Shared.Config.Creatures)
+local Variants = require(Shared.Config.Variants)
+local Rarities = require(Shared.Config.Rarities)
+local Formulas = require(Shared.Util.Formulas)
+local Recipes = require(script.Parent.Parent.ServerConfig.FusionRecipes)
+local FusionService = {}
+local S
+local recipeByKey = {}
+for _, recipe in ipairs(Recipes) do
+local ids = table.clone(recipe.ingredients)
+table.sort(ids)
+recipeByKey[table.concat(ids, "+")] = recipe
+end
+local function findRecipe(items)
+local ids = {}
+for _, item in ipairs(items) do
+table.insert(ids, item.id)
+end
+table.sort(ids)
+return recipeByKey[table.concat(ids, "+")]
+end
+local function powerRange(pool, variantLow, variantHigh, level)
+local low, high = math.huge, 0
+for _, creature in ipairs(pool) do
+low = math.min(low, Formulas.creaturePower({ id = creature.id, variant = variantLow, level = level }))
+high = math.max(high, Formulas.creaturePower({ id = creature.id, variant = variantHigh, level = level }))
+end
+return low, high
+end
+local function plan(data, uids)
+local items = {}
+for _, uid in ipairs(uids) do
+local item = data.creatures[uid]
+if not item then
+return nil, "Créature introuvable."
+elseif item.locked then
+return nil, Creatures.ById[item.id].name .. " est verrouillée."
+end
+table.insert(items, item)
+end
+local count = #items
+local income, levelSum, highestRarity = 0, 0, 0
+local lowestVariant = #Variants.List
+for _, item in ipairs(items) do
+income += Formulas.creatureIncome(item)
+levelSum += item.level
+highestRarity = math.max(highestRarity, Rarities.Index[Creatures.ById[item.id].rarity])
+lowestVariant = math.min(lowestVariant, Variants.ById[item.variant].order)
+end
+local speedLevel = data.upgrades.fusionSpeed or 0
+local result = {
+items = items,
+cost = math.floor(income * Fusion.CostSeconds),
+cooldown = math.ceil((Fusion.CooldownBase + Fusion.CooldownPerRarity * highestRarity) * (1 - 0.05 * speedLevel) * S.EventService.mult("fusionCooldown")),
+outcomes = {},
+}
+local nextVariant = if lowestVariant < Variants.LastFusion then lowestVariant + 1 else lowestVariant
+local variantChance = if lowestVariant < Variants.LastFusion then Fusion.VariantChance[count] else 0
+result.variants = {
+{ variant = Variants.List[lowestVariant].id, chance = 100 - variantChance },
+}
+if variantChance > 0 then
+table.insert(result.variants, { variant = Variants.List[nextVariant].id, chance = variantChance })
+end
+local variantLow, variantHigh = Variants.List[lowestVariant].id, if variantChance > 0 then Variants.List[nextVariant].id else Variants.List[lowestVariant].id
+local recipe = findRecipe(items)
+if recipe then
+local creature = Creatures.ById[recipe.result]
+local low, high = powerRange({ creature }, variantLow, variantHigh, 1)
+result.recipe = recipe
+result.outcomes = { { rarity = creature.rarity, creature = recipe.result, chance = 100, level = 1, powerMin = low, powerMax = high } }
+return result
+end
+local rarity = Creatures.ById[items[1].id].rarity
+for _, item in ipairs(items) do
+if Creatures.ById[item.id].rarity ~= rarity then
+return nil, "Choisis des créatures de la même rareté."
+end
+end
+local order = Rarities.Index[rarity]
+local upgrade = 0
+if order < #Rarities.List then
+upgrade = math.min(Fusion.MaxUpgradeChance, Fusion.UpgradeChance[count] + speedLevel)
+local nextRarity = Rarities.List[order + 1].id
+local low, high = powerRange(Creatures.ByRarity[nextRarity], variantLow, variantHigh, 1)
+table.insert(result.outcomes, { rarity = nextRarity, chance = upgrade, level = 1, powerMin = low, powerMax = high })
+end
+local level = math.min(GameConfig.MaxCreatureLevel, levelSum)
+local low, high = powerRange(Creatures.ByRarity[rarity], variantLow, variantHigh, level)
+table.insert(result.outcomes, { rarity = rarity, chance = 100 - upgrade, level = level, powerMin = low, powerMax = high })
+return result
+end
+local function publicView(data, result)
+local recipe
+if result.recipe then
+recipe = { known = data.recipes[result.recipe.id] == true }
+end
+local outcomes = {}
+for _, outcome in ipairs(result.outcomes) do
+local entry = table.clone(outcome)
+if recipe and not recipe.known then
+entry = { secret = true, chance = 100 }
+end
+table.insert(outcomes, entry)
+end
+return { cost = result.cost, cooldown = result.cooldown, outcomes = outcomes, variants = result.variants, recipe = recipe }
+end
+local function preview(_, data, uids)
+local result, message = plan(data, uids)
+if not result then
+return false, message
+end
+return true, nil, publicView(data, result)
+end
+local function fuse(player, data, uids)
+local now = os.time()
+if data.fusionReadyAt > now then
+return false, "Le laboratoire recharge encore " .. (data.fusionReadyAt - now) .. " s."
+end
+local result, message = plan(data, uids)
+if not result then
+return false, message
+end
+if not S.EconomyService.spend(player, result.cost) then
+return false, S.EconomyService.missing(data, result.cost)
+end
+local ingredients = {}
+for i, item in ipairs(result.items) do
+ingredients[i] = { id = item.id, variant = item.variant }
+end
+for _, uid in ipairs(uids) do
+S.CreatureService.take(player, data, uid)
+end
+local outcome = S.LuckService.pick(result.outcomes)
+local variant = S.LuckService.pick(result.variants).variant
+local id = outcome.creature or S.LuckService.creatureOf(outcome.rarity)
+local uid, _, isNew = S.CreatureService.give(player, id, variant, outcome.level)
+data.fusionReadyAt = now + result.cooldown
+S.QuestService.track(player, "fusions", 1)
+local discovered = false
+if result.recipe and not data.recipes[result.recipe.id] then
+data.recipes[result.recipe.id] = true
+discovered = true
+S.StateService.dirty(player, "recipes")
+S.StateService.notifyAll(player.DisplayName .. " a découvert une recette secrète de fusion !", "event")
+end
+S.EconomyService.recalculate(player)
+return true, nil, {
+ingredients = ingredients,
+result = { uid = uid, id = id, variant = variant, isNew = isNew },
+upgraded = outcome.rarity ~= Creatures.ById[ingredients[1].id].rarity,
+discovered = discovered,
+}
+end
+function FusionService.Init(services)
+S = services
+local Check = S.SecurityService.Check
+local selection = { Check.idList(Fusion.MinCreatures, Fusion.MaxCreatures) }
+S.SecurityService.handle("PreviewFusion", { rate = 6, burst = 12, args = selection }, preview)
+S.SecurityService.handle("Fuse", { rate = 1, burst = 2, args = selection }, fuse)
+S.StateService.register("recipes", function(_, data)
+local list = {}
+for _, recipe in ipairs(Recipes) do
+local known = data.recipes[recipe.id] == true
+table.insert(list, { hint = recipe.hint, known = known, result = if known then recipe.result else nil, ingredients = if known then recipe.ingredients else nil })
+end
+return list
+end)
+end
+return FusionService
+
+end)
+
+-- ==================== Services/LeaderboardService ====================
+define("Services/LeaderboardService", function(script)
+local DataStoreService = game:GetService("DataStoreService")
+local Players = game:GetService("Players")
+local UserService = game:GetService("UserService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local CollectionService = game:GetService("CollectionService")
+local Shared = SkyFusionShared
+local GameConfig = require(Shared.Config.GameConfig)
+local LeaderboardService = {}
+local S
+local BOARDS = { "income", "power", "fortune", "rebirths" }
+local SCALE = 1e12
+local stores = {}
+local entries = { income = {}, power = {}, fortune = {}, rebirths = {} }
+local lastSent = {} -- évite de renvoyer un score identique
+local names = {}
+local podiumIds = {}
+function LeaderboardService.encode(value)
+return math.floor(math.log10(1 + math.max(0, value)) * SCALE)
+end
+function LeaderboardService.decode(score)
+return 10 ^ (score / SCALE) - 1
+end
+local function scores(player, data)
+local values = S.EconomyService.values(player)
+local income = values.income / (S.EconomyService.boost(data, "income") * S.EventService.mult("income"))
+return { income = income, power = values.power, fortune = data.money, rebirths = data.rebirths }
+end
+local function waitBudget(requestType)
+for _ = 1, 30 do
+if DataStoreService:GetRequestBudgetForRequestType(requestType) > 5 then
+return true
+end
+task.wait(2)
+end
+return false
+end
+local function upload(userId, values)
+lastSent[userId] = lastSent[userId] or {}
+for _, board in ipairs(BOARDS) do
+local score = LeaderboardService.encode(values[board])
+if stores[board] and score > 0 and lastSent[userId][board] ~= score and waitBudget(Enum.DataStoreRequestType.SetIncrementSortedAsync) then
+local ok, err = pcall(function()
+stores[board]:SetAsync(tostring(userId), score)
+end)
+if ok then
+lastSent[userId][board] = score
+else
+warn("[SKYFUSION] Classement " .. board .. " : " .. tostring(err))
+end
+end
+end
+end
+local function resolveNames(ids)
+local missing = {}
+for _, id in ipairs(ids) do
+if not names[id] and id > 0 then
+table.insert(missing, id)
+end
+end
+if #missing == 0 then
+return
+end
+local ok, infos = pcall(function()
+return UserService:GetUserInfosByUserIdsAsync(missing)
+end)
+if ok then
+for _, info in ipairs(infos) do
+names[info.Id] = info.DisplayName
+end
+end
+end
+local function fetch(board)
+local list = {}
+if stores[board] then
+if not waitBudget(Enum.DataStoreRequestType.GetSortedAsync) then
+return
+end
+local ok, page = pcall(function()
+return stores[board]:GetSortedAsync(false, GameConfig.LeaderboardSize):GetCurrentPage()
+end)
+if not ok then
+warn("[SKYFUSION] Lecture du classement " .. board .. " : " .. tostring(page))
+return
+end
+for _, item in ipairs(page) do
+table.insert(list, { userId = tonumber(item.key), value = LeaderboardService.decode(item.value) })
+end
+else
+for _, entry in ipairs(S.DataService.loaded()) do
+table.insert(list, { userId = entry.player.UserId, value = scores(entry.player, entry.data)[board] })
+names[entry.player.UserId] = entry.player.DisplayName
+end
+table.sort(list, function(a, b)
+return a.value > b.value
+end)
+end
+local ids = {}
+for _, item in ipairs(list) do
+table.insert(ids, item.userId)
+end
+resolveNames(ids)
+for _, item in ipairs(list) do
+item.name = names[item.userId] or "Joueur"
+end
+entries[board] = list
+end
+local function standFor(rank)
+for _, stand in ipairs(CollectionService:GetTagged("PodiumStand")) do
+if stand:GetAttribute("Rank") == rank then
+return stand
+end
+end
+return nil
+end
+local function updatePodium()
+for rank = 1, 3 do
+local entry = entries.income[rank]
+local userId = entry and entry.userId
+local stand = standFor(rank)
+if stand and podiumIds[rank] ~= userId then
+local previous = stand.Parent:FindFirstChild("Statue" .. rank)
+if previous then
+previous:Destroy()
+end
+podiumIds[rank] = userId
+if userId then
+local ok, model = pcall(function()
+return Players:CreateHumanoidModelFromUserIdAsync(math.max(1, userId))
+end)
+if ok and model then
+model.Name = "Statue" .. rank
+for _, item in ipairs(model:GetDescendants()) do
+if item:IsA("BasePart") then
+item.Anchored = true
+item.CanCollide = false
+item.CanTouch = false
+elseif item:IsA("BaseScript") then
+item:Destroy()
+end
+end
+local humanoid = model:FindFirstChildOfClass("Humanoid")
+if humanoid then
+humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+end
+model:ScaleTo(1.35)
+model.Parent = stand.Parent
+local bounds, size = model:GetBoundingBox()
+local lift = model:GetPivot().Position.Y - (bounds.Position.Y - size.Y / 2)
+model:PivotTo(CFrame.new(stand.CFrame.Position.X, stand:GetAttribute("TopY") + lift, stand.CFrame.Position.Z))
+else
+podiumIds[rank] = nil -- nouvel essai au prochain passage
+end
+end
+end
+if stand then
+local plates = {}
+for _, child in ipairs(stand.Parent:GetChildren()) do
+if child.Name == "Plate" then
+table.insert(plates, child)
+end
+end
+for _, plate in ipairs(plates) do
+if math.abs(plate.CFrame.Position.X - stand.CFrame.Position.X) < 1 then
+plate.Sign.PlayerName.Text = if entry then entry.name else "N° " .. rank
+end
+end
+end
+end
+end
+local function broadcast(player)
+if player then
+S.StateService.effect(player, "Leaderboards", entries)
+else
+S.StateService.effectAll("Leaderboards", entries)
+end
+end
+function LeaderboardService.refresh()
+for _, board in ipairs(BOARDS) do
+fetch(board)
+end
+broadcast()
+updatePodium()
+end
+function LeaderboardService.Init(services)
+S = services
+if not S.DataService.MemoryMode then
+for _, board in ipairs(BOARDS) do
+local ok, store = pcall(function()
+return DataStoreService:GetOrderedDataStore("SkyFusion_Top_" .. board .. "_v1")
+end)
+stores[board] = ok and store or nil
+end
+end
+S.SecurityService.handle("GetLeaderboards", { rate = 0.5, burst = 3 }, function()
+return true, nil, entries
+end)
+end
+function LeaderboardService.Start()
+task.spawn(function()
+task.wait(8)
+while true do
+LeaderboardService.refresh()
+task.wait(if S.DataService.MemoryMode then 15 else GameConfig.LeaderboardRefreshSeconds)
+end
+end)
+while not S.DataService.MemoryMode do
+task.wait(GameConfig.LeaderboardUploadSeconds)
+for _, entry in ipairs(S.DataService.loaded()) do
+upload(entry.player.UserId, scores(entry.player, entry.data))
+end
+end
+end
+function LeaderboardService.PlayerLoaded(player)
+broadcast(player)
+end
+function LeaderboardService.PlayerLeaving(player)
+local data = S.DataService.get(player)
+if data and not S.DataService.MemoryMode then
+task.spawn(upload, player.UserId, scores(player, data))
+end
+task.delay(60, function()
+lastSent[player.UserId] = nil
+end)
+end
+return LeaderboardService
+
+end)
+
+-- ==================== Services/LuckService ====================
+define("Services/LuckService", function(script)
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Shared = SkyFusionShared
+local Creatures = require(Shared.Config.Creatures)
+local Formulas = require(Shared.Util.Formulas)
+local LuckService = {}
+local rng = Random.new()
+function LuckService.pick(entries)
+local total = 0
+for _, entry in ipairs(entries) do
+total += entry.chance
+end
+local roll = rng:NextNumber() * total
+for _, entry in ipairs(entries) do
+roll -= entry.chance
+if roll < 0 then
+return entry
+end
+end
+return entries[#entries]
+end
+function LuckService.chance(percent)
+return rng:NextNumber() * 100 < percent
+end
+function LuckService.creatureOf(rarityId)
+local pool = Creatures.ByRarity[rarityId]
+return pool[rng:NextInteger(1, #pool)].id
+end
+function LuckService.rollBlock(block, luck)
+local rarity = LuckService.pick(Formulas.blockOdds(block, luck)).rarity
+local variant = LuckService.pick(Formulas.variantOdds(luck)).variant
+return { id = LuckService.creatureOf(rarity), variant = variant, rarity = rarity }
+end
+return LuckService
+
+end)
+
+-- ==================== Services/QuestService ====================
+define("Services/QuestService", function(script)
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Shared = SkyFusionShared
+local Quests = require(Shared.Config.Quests)
+local Creatures = require(Shared.Config.Creatures)
+local Rarities = require(Shared.Config.Rarities)
+local QuestService = {}
+local S
+local function today()
+return math.floor(os.time() / 86400)
+end
+local function thisWeek()
+return math.floor((today() + 3) / 7) -- change le lundi
+end
+local byId = {}
+for _, list in ipairs({ Quests.Daily, Quests.Weekly }) do
+for _, quest in ipairs(list) do
+byId[quest.id] = quest
+end
+end
+local function pick(pool, count, seed)
+local rng = Random.new(seed)
+local ids = {}
+for _, quest in ipairs(pool) do
+table.insert(ids, quest.id)
+end
+local chosen = {}
+for _ = 1, math.min(count, #ids) do
+local id = table.remove(ids, rng:NextInteger(1, #ids))
+chosen[id] = { progress = 0, claimed = false }
+end
+return chosen
+end
+local function refresh(player, data)
+local changed = false
+if data.quests.day ~= today() then
+data.quests.day = today()
+data.quests.daily = pick(Quests.Daily, Quests.DailyCount, today() * 31 + 7)
+changed = true
+end
+if data.quests.week ~= thisWeek() then
+data.quests.week = thisWeek()
+data.quests.weekly = pick(Quests.Weekly, Quests.WeeklyCount, thisWeek() * 53 + 11)
+changed = true
+end
+if data.playtime.day ~= today() then
+data.playtime = { day = today(), seconds = 0, claimed = {} }
+changed = true
+end
+if data.login.lastDay ~= today() then
+data.login.streak = if data.login.lastDay == today() - 1 then data.login.streak + 1 else 1
+data.login.lastDay = today()
+changed = true
+end
+if changed then
+S.StateService.dirty(player, "quests")
+end
+end
+function QuestService.track(player, stat, amount)
+local data = S.DataService.get(player)
+if not data then
+return
+end
+data.stats[stat] = (data.stats[stat] or 0) + amount
+for _, group in ipairs({ data.quests.daily, data.quests.weekly }) do
+for id, state in pairs(group) do
+local quest = byId[id]
+if quest and quest.stat == stat and state.progress < quest.goal then
+state.progress = math.min(quest.goal, state.progress + amount)
+if state.progress >= quest.goal then
+S.StateService.notify(player, "Mission terminée : " .. quest.text, "quest")
+end
+S.StateService.dirty(player, "quests")
+end
+end
+end
+end
+function QuestService.addPlaytime(player, data, seconds)
+data.playtime.seconds += seconds
+QuestService.track(player, "playSeconds", seconds)
+end
+local function collectionProgress(data, rarityId)
+local pool = Creatures.ByRarity[rarityId]
+local found = 0
+for _, creature in ipairs(pool) do
+if data.index[creature.id] then
+found += 1
+end
+end
+return found, #pool
+end
+local function claimQuest(player, data, id)
+refresh(player, data)
+local state = data.quests.daily[id] or data.quests.weekly[id]
+local quest = byId[id]
+if not state or not quest then
+return false, "Cette mission n'est plus disponible."
+elseif state.claimed then
+return false, "Récompense déjà récupérée."
+elseif state.progress < quest.goal then
+return false, "Mission pas encore terminée."
+end
+state.claimed = true
+S.StateService.dirty(player, "quests")
+return true, "Reçu : " .. S.RewardService.grant(player, quest.reward)
+end
+local function claimAchievement(player, data, id)
+for _, achievement in ipairs(Quests.Achievements) do
+if achievement.id == id then
+local tier = (data.achievements[id] or 0) + 1
+local goal = achievement.goals[tier]
+if not goal then
+return false, "Tous les paliers sont terminés."
+elseif (data.stats[achievement.stat] or 0) < goal then
+return false, "Palier pas encore atteint."
+end
+data.achievements[id] = tier
+S.StateService.dirty(player, "quests")
+return true, "Reçu : " .. S.RewardService.grant(player, Quests.AchievementRewards[tier])
+end
+end
+return false, "Succès inconnu."
+end
+local function claimLogin(player, data)
+refresh(player, data)
+if data.login.claimedDay == today() then
+return false, "Reviens demain pour la suite !"
+end
+data.login.claimedDay = today()
+local day = (data.login.streak - 1) % #Quests.Login + 1
+S.StateService.dirty(player, "quests")
+return true, "Jour " .. day .. " : " .. S.RewardService.grant(player, Quests.Login[day])
+end
+local function claimPlaytime(player, data, index)
+refresh(player, data)
+local reward = Quests.Playtime[index]
+if not reward then
+return false, "Récompense inconnue."
+elseif data.playtime.claimed[tostring(index)] then
+return false, "Récompense déjà récupérée."
+elseif data.playtime.seconds < reward.seconds then
+return false, "Encore un peu de patience !"
+end
+data.playtime.claimed[tostring(index)] = true
+S.StateService.dirty(player, "quests")
+return true, "Reçu : " .. S.RewardService.grant(player, reward.reward)
+end
+local function claimCollection(player, data, rarityId)
+if not Rarities.ById[rarityId] then
+return false, "Collection inconnue."
+elseif data.indexClaimed[rarityId] then
+return false, "Récompense déjà récupérée."
+end
+local found, total = collectionProgress(data, rarityId)
+if found < total then
+return false, "Il manque encore " .. (total - found) .. " créature(s)."
+end
+data.indexClaimed[rarityId] = true
+S.StateService.dirty(player, "index")
+local text = S.RewardService.grant(player, Quests.CollectionRewards[rarityId])
+S.EconomyService.recalculate(player)
+return true, "Collection complète ! " .. text .. " et +" .. Quests.CollectionBonusPercent .. " % de revenus pour toujours."
+end
+function QuestService.Init(services)
+S = services
+local Check = S.SecurityService.Check
+local id = { Check.text(30) }
+S.SecurityService.handle("ClaimQuest", { args = id }, claimQuest)
+S.SecurityService.handle("ClaimAchievement", { args = id }, claimAchievement)
+S.SecurityService.handle("ClaimLogin", {}, claimLogin)
+S.SecurityService.handle("ClaimPlaytime", { args = { Check.integer(1, #Quests.Playtime) } }, claimPlaytime)
+S.SecurityService.handle("ClaimCollection", { args = id }, claimCollection)
+S.StateService.register("quests", function(_, data)
+return {
+daily = data.quests.daily,
+weekly = data.quests.weekly,
+achievements = data.achievements,
+login = { streak = data.login.streak, claimed = data.login.claimedDay == today() },
+playtime = { seconds = data.playtime.seconds, at = os.time(), claimed = data.playtime.claimed },
+}
+end)
+S.StateService.register("index", function(_, data)
+return { found = data.index, claimed = data.indexClaimed }
+end)
+end
+function QuestService.PlayerLoaded(player, data)
+refresh(player, data)
+end
+function QuestService.Start()
+while true do
+task.wait(20)
+for _, entry in ipairs(S.DataService.loaded()) do
+refresh(entry.player, entry.data)
+end
+end
+end
+return QuestService
+
+end)
+
+-- ==================== Services/RebirthService ====================
+define("Services/RebirthService", function(script)
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Shared = SkyFusionShared
+local Rebirths = require(Shared.Config.Rebirths)
+local NumberFormat = require(Shared.Util.NumberFormat)
+local RebirthService = {}
+local S
+local function rebirth(player, data, expected)
+local target = data.rebirths + 1
+if expected ~= target then
+return false, "Ce Rebirth a déjà été effectué."
+end
+local cost = Rebirths.cost(target)
+local needed = Rebirths.powerRequired(target)
+local power = S.EconomyService.values(player).power
+if power < needed then
+return false, "Il te faut " .. NumberFormat.short(needed) .. " de force."
+elseif not S.EconomyService.spend(player, cost) then
+return false, S.EconomyService.missing(data, cost)
+end
+local floorsBefore = Rebirths.floors(data.rebirths)
+data.money = math.floor(data.money * Rebirths.KeepMoneyRate)
+data.rebirths = target
+S.QuestService.track(player, "rebirths", 1)
+S.BaseService.updateFloors(player, true)
+S.EconomyService.recalculate(player)
+local text = S.RewardService.grant(player, Rebirths.reward(target))
+S.StateService.effect(player, "Rebirth", { rebirth = target, newFloor = Rebirths.floors(target) > floorsBefore, reward = text })
+S.StateService.notifyAll(player.DisplayName .. " atteint le Rebirth " .. target .. " !", "event")
+return true, "Rebirth " .. target .. " ! Récompense : " .. text
+end
+function RebirthService.set(player, amount)
+local data = S.DataService.get(player)
+data.rebirths = amount
+for slot in pairs(data.slots) do
+if tonumber(slot) > Rebirths.slots(amount) then
+data.slots[slot] = nil
+end
+end
+S.BaseService.updateFloors(player, true)
+S.BaseService.refreshAll(player)
+S.StateService.dirty(player, "slots")
+S.EconomyService.recalculate(player)
+end
+function RebirthService.Init(services)
+S = services
+S.SecurityService.handle("Rebirth", { rate = 0.5, burst = 1, args = { S.SecurityService.Check.integer(1, 100000) } }, rebirth)
+end
+return RebirthService
+
+end)
+
+-- ==================== Services/RewardService ====================
+define("Services/RewardService", function(script)
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Shared = SkyFusionShared
+local RewardText = require(Shared.Util.RewardText)
+local RewardService = {}
+local S
+local function addBoost(player, data, reward)
+local now = os.time()
+local boost = data.boosts[reward.kind]
+if boost and boost.expires > now then
+if reward.mult >= boost.mult then
+boost.expires = if reward.mult == boost.mult then boost.expires + reward.seconds else now + reward.seconds
+boost.mult = reward.mult
+else
+boost.expires += math.floor(reward.seconds / 2)
+end
+else
+data.boosts[reward.kind] = { mult = reward.mult, expires = now + reward.seconds }
+end
+S.EconomyService.recalculate(player)
+end
+function RewardService.grant(player, rewards)
+local data = S.DataService.get(player)
+local income = S.EconomyService.values(player).income
+local text = RewardText.list(rewards, income)
+for _, reward in ipairs(rewards) do
+if reward.type == "money" then
+S.EconomyService.addMoney(player, reward.amount)
+elseif reward.type == "income" then
+S.EconomyService.addMoney(player, math.max(reward.min or 0, income * reward.seconds))
+elseif reward.type == "block" then
+data.blocks[reward.id] = (data.blocks[reward.id] or 0) + reward.amount
+S.StateService.dirty(player, "blocks")
+elseif reward.type == "boost" then
+addBoost(player, data, reward)
+elseif reward.type == "creature" then
+S.CreatureService.give(player, reward.id, reward.variant or "Normal", 1)
+else
+error("Type de récompense inconnu : " .. tostring(reward.type))
+end
+end
+return text
+end
+function RewardService.Init(services)
+S = services
+S.StateService.register("blocks", function(_, data)
+return data.blocks
+end)
+end
+return RewardService
+
+end)
+
+-- ==================== Services/SecurityService ====================
+define("Services/SecurityService", function(script)
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Players = game:GetService("Players")
+local SecurityService = {}
+local GLOBAL_RATE = 14 -- demandes par seconde
+local GLOBAL_BURST = 30
+local MAX_VIOLATIONS = 60 -- avant déconnexion
+local handlers = {}
+local states = {}
+local S
+local Check = {}
+SecurityService.Check = Check
+function Check.text(maxLength)
+return function(value)
+return type(value) == "string" and #value > 0 and #value <= maxLength and utf8.len(value) ~= nil
+end
+end
+function Check.integer(min, max)
+return function(value)
+return type(value) == "number" and value == value and value % 1 == 0 and value >= min and value <= max
+end
+end
+function Check.boolean(value)
+return type(value) == "boolean"
+end
+function Check.idList(min, max)
+return function(value)
+if type(value) ~= "table" then
+return false
+end
+local count = 0
+for key in pairs(value) do
+count += 1
+if count > max or type(key) ~= "number" then
+return false
+end
+end
+if count < min or count ~= #value then
+return false
+end
+local seen = {}
+for _, id in ipairs(value) do
+if type(id) ~= "string" or #id > 40 or seen[id] then
+return false
+end
+seen[id] = true
+end
+return true
+end
+end
+local function bucket(state, name, rate, burst)
+local now = os.clock()
+local entry = state.buckets[name]
+if not entry then
+entry = { tokens = burst, time = now }
+state.buckets[name] = entry
+end
+entry.tokens = math.min(burst, entry.tokens + (now - entry.time) * rate)
+entry.time = now
+if entry.tokens < 1 then
+return false
+end
+entry.tokens -= 1
+return true
+end
+local function getState(player)
+local state = states[player]
+if not state then
+state = { buckets = {}, violations = 0, busy = false }
+states[player] = state
+end
+return state
+end
+local function violation(player, state, weight)
+state.violations += weight
+if state.violations >= MAX_VIOLATIONS and player.Parent then
+player:Kick("Trop de demandes invalides. Reconnecte-toi.")
+end
+end
+function SecurityService.report(player, weight)
+violation(player, getState(player), weight)
+end
+function SecurityService.allow(player, name, rate, burst)
+return bucket(getState(player), name, rate, burst)
+end
+function SecurityService.handle(name, options, fn)
+assert(not handlers[name], "Action déclarée deux fois : " .. name)
+handlers[name] = { args = options.args or {}, rate = options.rate or 4, burst = options.burst or 6, fn = fn }
+end
+function SecurityService.process(player, name, ...)
+local state = getState(player)
+if not bucket(state, "*", GLOBAL_RATE, GLOBAL_BURST) then
+violation(player, state, 1)
+return { ok = false, message = "Doucement ! Trop de demandes à la fois." }
+end
+local handler = type(name) == "string" and handlers[name]
+if not handler then
+violation(player, state, 10)
+return { ok = false, message = "Action inconnue." }
+end
+if not bucket(state, name, handler.rate, handler.burst) then
+return { ok = false, message = "Attends un instant avant de recommencer." }
+end
+if select("#", ...) > #handler.args then
+violation(player, state, 5)
+return { ok = false, message = "Demande invalide." }
+end
+local args = { ... }
+for i, check in ipairs(handler.args) do
+if not check(args[i]) then
+violation(player, state, 5)
+return { ok = false, message = "Demande invalide." }
+end
+end
+local data = S.DataService.get(player)
+if not data then
+return { ok = false, message = "Tes données chargent encore." }
+end
+if state.busy then
+return { ok = false, message = "Une action est déjà en cours." }
+end
+state.busy = true
+local success, ok, message, result = pcall(handler.fn, player, data, table.unpack(args, 1, #handler.args))
+state.busy = false
+if not success then
+warn("[SKYFUSION] Action " .. name .. " : " .. tostring(ok))
+return { ok = false, message = "Une erreur est survenue. Réessaie." }
+end
+return { ok = ok == true, message = message, result = result }
+end
+function SecurityService.Init(services)
+S = services
+local remotes = Instance.new("Folder")
+remotes.Name = "SkyFusionRemotes"
+local request = Instance.new("RemoteFunction")
+request.Name = "Request"
+request.Parent = remotes
+for _, name in ipairs({ "State", "Notify", "Effect" }) do
+local event = Instance.new("RemoteEvent")
+event.Name = name
+event.Parent = remotes
+end
+request.OnServerInvoke = SecurityService.process
+remotes.Parent = ReplicatedStorage
+SecurityService.Remotes = remotes
+task.spawn(function()
+while true do
+task.wait(10)
+for player, state in pairs(states) do
+state.violations = math.max(0, state.violations - 5)
+if player.Parent ~= Players then
+states[player] = nil
+end
+end
+end
+end)
+end
+function SecurityService.PlayerLeaving(player)
+states[player] = nil
+end
+return SecurityService
+
+end)
+
+-- ==================== Services/ShopService ====================
+define("Services/ShopService", function(script)
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Shared = SkyFusionShared
+local GameConfig = require(Shared.Config.GameConfig)
+local LuckyBlocks = require(Shared.Config.LuckyBlocks)
+local PowerShop = require(Shared.Config.PowerShop)
+local Creatures = require(Shared.Config.Creatures)
+local Rarities = require(Shared.Config.Rarities)
+local Variants = require(Shared.Config.Variants)
+local ShopService = {}
+local S
+local function openBlock(player, data, blockId, amount)
+local block = LuckyBlocks.ById[blockId]
+if not block then
+return false, "Lucky Block inconnu."
+end
+local free = math.min(data.blocks[blockId] or 0, amount)
+local paid = amount - free
+if paid > 0 and data.rebirths < block.rebirth then
+return false, "Il faut le Rebirth " .. block.rebirth .. " pour acheter ce bloc."
+elseif not S.CreatureService.hasRoom(data, amount) then
+return false, "Inventaire plein : vends ou fusionne des créatures."
+elseif data.money < block.price * paid then
+return false, S.EconomyService.missing(data, block.price * paid)
+end
+if paid > 0 and not S.EconomyService.spend(player, block.price * paid) then
+return false, S.EconomyService.missing(data, block.price * paid)
+end
+if free > 0 then
+local rest = data.blocks[blockId] - free
+data.blocks[blockId] = if rest > 0 then rest else nil
+S.StateService.dirty(player, "blocks")
+end
+local luck = S.EconomyService.values(player).luck
+local results = {}
+for _ = 1, amount do
+local roll = S.LuckService.rollBlock(block, luck)
+local uid, _, isNew = S.CreatureService.give(player, roll.id, roll.variant, 1)
+table.insert(results, { uid = uid, id = roll.id, variant = roll.variant, isNew = isNew })
+if Rarities.Index[roll.rarity] >= Rarities.Index.Secret then
+local name = Creatures.ById[roll.id].name
+task.delay(4, function()
+S.StateService.notifyAll(player.DisplayName .. " a obtenu " .. name .. " (" .. Rarities.ById[roll.rarity].name .. ") !", "event")
+end)
+end
+end
+S.QuestService.track(player, "blocksOpened", amount)
+return true, nil, { block = blockId, results = results }
+end
+local purchases = {} -- [joueur] = { epoch, [position] = true }
+local function marketEpoch()
+return math.floor(os.time() / GameConfig.MarketSeconds)
+end
+local marketWeights = { { rarity = "Common", chance = 30 }, { rarity = "Rare", chance = 32 }, { rarity = "Epic", chance = 22 }, { rarity = "Legendary", chance = 12 }, { rarity = "Mythic", chance = 4 } }
+function ShopService.marketStock(epoch)
+local rng = Random.new(epoch)
+local stock = {}
+for position = 1, GameConfig.MarketSize do
+local roll, rarity = rng:NextNumber() * 100, "Common"
+for _, entry in ipairs(marketWeights) do
+rarity = entry.rarity
+roll -= entry.chance
+if roll < 0 then
+break
+end
+end
+local pool = Creatures.ByRarity[rarity]
+local creature = pool[rng:NextInteger(1, #pool)]
+local variant = if rng:NextNumber() < 0.15 then "Golden" else "Normal"
+stock[position] = { id = creature.id, variant = variant, price = math.floor(creature.income * Variants.ById[variant].mult * Rarities.ById[rarity].market) }
+end
+return stock
+end
+local function playerPurchases(player)
+local epoch = marketEpoch()
+if not purchases[player] or purchases[player].epoch ~= epoch then
+purchases[player] = { epoch = epoch, sold = {} }
+end
+return purchases[player]
+end
+local function getMarket(player)
+local epoch = marketEpoch()
+local record = playerPurchases(player)
+local stock = ShopService.marketStock(epoch)
+for position, offer in ipairs(stock) do
+offer.sold = record.sold[position] == true
+end
+return true, nil, { epoch = epoch, stock = stock, endsAt = (epoch + 1) * GameConfig.MarketSeconds }
+end
+local function buyMarket(player, data, epoch, position)
+if epoch ~= marketEpoch() then
+return false, "Le marché vient de changer."
+end
+local record = playerPurchases(player)
+local offer = ShopService.marketStock(epoch)[position]
+if not offer then
+return false, "Offre inconnue."
+elseif record.sold[position] then
+return false, "Déjà acheté."
+elseif not S.CreatureService.hasRoom(data, 1) then
+return false, "Inventaire plein."
+elseif not S.EconomyService.spend(player, offer.price) then
+return false, S.EconomyService.missing(data, offer.price)
+end
+record.sold[position] = true
+S.CreatureService.give(player, offer.id, offer.variant, 1)
+local _, _, market = getMarket(player)
+return true, Creatures.ById[offer.id].name .. " rejoint ton équipe !", market
+end
+local function buyItem(player, data, itemId)
+local item = PowerShop.ById[itemId]
+if not item then
+return false, "Objet inconnu."
+elseif item.rebirth and data.rebirths < item.rebirth then
+return false, "Il faut le Rebirth " .. item.rebirth .. "."
+end
+if item.kind == "upgrade" then
+local level = data.upgrades[itemId] or 0
+if level >= item.max then
+return false, "Niveau maximum atteint."
+end
+local price = PowerShop.price(item, level)
+if not S.EconomyService.spend(player, price) then
+return false, S.EconomyService.missing(data, price)
+end
+data.upgrades[itemId] = level + 1
+S.QuestService.track(player, "upgrades", 1)
+else
+if data.items[itemId] then
+return false, "Tu possèdes déjà cet objet."
+elseif not S.EconomyService.spend(player, item.price) then
+return false, S.EconomyService.missing(data, item.price)
+end
+data.items[itemId] = true
+if item.kind == "equipment" then
+data.equipment[item.slot] = itemId
+S.WorldService.applyCharacter(player)
+elseif itemId == "boots" then
+S.WorldService.applyCharacter(player)
+end
+end
+S.StateService.dirty(player, "shop")
+S.EconomyService.recalculate(player)
+if item.kind == "upgrade" then
+return true, item.name .. " niveau " .. data.upgrades[itemId] .. " !"
+end
+return true, item.name .. " acheté !"
+end
+local function toggleEquip(player, data, itemId)
+local item = PowerShop.ById[itemId]
+if not item or item.kind ~= "equipment" or not data.items[itemId] then
+return false, "Tu ne possèdes pas cet équipement."
+end
+local equipped = data.equipment[item.slot] ~= itemId
+data.equipment[item.slot] = if equipped then itemId else nil
+S.WorldService.applyCharacter(player)
+S.StateService.dirty(player, "shop")
+S.EconomyService.recalculate(player)
+return true, item.name .. (if equipped then " équipé." else " retiré.")
+end
+function ShopService.Init(services)
+S = services
+local Check = S.SecurityService.Check
+S.SecurityService.handle("OpenBlock", { rate = 2, burst = 4, args = { Check.text(20), Check.integer(1, LuckyBlocks.MaxOpen) } }, openBlock)
+S.SecurityService.handle("GetMarket", { rate = 2, burst = 4 }, getMarket)
+S.SecurityService.handle("BuyMarket", { rate = 2, burst = 4, args = { Check.integer(0, 2 ^ 40), Check.integer(1, GameConfig.MarketSize) } }, buyMarket)
+S.SecurityService.handle("BuyItem", { rate = 8, burst = 12, args = { Check.text(30) } }, buyItem)
+S.SecurityService.handle("ToggleEquip", { rate = 3, burst = 6, args = { Check.text(30) } }, toggleEquip)
+S.StateService.register("shop", function(_, data)
+return { upgrades = data.upgrades, items = data.items, equipment = data.equipment }
+end)
+end
+function ShopService.PlayerLeaving(player)
+purchases[player] = nil
+end
+return ShopService
+
+end)
+
+-- ==================== Services/StateService ====================
+define("Services/StateService", function(script)
+local StateService = {}
+local sections = {}
+local dirty = {}
+local creatureChanges = {}
+local ready = {}
+local S
+local remotes
+function StateService.register(name, builder)
+sections[name] = builder
+end
+function StateService.dirty(player, name)
+local list = dirty[player]
+if not list then
+list = {}
+dirty[player] = list
+end
+list[name] = true
+end
+function StateService.creatureChanged(player, uid)
+local list = creatureChanges[player]
+if not list then
+list = {}
+creatureChanges[player] = list
+end
+list[uid] = true
+end
+function StateService.notify(player, text, kind)
+remotes.Notify:FireClient(player, text, kind or "info")
+end
+function StateService.notifyAll(text, kind)
+remotes.Notify:FireAllClients(text, kind or "info")
+end
+function StateService.effect(player, name, payload)
+remotes.Effect:FireClient(player, name, payload)
+end
+function StateService.effectAll(name, payload)
+remotes.Effect:FireAllClients(name, payload)
+end
+function StateService.snapshot(player, data)
+local state = { creatures = { full = true, set = data.creatures } }
+for name, builder in pairs(sections) do
+state[name] = builder(player, data)
+end
+return state
+end
+function StateService.flush(player)
+local data = S.DataService.get(player)
+if not ready[player] or not data then
+return
+end
+local list, changes = dirty[player], creatureChanges[player]
+dirty[player], creatureChanges[player] = nil, nil
+if not list and not changes then
+return
+end
+local patch = {}
+for name in pairs(list or {}) do
+patch[name] = sections[name](player, data)
+end
+if changes then
+local set, removed = {}, {}
+for uid in pairs(changes) do
+if data.creatures[uid] then
+set[uid] = data.creatures[uid]
+else
+table.insert(removed, uid)
+end
+end
+patch.creatures = { set = set, removed = removed }
+end
+remotes.State:FireClient(player, patch)
+end
+function StateService.playerReady(player)
+ready[player] = true
+local data = S.DataService.get(player)
+dirty[player], creatureChanges[player] = nil, nil
+if data then
+remotes.State:FireClient(player, StateService.snapshot(player, data))
+end
+end
+function StateService.Init(services)
+S = services
+remotes = S.SecurityService.Remotes
+S.SecurityService.handle("GetState", { rate = 0.5, burst = 3 }, function(player, data)
+if not ready[player] then
+return false, "Chargement en cours."
+end
+return true, nil, StateService.snapshot(player, data)
+end)
+S.SecurityService.handle("SetSetting", { rate = 4, burst = 8, args = { S.SecurityService.Check.text(20), S.SecurityService.Check.boolean } }, function(player, data, name, value)
+if data.settings[name] == nil then
+return false, "Réglage inconnu."
+end
+data.settings[name] = value
+StateService.dirty(player, "settings")
+return true
+end)
+StateService.register("settings", function(_, data)
+return data.settings
+end)
+end
+function StateService.Start()
+while true do
+task.wait(0.15)
+for player in pairs(ready) do
+StateService.flush(player)
+end
+end
+end
+function StateService.PlayerLeaving(player)
+ready[player], dirty[player], creatureChanges[player] = nil, nil, nil
+end
+return StateService
+
+end)
+
+-- ==================== Services/WildService ====================
+define("Services/WildService", function(script)
+local ProximityPromptService = game:GetService("ProximityPromptService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
+local Shared = SkyFusionShared
+local Creatures = require(Shared.Config.Creatures)
+local Rarities = require(Shared.Config.Rarities)
+local Variants = require(Shared.Config.Variants)
+local CreatureFactory = require(Shared.CreatureFactory)
+local WildService = {}
+local S
+local MAX = 30
+local SECONDS = 120
+local active = {} -- [modèle] = { id, variant }
+local rng = Random.new()
+local folder
+local function label(model, def, variant)
+local board = Instance.new("BillboardGui")
+board.Name = "Label"
+board.Size = UDim2.fromOffset(190, 54)
+board.StudsOffsetWorldSpace = Vector3.new(0, model:GetAttribute("Height") + 1.6, 0)
+board.MaxDistance = 140
+board.Adornee = model.PrimaryPart
+for i, line in ipairs({ { def.name, Color3.new(1, 1, 1) }, { Rarities.ById[def.rarity].name .. (if variant == "Normal" then "" else " " .. Variants.ById[variant].name), Rarities.ById[def.rarity].color } }) do
+local text = Instance.new("TextLabel")
+text.Size = UDim2.fromScale(1, 0.5)
+text.Position = UDim2.fromScale(0, (i - 1) * 0.5)
+text.BackgroundTransparency = 1
+text.FontFace = Font.new("rbxasset://fonts/families/LuckiestGuy.json")
+text.TextScaled = true
+text.Text = line[1]
+text.TextColor3 = line[2]
+local stroke = Instance.new("UIStroke")
+stroke.Thickness = 2
+stroke.Parent = text
+text.Parent = board
+end
+board.Parent = model
+end
+local function remove(model)
+active[model] = nil
+model:Destroy()
+end
+function WildService.count()
+local total = 0
+for _ in pairs(active) do
+total += 1
+end
+return total
+end
+function WildService.spawn(id, variant)
+if WildService.count() >= MAX then
+return false
+end
+local def = Creatures.ById[id]
+local model = CreatureFactory.build(id, variant, { scale = 1.3 })
+local angle, radius = rng:NextNumber(0, math.pi * 2), rng:NextNumber(30, 66)
+local position = Vector3.new(math.cos(angle) * radius, 0.7, math.sin(angle) * radius)
+model:PivotTo(CFrame.new(position) * CFrame.Angles(0, rng:NextNumber(0, math.pi * 2), 0))
+label(model, def, variant)
+local prompt = Instance.new("ProximityPrompt")
+prompt.ActionText = "Attraper"
+prompt.ObjectText = def.name
+prompt.HoldDuration = 0.6
+prompt.MaxActivationDistance = 14
+prompt.RequiresLineOfSight = false
+prompt:SetAttribute("Wild", true)
+prompt.Parent = model.PrimaryPart
+active[model] = { id = id, variant = variant }
+model.Parent = folder
+model:AddTag("AnimatedCreature")
+task.delay(SECONDS, function()
+if active[model] then
+remove(model)
+end
+end)
+return true
+end
+local function onPrompt(prompt, player)
+if not prompt:GetAttribute("Wild") or not S.SecurityService.allow(player, "wild", 3, 5) then
+return
+end
+local model = prompt.Parent and prompt.Parent.Parent
+local item = model and active[model]
+local data = S.DataService.get(player)
+if not item or not data or not S.WorldService.near(player, model:GetPivot().Position, 22) then
+return
+elseif not S.CreatureService.hasRoom(data, 1) then
+S.StateService.notify(player, "Ton inventaire est plein.", "error")
+return
+end
+remove(model) -- retiré avant d'être donné : deux joueurs ne peuvent pas l'avoir
+S.CreatureService.give(player, item.id, item.variant, 1)
+S.StateService.notifyAll(player.DisplayName .. " a attrapé " .. Creatures.ById[item.id].name .. " !", "event")
+end
+function WildService.Init(services)
+S = services
+folder = Instance.new("Folder")
+folder.Name = "SkyFusionWild"
+folder.Parent = Workspace
+ProximityPromptService.PromptTriggered:Connect(onPrompt)
+end
+return WildService
+
+end)
+
+-- ==================== Services/WorldService ====================
+define("Services/WorldService", function(script)
+local CollectionService = game:GetService("CollectionService")
+local ProximityPromptService = game:GetService("ProximityPromptService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Shared = SkyFusionShared
+local GameConfig = require(Shared.Config.GameConfig)
+local PowerShop = require(Shared.Config.PowerShop)
+local Zones = require(Shared.Config.Zones)
+local NumberFormat = require(Shared.Util.NumberFormat)
+local WorldService = {}
+local S
+local crystalCooldowns = {} -- [joueur] = { [cristal] = heure de retour }
+local arrivals = {}
+local lastWarning = {}
+local function rootOf(player)
+local character = player.Character
+local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+if humanoid and humanoid.Health > 0 then
+return character:FindFirstChild("HumanoidRootPart")
+end
+return nil
+end
+local function near(player, position, distance)
+local root = rootOf(player)
+return root ~= nil and (root.CFrame.Position - position).Magnitude <= distance
+end
+WorldService.near = near
+local function teleport(player, cframe)
+local character = player.Character
+if character and rootOf(player) then
+character:PivotTo(cframe)
+return true
+end
+return false
+end
+local machines = {}
+local function trainPlayers(seconds)
+for _, entry in ipairs(S.DataService.loaded()) do
+local root = rootOf(entry.player)
+if root then
+for _, machine in ipairs(machines) do
+local offset = root.CFrame.Position - machine.position
+if Vector2.new(offset.X, offset.Z).Magnitude <= Zones.MachineRadius and offset.Y > -3 and offset.Y < 14 then
+local config = machine.config
+if S.EconomyService.values(entry.player).power < config.power then
+if os.clock() - (lastWarning[entry.player] or 0) > 6 then
+lastWarning[entry.player] = os.clock()
+S.StateService.notify(entry.player, config.name .. " demande " .. NumberFormat.short(config.power) .. " de force.", "error")
+end
+else
+local gain = config.gain * seconds * S.EventService.mult("training") * S.EconomyService.boost(entry.data, "power") * (if entry.data.items.coach then 2 else 1)
+S.EconomyService.addTraining(entry.player, gain)
+S.QuestService.track(entry.player, "machineSeconds", seconds)
+S.StateService.effect(entry.player, "Training", { amount = gain * S.EconomyService.values(entry.player).powerMult })
+end
+break
+end
+end
+end
+end
+end
+local function harvest(player, _, model)
+local id = model:GetAttribute("CrystalId")
+local island = Zones.ById[model:GetAttribute("Island")]
+if not near(player, model:GetPivot().Position, Zones.Crystal.distance) then
+return
+end
+local now = os.time()
+local cooldowns = crystalCooldowns[player] or {}
+crystalCooldowns[player] = cooldowns
+if (cooldowns[id] or 0) > now then
+S.StateService.notify(player, "Ce cristal repousse dans " .. (cooldowns[id] - now) .. " s.", "error")
+return
+end
+cooldowns[id] = now + Zones.Crystal.cooldown
+local mult = (island.crystalMult or 1) * S.EventService.mult("crystals")
+local amount = math.floor(math.max(Zones.Crystal.min, S.EconomyService.values(player).income * Zones.Crystal.incomeSeconds) * mult)
+S.EconomyService.addMoney(player, amount)
+S.QuestService.track(player, "crystals", 1)
+S.StateService.effect(player, "Crystal", { id = id, amount = amount, cooldown = Zones.Crystal.cooldown })
+end
+local function openChest(player, data, islandId, part)
+local island = Zones.ById[islandId]
+if not island or not island.chestReward or not near(player, part.CFrame.Position, 18) then
+return
+end
+if S.EconomyService.values(player).power < island.power then
+S.StateService.notify(player, "Il faut " .. NumberFormat.short(island.power) .. " de force pour ce coffre.", "error")
+return
+end
+local now = os.time()
+local readyAt = data.chests[islandId] or 0
+if readyAt > now then
+S.StateService.notify(player, "Ce coffre se remplit encore : " .. NumberFormat.time(readyAt - now) .. ".", "error")
+return
+end
+data.chests[islandId] = now + island.chestSeconds
+S.QuestService.track(player, "chests", 1)
+S.StateService.notify(player, "Coffre ouvert : " .. S.RewardService.grant(player, island.chestReward), "reward")
+end
+local function travel(player, islandId)
+local island = Zones.ById[islandId]
+local target = arrivals[islandId]
+if not island or not target then
+return false, "Destination inconnue."
+end
+local power = S.EconomyService.values(player).power
+if power < island.power then
+return false, island.name .. " demande " .. NumberFormat.short(island.power) .. " de force (tu en as " .. NumberFormat.short(power) .. ")."
+end
+if not teleport(player, target) then
+return false, "Ton personnage n'est pas prêt."
+end
+S.StateService.effect(player, "Travel", { name = island.name })
+return true
+end
+local function attach(character, limb, size, offset, color, shape)
+local part = Instance.new("Part")
+part.Name = "SkyFusionGear"
+part.Size = size
+part.Color = color
+part.Material = Enum.Material.Neon
+part.Shape = shape or Enum.PartType.Block
+part.CanCollide = false
+part.CanQuery = false
+part.CanTouch = false
+part.Massless = true
+part.CastShadow = false
+part.CFrame = limb.CFrame * offset
+local weld = Instance.new("WeldConstraint")
+weld.Part0 = limb
+weld.Part1 = part
+weld.Parent = part
+part.Parent = character
+return part
+end
+local gearBuilders = {}
+function gearBuilders.hands(character, item)
+for _, name in ipairs({ "LeftHand", "RightHand", "Left Arm", "Right Arm" }) do
+local limb = character:FindFirstChild(name)
+if limb then
+local drop = if string.find(name, "Arm") then -0.8 else 0
+attach(character, limb, Vector3.new(1.25, 1.25, 1.25), CFrame.new(0, drop, 0), item.color, Enum.PartType.Ball).Transparency = 0.25
+end
+end
+end
+function gearBuilders.back(character, item)
+local torso = character:FindFirstChild("UpperTorso") or character:FindFirstChild("Torso")
+if not torso then
+return
+end
+for _, side in ipairs({ -1, 1 }) do
+for i = 1, 4 do
+local length = 3.4 - i * 0.45
+local offset = CFrame.new(side * 0.35, 0.5, 0.65 + i * 0.05) * CFrame.Angles(0, side * math.rad(-20), side * math.rad(48 - i * 24)) * CFrame.new(side * length / 2, 0, 0)
+attach(character, torso, Vector3.new(length, 0.5, 0.14), offset, if i % 2 == 0 then item.color:Lerp(Color3.new(1, 1, 1), 0.4) else item.color).Transparency = 0.1
+end
+end
+end
+function gearBuilders.head(character, item)
+local head = character:FindFirstChild("Head")
+if not head then
+return
+end
+for i = 1, 10 do
+local offset = CFrame.new(0, if item.icon == "crown" then 0.95 else 1.35, 0) * CFrame.Angles(0, i / 10 * math.pi * 2, 0) * CFrame.new(0, 0, 0.85)
+attach(character, head, Vector3.new(0.56, 0.18, 0.14), offset, item.color)
+if item.icon == "crown" and i % 2 == 0 then
+attach(character, head, Vector3.new(0.24, 0.5, 0.14), offset * CFrame.new(0, 0.3, 0), item.color)
+end
+end
+end
+function WorldService.applyCharacter(player)
+local data = S.DataService.get(player)
+local character = player.Character
+local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+if not data or not humanoid then
+return
+end
+humanoid.WalkSpeed = GameConfig.BaseWalkSpeed * (if data.items.boots then 1.4 else 1) * S.EventService.mult("speed")
+local scale = S.EventService.mult("scale")
+if math.abs(character:GetScale() - scale) > 0.01 then
+character:ScaleTo(scale)
+end
+for _, child in ipairs(character:GetChildren()) do
+if child.Name == "SkyFusionGear" then
+child:Destroy()
+end
+end
+for slot, itemId in pairs(data.equipment) do
+local item = PowerShop.ById[itemId]
+if item and gearBuilders[slot] then
+gearBuilders[slot](character, item)
+end
+end
+end
+local function onCharacter(player, character)
+character:WaitForChild("HumanoidRootPart", 10)
+character:WaitForChild("Humanoid", 10)
+task.wait(0.2) -- laisse Roblox placer le personnage avant de le déplacer
+if player.Character ~= character then
+return
+end
+local target = S.BaseService.spawnCFrame(player)
+if target then
+teleport(player, target)
+end
+WorldService.applyCharacter(player)
+end
+local function onPrompt(prompt, player)
+local data = S.DataService.get(player)
+if not data or not S.SecurityService.allow(player, "prompt", 4, 8) then
+return
+end
+local portal = prompt:GetAttribute("Portal")
+local chest = prompt:GetAttribute("Chest")
+if portal then
+if near(player, prompt.Parent.CFrame.Position, 24) then
+local ok, message = travel(player, portal)
+if not ok then
+S.StateService.notify(player, message, "error")
+end
+end
+elseif chest then
+openChest(player, data, chest, prompt.Parent)
+elseif prompt:GetAttribute("Crystal") then
+harvest(player, data, prompt.Parent.Parent)
+end
+end
+function WorldService.Init(services)
+S = services
+for _, model in ipairs(CollectionService:GetTagged("TrainMachine")) do
+local config = Zones.MachineById[model:GetAttribute("MachineId")]
+if config then
+table.insert(machines, { config = config, position = model.PrimaryPart.CFrame.Position })
+end
+end
+for _, part in ipairs(CollectionService:GetTagged("Arrival")) do
+arrivals[part:GetAttribute("Arrival")] = part.CFrame
+end
+ProximityPromptService.PromptTriggered:Connect(onPrompt)
+local Check = S.SecurityService.Check
+S.SecurityService.handle("GoHome", { rate = 0.3, burst = 2 }, function(player)
+local target = S.BaseService.spawnCFrame(player)
+return target ~= nil and teleport(player, target), nil
+end)
+S.SecurityService.handle("Travel", { rate = 0.5, burst = 2, args = { Check.text(20) } }, function(player, _, islandId)
+return travel(player, islandId)
+end)
+end
+function WorldService.PlayerLoaded(player)
+player.CharacterAdded:Connect(function(character)
+onCharacter(player, character)
+end)
+if player.Character then
+task.spawn(onCharacter, player, player.Character)
+end
+end
+function WorldService.Start()
+while true do
+local elapsed = task.wait(1)
+trainPlayers(math.min(elapsed or 1, 3))
+end
+end
+function WorldService.PlayerLeaving(player)
+crystalCooldowns[player] = nil
+lastWarning[player] = nil
+end
+return WorldService
+
+end)
+
+-- ==================== World/BaseBuilder ====================
+define("World/BaseBuilder", function(script)
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Shared = SkyFusionShared
+local Kit = require(script.Parent.Kit)
+local CreatureFactory = require(Shared.CreatureFactory)
+local Rebirths = require(Shared.Config.Rebirths)
+local BaseBuilder = {}
+local V3 = Vector3.new
+local CF = CFrame.new
+local ANG = CFrame.Angles
+local rad = math.rad
+BaseBuilder.Width = 58
+BaseBuilder.Depth = 44
+BaseBuilder.FloorHeight = 17
+local W, D, H = BaseBuilder.Width, BaseBuilder.Depth, BaseBuilder.FloorHeight
+local padSpots = { { -18, -8 }, { 0, -8 }, { 18, -8 }, { -18, 11 }, { 0, 11 }, { 18, 11 } }
+local function floorY(floor)
+return 1 + (floor - 1) * H
+end
+function BaseBuilder.slotCFrame(origin, slot)
+local floor = math.ceil(slot / 6)
+local spot = padSpots[(slot - 1) % 6 + 1]
+return origin * CF(spot[1], floorY(floor) + 1.35, spot[2])
+end
+local function buildPad(model, origin, slot)
+local cf = BaseBuilder.slotCFrame(origin, slot)
+local pad = Kit.disc(model, cf * CF(0, -0.68, 0), 10, 1.35, Kit.hex("6E6A78"), Enum.Material.Cobblestone, { name = "Pad_" .. slot, deco = "Platform" })
+pad:SetAttribute("Slot", slot)
+Kit.tag(pad, "CreaturePad")
+Kit.disc(model, cf * CF(0, -0.02, 0), 8.6, 0.12, Kit.hex("FF4B3E"), Enum.Material.SmoothPlastic, { name = "PadGlow_" .. slot, deco = "Trim", collide = false, shadow = false })
+Kit.disc(model, cf * CF(0, 0.03, 0), 7.6, 0.14, Kit.hex("6E6A78"), Enum.Material.Cobblestone, { name = "PadTop_" .. slot, deco = "Platform", collide = false, shadow = false })
+return pad
+end
+local function buildStairs(model, origin, floor)
+local side = if floor == 2 then 1 else -1
+local bottom, top = floorY(floor - 1), floorY(floor)
+local x = side * (W / 2 + 4.6)
+local startZ, endZ = -D / 2, D / 2 - 9
+local steps = 14
+local run = (endZ - startZ) / steps
+for i = 1, steps do
+local y = bottom + (top - bottom) * i / steps
+local z = startZ + run * (i - 0.5)
+Kit.block(model, origin * CF(x, y - 0.35, z), V3(8, 0.7, run + 0.3), Kit.hex("E0AE6C"), Enum.Material.WoodPlanks, { deco = "Stairs", collide = false })
+end
+local length = math.sqrt((endZ - startZ) ^ 2 + (top - bottom) ^ 2)
+local slope = math.atan2(top - bottom, endZ - startZ)
+Kit.block(model, origin * CF(x, (bottom + top) / 2 - 0.35, (startZ + endZ) / 2) * ANG(-slope, 0, 0), V3(8, 0.7, length + 0.6), Color3.new(1, 1, 1), nil, { name = "Ramp", alpha = 1, shadow = false })
+Kit.block(model, origin * CF(x, top - 0.5, (endZ + D / 2) / 2), V3(8.4, 1, D / 2 - endZ), Kit.hex("E0AE6C"), Enum.Material.WoodPlanks, { deco = "Stairs" })
+for _, offset in ipairs({ -4, 4 }) do
+Kit.block(model, origin * CF(x + offset, (bottom + top) / 2 + 2.6, (startZ + endZ) / 2) * ANG(-slope, 0, 0), V3(0.4, 0.4, length), Kit.hex("FF4B3E"), Enum.Material.SmoothPlastic, { deco = "Trim", shadow = false, collide = false })
+end
+for i = 0, 3 do
+local t = i / 3
+for _, offset in ipairs({ -4, 4 }) do
+Kit.block(model, origin * CF(x + offset, bottom + (top - bottom) * t + 1.4, startZ + (endZ - startZ) * t), V3(0.4, 2.8, 0.4), Kit.hex("9A5B32"), Enum.Material.Wood, { deco = "Wall", collide = false })
+end
+end
+Kit.block(model, origin * CF(x, top / 2 - 0.5, D / 2 - 2), V3(2, top - 1, 2), Kit.hex("9A5B32"), Enum.Material.Wood, { deco = "Wall" })
+end
+function BaseBuilder.buildFloor(parent, origin, floor)
+local model = Kit.model(parent, "Floor" .. floor)
+local y = floorY(floor)
+Kit.block(model, origin * CF(0, y - 0.6, 0), V3(W, 1.2, D), Kit.hex("D69C5A"), Enum.Material.WoodPlanks, { name = "Slab", deco = "Floor" })
+for _, side in ipairs({ -1, 1 }) do
+Kit.block(model, origin * CF(0, y - 0.5, side * (D / 2 + 0.2)), V3(W + 0.8, 0.6, 0.4), Kit.hex("FF4B3E"), Enum.Material.SmoothPlastic, { deco = "Trim", collide = false, shadow = false })
+Kit.block(model, origin * CF(side * (W / 2 + 0.2), y - 0.5, 0), V3(0.4, 0.6, D), Kit.hex("FF4B3E"), Enum.Material.SmoothPlastic, { deco = "Trim", collide = false, shadow = false })
+end
+local wall = Kit.hex("9A5B32")
+Kit.block(model, origin * CF(0, y + (H - 1.2) / 2, D / 2 - 0.7), V3(W, H - 1.2, 1.4), wall, Enum.Material.Wood, { deco = "Wall" })
+for _, x in ipairs({ -18, 0, 18 }) do
+Kit.block(model, origin * CF(x, y + 7.2, D / 2 - 1.6), V3(12.5, 11, 0.4), Kit.hex("D69C5A"), Enum.Material.WoodPlanks, { deco = "Floor", collide = false })
+Kit.block(model, origin * CF(x, y + 13, D / 2 - 1.65), V3(12.5, 0.5, 0.5), Kit.hex("FF4B3E"), Enum.Material.SmoothPlastic, { deco = "Trim", collide = false, shadow = false })
+end
+for _, side in ipairs({ -1, 1 }) do
+for _, z in ipairs({ -D / 2 + 1.3, 1, D / 2 - 1.3 }) do
+Kit.block(model, origin * CF(side * (W / 2 - 1.3), y + (H - 1.2) / 2, z), V3(2, H - 1.2, 2), wall, Enum.Material.Wood, { deco = "Wall" })
+end
+Kit.block(model, origin * CF(side * (W / 2 - 1), y + 1.5, -4.5), V3(0.7, 3, D - 14), wall, Enum.Material.Wood, { deco = "Wall" })
+Kit.block(model, origin * CF(side * (W / 2 - 1), y + 3.2, -4.5), V3(1, 0.4, D - 14), Kit.hex("FF4B3E"), Enum.Material.SmoothPlastic, { deco = "Trim", collide = false, shadow = false })
+Kit.block(model, origin * CF(side * (W / 2 - 1.3), y + H - 1.9, 0), V3(1.6, 1.4, D), wall, Enum.Material.Wood, { deco = "Wall" })
+local lamp = Kit.ball(model, origin * CF(side * 9, y + H - 3.4, D / 2 - 3), 1.8, Kit.hex("FFE2A0"), Enum.Material.Neon, { name = "Lamp", deco = "Light", collide = false, shadow = false })
+Kit.light(lamp, Kit.hex("FFE2A0"), 26, 1.1)
+end
+Kit.block(model, origin * CF(0, y + H - 1.9, -D / 2 + 1.3), V3(W, 1.4, 1.6), wall, Enum.Material.Wood, { deco = "Wall" })
+if floor >= 2 then
+Kit.block(model, origin * CF(0, y + 1.6, -D / 2 + 0.6), V3(W - 4, 3, 0.4), Kit.hex("FFE2A0"), Enum.Material.Glass, { alpha = 0.6 })
+Kit.block(model, origin * CF(0, y + 3.3, -D / 2 + 0.6), V3(W - 4, 0.4, 0.7), Kit.hex("FF4B3E"), Enum.Material.SmoothPlastic, { deco = "Trim", collide = false, shadow = false })
+buildStairs(model, origin, floor)
+end
+for i = 1, 6 do
+buildPad(model, origin, (floor - 1) * 6 + i)
+end
+return model
+end
+function BaseBuilder.build(parent, origin, index)
+local base = Kit.model(parent, "Base" .. index)
+base:SetAttribute("BaseIndex", index)
+base:SetAttribute("Origin", origin)
+Kit.tag(base, "PlayerBase")
+local outside = Kit.model(base, "Outside")
+Kit.block(outside, origin * CF(0, 0.2, -D / 2 - 9), V3(16, 0.4, 19), Kit.hex("D69C5A"), Enum.Material.WoodPlanks, { deco = "Floor" })
+for _, side in ipairs({ -1, 1 }) do
+Kit.block(outside, origin * CF(side * 14, 8.5, -D / 2 - 1.4), V3(1.4, 17, 1.4), Kit.hex("9A5B32"), Enum.Material.Wood, { deco = "Wall" })
+end
+local board = Kit.block(outside, origin * CF(0, 15.2, -D / 2 - 1.6), V3(31, 6.4, 1), Kit.hex("1B2050"), nil, { name = "OwnerSign" })
+Kit.block(outside, origin * CF(0, 18.7, -D / 2 - 1.6), V3(32, 0.6, 1.4), Kit.hex("FF4B3E"), Enum.Material.SmoothPlastic, { deco = "Trim", collide = false })
+Kit.block(outside, origin * CF(0, 11.7, -D / 2 - 1.6), V3(32, 0.6, 1.4), Kit.hex("FF4B3E"), Enum.Material.SmoothPlastic, { deco = "Trim", collide = false })
+local gui = Kit.sign(board, Enum.NormalId.Front, 30)
+Kit.label(gui, { name = "Owner", text = "Base libre", size = UDim2.fromScale(0.94, 0.5), position = UDim2.fromScale(0.03, 0.06) })
+Kit.label(gui, { name = "Income", text = "En attente d'un joueur", size = UDim2.fromScale(0.94, 0.32), position = UDim2.fromScale(0.03, 0.6), color = Color3.fromRGB(255, 211, 77) })
+local collector = Kit.disc(outside, origin * CF(21, 0.45, -D / 2 - 11), 11, 0.9, Kit.hex("6E6A78"), Enum.Material.Cobblestone, { name = "CollectorBase", deco = "Platform" })
+local pad = Kit.disc(outside, origin * CF(21, 1, -D / 2 - 11), 8.6, 0.3, Color3.fromRGB(61, 220, 132), Enum.Material.Neon, { name = "Collector", touch = true })
+Kit.tag(pad, "Collector")
+collector.CanTouch = false
+local tag = Kit.billboard(pad, 11, 4.4, 6.5, 90)
+Kit.label(tag, { name = "Title", text = "COLLECTEUR", size = UDim2.fromScale(1, 0.4) })
+Kit.label(tag, { name = "Amount", text = "$0", size = UDim2.fromScale(1, 0.58), position = UDim2.fromScale(0, 0.42), color = Color3.fromRGB(125, 255, 170) })
+Kit.disc(outside, origin * CF(-21, 0.9, -D / 2 - 11), 9, 1.8, Kit.hex("6E6A78"), Enum.Material.Cobblestone, { name = "StatueBase", deco = "Platform" })
+Kit.disc(outside, origin * CF(-21, 1.9, -D / 2 - 11), 7.6, 0.3, Kit.hex("FF4B3E"), Enum.Material.SmoothPlastic, { deco = "Trim", collide = false })
+BaseBuilder.buildFloor(base, origin, 1)
+BaseBuilder.updateSlots(base, 0)
+return base
+end
+function BaseBuilder.updateSlots(base, rebirths)
+local unlocked = Rebirths.slots(rebirths)
+local pads = {}
+for _, item in ipairs(base:GetDescendants()) do
+if item:IsA("BasePart") and item:GetAttribute("Slot") then
+table.insert(pads, item)
+end
+end
+for _, pad in ipairs(pads) do
+local slot = pad:GetAttribute("Slot")
+local locked = slot > unlocked
+pad:SetAttribute("Locked", locked)
+local glow = pad.Parent:FindFirstChild("PadGlow_" .. slot)
+if glow then
+glow.Transparency = if locked then 0.85 else 0
+end
+local tag = pad:FindFirstChild("Tag")
+if locked and not tag then
+tag = Kit.billboard(pad, 7, 3, 3.4, 60)
+Kit.label(tag, { name = "Lock", text = "Rebirth " .. Rebirths.slotRequirement(slot), color = Color3.fromRGB(255, 211, 77) })
+elseif not locked and tag then
+tag:Destroy()
+end
+end
+end
+local statues = {}
+function statues.star(model, cf, color)
+for i = 0, 4 do
+Kit.block(model, cf * CF(0, 6, 0) * ANG(0, 0, rad(72 * i)) * CF(0, 1.9, 0) * ANG(0, 0, rad(45)), V3(2.3, 2.3, 1.1), color, Enum.Material.Neon)
+end
+Kit.disc(model, cf * CF(0, 1.4, 0), 1, 3, Color3.new(1, 1, 1))
+end
+function statues.crystal(model, cf, color)
+for i, item in ipairs({ { 0, 9, 0, 2.4 }, { 1.6, 6, -18, 1.7 }, { -1.6, 6.6, 16, 1.8 }, { 0.4, 4.4, 8, 1.5 } }) do
+Kit.block(model, cf * CF(item[1], 0, if i == 4 then -1.6 else 0) * ANG(0, 0, rad(item[3])) * CF(0, item[2] / 2, 0) * ANG(0, rad(45), 0), V3(item[4], item[2], item[4]), color, if i % 2 == 0 then Enum.Material.Neon else Enum.Material.Glass, { alpha = 0.15 })
+end
+end
+function statues.obelisk(model, cf, color)
+Kit.block(model, cf * CF(0, 4.5, 0), V3(2.6, 9, 2.6), Color3.fromRGB(245, 245, 250), Enum.Material.Marble)
+Kit.block(model, cf * CF(0, 9.9, 0) * ANG(0, rad(45), 0), V3(1.9, 1.9, 1.9), color, Enum.Material.Neon)
+for i = 1, 3 do
+Kit.block(model, cf * CF(0, 2 + i * 1.9, 0), V3(2.75, 0.3, 2.75), color, Enum.Material.Neon)
+end
+end
+function statues.volcano(model, cf, color)
+for i = 0, 4 do
+Kit.disc(model, cf * CF(0, 0.7 + i * 1.3, 0), 7 - i * 1.15, 1.4, Color3.fromRGB(58, 40, 42):Lerp(Color3.fromRGB(96, 60, 54), i / 4), Enum.Material.Basalt)
+end
+local lava = Kit.disc(model, cf * CF(0, 6.8, 0), 2, 0.5, color, Enum.Material.Neon)
+Kit.particles(lava, { color = color, rate = 10, size = 0.8, speed = 7, life = 1.4, spread = 20, accel = V3(0, -6, 0) })
+end
+function statues.barrel(model, cf, color)
+for _, spot in ipairs({ { -1.7, 0, 0 }, { 1.7, 0, 0.4 }, { 0, 4, 0.2 } }) do
+local origin = cf * CF(spot[1], spot[2] + 2, spot[3])
+Kit.disc(model, origin, 3, 4, Color3.fromRGB(230, 200, 46), Enum.Material.Metal)
+Kit.disc(model, origin, 3.15, 0.6, color, Enum.Material.Neon)
+end
+end
+function statues.antenna(model, cf, color)
+Kit.disc(model, cf * CF(0, 4.5, 0), 0.9, 9, Color3.fromRGB(42, 50, 96), Enum.Material.Metal)
+for i = 1, 3 do
+Kit.ring(model, cf * CF(0, 2.6 + i * 2, 0), 3.2 - i * 0.7, 10, 0.3, color, Enum.Material.Neon)
+end
+Kit.ball(model, cf * CF(0, 9.6, 0), 1.6, color, Enum.Material.Neon)
+end
+function statues.trophy(model, cf, color)
+local gold = Color3.fromRGB(255, 200, 52)
+Kit.disc(model, cf * CF(0, 0.6, 0), 4, 1.2, gold, Enum.Material.Foil)
+Kit.disc(model, cf * CF(0, 2.4, 0), 1.2, 2.6, gold, Enum.Material.Foil)
+Kit.disc(model, cf * CF(0, 5.6, 0), 4.6, 4, gold, Enum.Material.Foil)
+Kit.disc(model, cf * CF(0, 7.7, 0), 5.2, 0.5, color, Enum.Material.Neon)
+for _, side in ipairs({ -1, 1 }) do
+Kit.ring(model, cf * CF(side * 2.7, 5.7, 0), 1.3, 8, 0.45, gold, Enum.Material.Foil, { upright = true })
+end
+end
+local particleStyles = {
+embers = { color = Color3.fromRGB(255, 120, 40), rate = 14, size = 0.5, speed = 4, life = 3, spread = 30 },
+snow = { color = Color3.fromRGB(235, 248, 255), rate = 18, size = 0.45, speed = 1, life = 5, spread = 60, accel = V3(0, -1.2, 0), sizeEnd = 0.3, high = true },
+stars = { color = Color3.fromRGB(200, 180, 255), rate = 12, size = 0.8, speed = 1, life = 4, spread = 180 },
+feathers = { color = Color3.fromRGB(255, 240, 200), rate = 9, size = 0.9, speed = 1, life = 5, spread = 80, accel = V3(0, -0.6, 0), high = true },
+toxic = { color = Color3.fromRGB(150, 255, 60), rate = 10, size = 1.1, speed = 2, life = 3, spread = 25, alpha = 0.4, texture = "rbxasset://textures/particles/smoke_main.dds" },
+cyber = { color = Color3.fromRGB(0, 240, 255), rate = 14, size = 0.4, speed = 6, life = 2.5, spread = 4 },
+}
+local categoryOf = { Floor = "floor", Wall = "wall", Stairs = "stairs", Platform = "platform", Trim = "trim", Light = "light" }
+function BaseBuilder.applyStyle(base, style)
+for _, part in ipairs(base:GetDescendants()) do
+local deco = part:GetAttribute("Deco")
+if deco and part:IsA("BasePart") then
+local value = style[categoryOf[deco]]
+part.Color = value[1]
+if value[2] then
+part.Material = value[2]
+end
+if deco == "Wall" or deco == "Floor" then
+part.Transparency = value[3] or 0
+end
+if deco == "Light" then
+local light = part:FindFirstChildOfClass("PointLight")
+if light then
+light.Color = value[1]
+end
+end
+end
+end
+local outside = base:FindFirstChild("Outside")
+local previous = outside:FindFirstChild("Statue")
+if previous then
+previous:Destroy()
+end
+local origin = base:GetAttribute("Origin")
+local spot = origin * CF(-21, 2.05, -D / 2 - 11)
+local color = style.trim[1]
+if type(style.statue) == "string" and string.sub(style.statue, 1, 9) == "creature:" then
+local model = CreatureFactory.build(string.sub(style.statue, 10), "Normal", { effects = false, scale = 1.45 })
+model.Name = "Statue"
+model:PivotTo(spot)
+model.Parent = outside
+elseif statues[style.statue] then
+local model = Kit.model(outside, "Statue")
+statues[style.statue](model, spot, color)
+end
+local field = outside:FindFirstChild("ParticleField")
+if field then
+field:Destroy()
+end
+local particle = particleStyles[style.particles]
+if particle then
+field = Kit.block(outside, origin * CF(0, if particle.high then 24 else 2, 0), V3(W, 0.2, D), Color3.new(1, 1, 1), nil, { name = "ParticleField", alpha = 1, collide = false, query = false, shadow = false })
+Kit.particles(field, particle).Name = "Ambient"
+end
+end
+return BaseBuilder
+
+end)
+
+-- ==================== World/Kit ====================
+define("World/Kit", function(script)
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local LuckyBlockModel = require(SkyFusionShared.LuckyBlockModel)
+local Kit = {}
+local V3 = Vector3.new
+Kit.UP = CFrame.Angles(0, 0, math.rad(90))
+function Kit.hex(value)
+return Color3.fromHex(value)
+end
+function Kit.part(parent, props)
+local part = Instance.new(props.class or "Part")
+part.Name = props.name or "Decor"
+part.Size = props.size
+part.CFrame = props.cf
+part.Color = props.color or Color3.new(1, 1, 1)
+part.Material = props.material or Enum.Material.SmoothPlastic
+part.Transparency = props.alpha or 0
+part.Reflectance = props.reflect or 0
+part.Anchored = true
+part.CanCollide = props.collide ~= false
+part.CanTouch = props.touch == true
+part.CanQuery = props.query ~= false
+part.CastShadow = props.shadow ~= false
+part.TopSurface = Enum.SurfaceType.Smooth
+part.BottomSurface = Enum.SurfaceType.Smooth
+if props.shape then
+part.Shape = props.shape
+end
+if props.egg then
+local mesh = Instance.new("SpecialMesh")
+mesh.MeshType = Enum.MeshType.Sphere
+mesh.Parent = part
+end
+if props.deco then
+part:SetAttribute("Deco", props.deco)
+end
+part.Parent = parent
+return part
+end
+function Kit.block(parent, cf, size, color, material, extra)
+extra = extra or {}
+extra.cf, extra.size, extra.color, extra.material = cf, size, color, material
+return Kit.part(parent, extra)
+end
+function Kit.disc(parent, cf, diameter, height, color, material, extra)
+extra = extra or {}
+extra.cf, extra.size, extra.color, extra.material = cf * Kit.UP, V3(height, diameter, diameter), color, material
+extra.shape = Enum.PartType.Cylinder
+return Kit.part(parent, extra)
+end
+function Kit.ball(parent, cf, diameter, color, material, extra)
+extra = extra or {}
+extra.cf, extra.size, extra.color, extra.material = cf, V3(diameter, diameter, diameter), color, material
+extra.shape = Enum.PartType.Ball
+return Kit.part(parent, extra)
+end
+function Kit.egg(parent, cf, size, color, extra)
+extra = extra or {}
+extra.cf, extra.size, extra.color, extra.egg = cf, size, color, true
+return Kit.part(parent, extra)
+end
+function Kit.model(parent, name)
+local model = Instance.new("Model")
+model.Name = name
+model.ModelStreamingMode = Enum.ModelStreamingMode.Persistent -- toujours visible, même si StreamingEnabled est coché
+model.Parent = parent
+return model
+end
+function Kit.ring(parent, cf, radius, count, thickness, color, material, extra)
+extra = extra or {}
+local length = 2 * math.pi * radius / count * 1.12
+for i = 1, count do
+local angle = i / count * math.pi * 2
+local spin = if extra.upright then CFrame.Angles(0, 0, angle) * CFrame.new(0, radius, 0) else CFrame.Angles(0, angle, 0) * CFrame.new(0, 0, radius)
+local size = if extra.upright then V3(length, thickness, extra.depth or thickness) else V3(length, extra.depth or thickness, thickness)
+Kit.part(parent, { cf = cf * spin, size = size, color = if type(color) == "table" then color[i % #color + 1] else color, material = material, collide = extra.collide, shadow = extra.shadow, deco = extra.deco })
+end
+end
+function Kit.label(parent, props)
+local label = Instance.new("TextLabel")
+label.Name = props.name or "Label"
+label.BackgroundTransparency = 1
+label.Size = props.size or UDim2.fromScale(1, 1)
+label.Position = props.position or UDim2.fromScale(0, 0)
+label.FontFace = Font.new("rbxasset://fonts/families/LuckiestGuy.json")
+label.Text = props.text or ""
+label.TextColor3 = props.color or Color3.new(1, 1, 1)
+label.TextScaled = true
+label.TextWrapped = true
+local padding = Instance.new("UIPadding") -- cette police est dessinée un peu trop haut
+padding.PaddingTop = UDim.new(0.1, 0)
+padding.Parent = label
+if props.stroke ~= false then
+local stroke = Instance.new("UIStroke")
+stroke.Color = props.strokeColor or Color3.fromRGB(20, 24, 62)
+stroke.Thickness = props.stroke or 4
+stroke.Parent = label
+end
+label.Parent = parent
+return label
+end
+function Kit.sign(part, face, pixels)
+local gui = Instance.new("SurfaceGui")
+gui.Name = "Sign"
+gui.Face = face or Enum.NormalId.Front
+gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+gui.PixelsPerStud = pixels or 40
+gui.LightInfluence = 0.2
+gui.MaxDistance = 260
+gui.Parent = part
+return gui
+end
+function Kit.billboard(part, width, height, offset, distance)
+local gui = Instance.new("BillboardGui")
+gui.Name = "Tag"
+gui.Size = UDim2.fromScale(width, height)
+gui.StudsOffsetWorldSpace = V3(0, offset, 0)
+gui.MaxDistance = distance or 120
+gui.LightInfluence = 0
+gui.Parent = part
+return gui
+end
+function Kit.prompt(part, action, object, hold, distance)
+local prompt = Instance.new("ProximityPrompt")
+prompt.ActionText = action
+prompt.ObjectText = object or ""
+prompt.HoldDuration = hold or 0
+prompt.MaxActivationDistance = distance or 12
+prompt.RequiresLineOfSight = false
+prompt.Parent = part
+return prompt
+end
+function Kit.particles(parent, props)
+local emitter = Instance.new("ParticleEmitter")
+emitter.Texture = props.texture or "rbxasset://textures/particles/sparkles_main.dds"
+emitter.Color = ColorSequence.new(props.color or Color3.new(1, 1, 1))
+emitter.Rate = props.rate or 5
+emitter.Lifetime = NumberRange.new((props.life or 2) * 0.6, props.life or 2)
+emitter.Speed = NumberRange.new((props.speed or 2) * 0.5, props.speed or 2)
+emitter.SpreadAngle = Vector2.new(props.spread or 25, props.spread or 25)
+emitter.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, props.size or 0.5), NumberSequenceKeypoint.new(1, props.sizeEnd or 0) })
+emitter.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, props.alpha or 0), NumberSequenceKeypoint.new(1, 1) })
+emitter.Acceleration = props.accel or Vector3.zero
+emitter.LightEmission = props.light or 0.8
+emitter.EmissionDirection = props.direction or Enum.NormalId.Top
+emitter.Parent = parent
+return emitter
+end
+function Kit.light(parent, color, range, brightness)
+local light = Instance.new("PointLight")
+light.Color = color
+light.Range = range or 16
+light.Brightness = brightness or 1
+light.Parent = parent
+return light
+end
+function Kit.tag(instance, tag)
+instance:AddTag(tag)
+end
+function Kit.luckyBlock(parent, cf, size, color, dark)
+local model = LuckyBlockModel(cf, size, color, dark)
+model.Parent = parent
+return model
+end
+return Kit
+
+end)
+
+-- ==================== World/MapBuilder ====================
+define("World/MapBuilder", function(script)
+local Workspace = game:GetService("Workspace")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Shared = SkyFusionShared
+local Kit = require(script.Parent.Kit)
+local BaseBuilder = require(script.Parent.BaseBuilder)
+local CreatureFactory = require(Shared.CreatureFactory)
+local GameConfig = require(Shared.Config.GameConfig)
+local LuckyBlocks = require(Shared.Config.LuckyBlocks)
+local Rarities = require(Shared.Config.Rarities)
+local Zones = require(Shared.Config.Zones)
+local NumberFormat = require(Shared.Util.NumberFormat)
+local MapBuilder = {}
+local V3 = Vector3.new
+local CF = CFrame.new
+local ANG = CFrame.Angles
+local rad = math.rad
+local hex = Kit.hex
+local M = Enum.Material
+local INK = hex("1B2050")
+local WHITE = hex("F7FBFF")
+local SKY = hex("35B7FF")
+local PINK = hex("FF4F8B")
+local GOLD = hex("FFC93C")
+local MINT = hex("3DDC84")
+local VIOLET = hex("8A5CFF")
+local function at(angle, radius, y)
+return ANG(0, rad(angle), 0) * CF(0, y or 0, -radius) * ANG(0, rad(180), 0)
+end
+local BASE_RADIUS = 172
+local ISLAND_RADIUS = 262
+local function animated(parent, creatureId, cf, scale, variant)
+local model = CreatureFactory.build(creatureId, variant or "Normal", { scale = scale, effects = false })
+model:PivotTo(cf)
+model.Parent = parent
+Kit.tag(model, "AnimatedCreature")
+return model
+end
+local function tree(parent, cf, kind, scale, rng)
+local model = Kit.model(parent, "Arbre")
+if kind == "pine" then
+Kit.disc(model, cf * CF(0, 2.5 * scale, 0), 1.6 * scale, 5 * scale, hex("8A5A3B"), M.Wood)
+for i = 0, 3 do
+Kit.egg(model, cf * CF(0, (5.5 + i * 2.9) * scale, 0), V3(9 - i * 2, 4.6, 9 - i * 2) * scale, hex("2FA36B"):Lerp(hex("7BE0A0"), i / 3), { collide = false })
+end
+else
+local leaf = if kind == "pink" then hex("FF9CCB") elseif kind == "sky" then hex("8FD8FF") else hex("6FCF57")
+local light = leaf:Lerp(Color3.new(1, 1, 1), 0.35)
+Kit.disc(model, cf * CF(0, 4 * scale, 0), 1.9 * scale, 8 * scale, hex("9A6B43"), M.Wood)
+Kit.egg(model, cf * CF(0, 11 * scale, 0), V3(11, 9, 11) * scale, leaf, { collide = false })
+for i = 1, 3 do
+local angle = i / 3 * math.pi * 2 + rng:NextNumber()
+Kit.egg(model, cf * CF(math.cos(angle) * 4 * scale, (9.4 + i * 1.1) * scale, math.sin(angle) * 4 * scale), V3(7, 6, 7) * scale, if i == 2 then light else leaf, { collide = false })
+end
+end
+return model
+end
+local function rock(parent, cf, size, color, rng)
+Kit.block(parent, cf * ANG(rng:NextNumber() * 0.5, rng:NextNumber() * 6, rng:NextNumber() * 0.5), V3(size, size * 0.7, size * 0.85), color, M.Slate)
+end
+local function crystalCluster(parent, cf, color, scale, glow)
+local model = Kit.model(parent, "Cristal")
+for i, item in ipairs({ { 0, 7, 0, 1.9 }, { 1.3, 4.6, -22, 1.4 }, { -1.3, 5.2, 18, 1.5 }, { 0.2, 3.4, 6, 1.2 } }) do
+Kit.block(model, cf * CF(item[1] * scale, -0.4, (if i == 4 then -1.3 else 0) * scale) * ANG(0, 0, rad(item[3])) * CF(0, item[2] * scale / 2, 0) * ANG(0, rad(45), 0), V3(item[4], item[2], item[4]) * scale, if i % 2 == 0 then color:Lerp(Color3.new(1, 1, 1), 0.35) else color, if glow or i == 1 then M.Neon else M.Glass, { alpha = 0.1, collide = false })
+end
+return model
+end
+local function harvestCrystal(parent, cf, island, index, color)
+local model = crystalCluster(parent, cf, color, 1, true)
+model.Name = "CristalRecolte"
+local core = Kit.block(model, cf * CF(0, 2, 0), V3(4, 4, 4), color, nil, { name = "Core", alpha = 1, collide = false, shadow = false })
+model.PrimaryPart = core
+model:SetAttribute("CrystalId", island .. "_" .. index)
+model:SetAttribute("Island", island)
+Kit.tag(model, "Crystal")
+Kit.disc(model, cf * CF(0, 0.1, 0), 7, 0.5, color:Lerp(INK, 0.55))
+local prompt = Kit.prompt(core, "Récolter", "Cristal", 0.4, 10)
+prompt:SetAttribute("Crystal", island .. "_" .. index)
+end
+local function cloud(parent, position, scale, rng)
+for i = -1, 1 do
+Kit.egg(parent, CF(position + V3(i * 15 * scale, rng:NextNumber() * 4, rng:NextNumber() * 8)), V3(30 - math.abs(i) * 9, 13 - math.abs(i) * 3, 20) * scale, Color3.new(1, 1, 1), { collide = false, shadow = false, query = false, alpha = 0.06, material = M.SmoothPlastic })
+end
+end
+local function islandBody(parent, center, radius, top, soil, stone, rng)
+Kit.disc(parent, center * CF(0, -2, 0), radius * 2, 4, top, M.Grass, { name = "Sol" })
+Kit.disc(parent, center * CF(0, -8, 0), radius * 1.96, 8, soil, M.Ground)
+local y, r = -12, radius * 0.9
+for i = 1, 6 do
+local height = radius * (0.07 + 0.02 * i)
+Kit.disc(parent, center * CF(rng:NextNumber(-1, 1) * radius * 0.03, y - height / 2, rng:NextNumber(-1, 1) * radius * 0.03), r * 2, height, stone:Lerp(INK, i * 0.05), M.Slate)
+y -= height
+r *= 0.74
+end
+local count = math.floor(radius / 4.2)
+for i = 1, count do
+local angle = i / count * math.pi * 2 + rng:NextNumber() * 0.05
+local size = math.clamp(radius * 0.13, 8, 22) * rng:NextNumber(0.75, 1.25)
+local height = size * rng:NextNumber(0.9, 1.7)
+Kit.block(parent, center * CF(math.cos(angle) * radius * 0.965, -4.5 - height / 2, math.sin(angle) * radius * 0.965) * ANG(0, -angle + rng:NextNumber(-0.3, 0.3), 0), V3(size, height, size * 1.3), stone:Lerp(soil, rng:NextNumber() * 0.6), M.Slate)
+end
+end
+local function waterfall(parent, angle, radius, center)
+local origin = center * ANG(0, rad(angle), 0) * CF(0, 0, -radius) -- l'avant (-Z) pointe vers le vide
+local water, foam = hex("4FC3FF"), hex("E9F9FF")
+Kit.disc(parent, origin * CF(0, 0.15, 24), 26, 0.5, hex("B9C7DA"), M.Cobblestone)
+Kit.disc(parent, origin * CF(0, 0.3, 24), 23, 0.5, water, M.Neon, { alpha = 0.25, collide = false, shadow = false })
+Kit.block(parent, origin * CF(0, 0.32, 5), V3(10, 0.4, 22), water, M.Neon, { alpha = 0.25, collide = false, shadow = false })
+local fall = Kit.block(parent, origin * CF(0, -52, -6.5), V3(11, 105, 1.6), water, M.Neon, { alpha = 0.35, collide = false, shadow = false })
+Kit.block(parent, origin * CF(-2.4, -52, -7.5), V3(2, 105, 0.6), foam, M.Neon, { alpha = 0.45, collide = false, shadow = false })
+Kit.block(parent, origin * CF(2.9, -52, -7.5), V3(1.3, 105, 0.6), foam, M.Neon, { alpha = 0.45, collide = false, shadow = false })
+Kit.tag(fall, "Waterfall")
+local mist = Kit.block(parent, origin * CF(0, -104, -7), V3(14, 1, 6), foam, nil, { alpha = 1, collide = false, shadow = false })
+Kit.particles(mist, { texture = "rbxasset://textures/particles/smoke_main.dds", color = foam, rate = 12, size = 8, sizeEnd = 14, speed = 6, life = 3, spread = 50, alpha = 0.55, light = 0.4 })
+local spray = Kit.block(parent, origin * CF(0, 0.6, -6.5), V3(11, 0.4, 1), foam, nil, { alpha = 1, collide = false, shadow = false })
+Kit.particles(spray, { color = foam, rate = 16, size = 0.7, speed = 9, life = 1.6, spread = 25, accel = V3(0, -40, 0), direction = Enum.NormalId.Front })
+for _, side in ipairs({ -1, 1 }) do
+rock(parent, origin * CF(side * 8, 1, -2), 5, hex("9FB0C6"), Random.new(angle + side))
+end
+end
+local function bridge(parent, from, to)
+local delta = to - from
+local length = delta.Magnitude
+local cf = CFrame.lookAt(from, to)
+local count = math.floor(length / 4)
+for i = 0, count do
+local t = i / count
+local arch = math.sin(t * math.pi) * 5
+local origin = cf * CF(0, arch + 0.2, -length * t)
+local slope = math.cos(t * math.pi) * 5 * math.pi / length
+Kit.block(parent, origin * ANG(slope, 0, 0), V3(13, 0.9, 4.3), if i % 2 == 0 then hex("E9B873") else hex("D9A15C"), M.WoodPlanks)
+if i % 2 == 0 then
+for _, side in ipairs({ -1, 1 }) do
+Kit.block(parent, origin * CF(side * 6.3, 2, 0), V3(0.9, 4, 0.9), hex("8A5A3B"), M.Wood)
+Kit.ball(parent, origin * CF(side * 6.3, 4.4, 0), 1.5, hex("D64533"), M.Wood, { collide = false, shadow = false })
+end
+end
+end
+end
+local function lamp(parent, cf)
+Kit.disc(parent, cf * CF(0, 0.5, 0), 2.6, 1, hex("77707F"), M.Cobblestone)
+Kit.block(parent, cf * CF(0, 5, 0), V3(0.9, 9, 0.9), hex("7A4A2A"), M.Wood)
+Kit.block(parent, cf * CF(0, 12, 0), V3(4, 0.7, 4), hex("D64533"), M.WoodPlanks)
+local bulb = Kit.ball(parent, cf * CF(0, 10.4, 0), 2.6, hex("FFF1B8"), M.Neon, { shadow = false })
+Kit.light(bulb, hex("FFE9A8"), 22, 0.7)
+end
+local function buildingBase(parent, origin, width, depth)
+Kit.block(parent, origin * CF(0, 0.5, 0), V3(width, 1, depth), hex("C98E55"), M.WoodPlanks, { name = "Dalle" })
+Kit.block(parent, origin * CF(0, 0.3, 0), V3(width + 3, 0.6, depth + 3), hex("77707F"), M.Cobblestone)
+Kit.block(parent, origin * CF(0, 0.45, -depth / 2 - 4), V3(18, 0.5, 6), hex("E0AE6C"), M.WoodPlanks)
+end
+local function titleBoard(parent, cf, width, height, text, color, background)
+cf *= ANG(0, 0, rad(1.6))
+local board = Kit.block(parent, cf, V3(width, height, 1.4), background or color:Lerp(INK, 0.12), M.SmoothPlastic, { name = "Enseigne" })
+for _, side in ipairs({ -1, 1 }) do
+Kit.block(parent, cf * CF(0, side * height / 2, 0) * ANG(0, 0, rad(side * 0.5)), V3(width + 2.4, 1.3, 2), hex("7A4A2A"), M.Wood, { collide = false })
+Kit.block(parent, cf * CF(side * width / 2, 0, 0), V3(1.3, height + 2.2, 2.1), hex("7A4A2A"), M.Wood, { collide = false })
+end
+local gui = Kit.sign(board, Enum.NormalId.Front, 24)
+Kit.label(gui, { text = text, size = UDim2.fromScale(0.94, 0.78), position = UDim2.fromScale(0.03, 0.11) })
+return board
+end
+local function awning(parent, origin, width, y, z, colorA, colorB)
+local count = math.floor(width / 4)
+local step = width / count
+for i = 1, count do
+local x = -width / 2 + (i - 0.5) * step
+local color = if i % 2 == 0 then colorA else colorB
+Kit.block(parent, origin * CF(x, y, z) * ANG(rad(-22), 0, 0), V3(step, 0.8, 9), color, M.Fabric, { collide = false })
+Kit.disc(parent, origin * CF(x, y - 1.9, z - 4.15) * ANG(rad(90), 0, 0), step, 0.8, color, M.Fabric, { collide = false })
+end
+end
+local function luckyShop(parent, origin)
+local shop = Kit.model(parent, "BoutiqueLuckyBlocks")
+buildingBase(shop, origin, 74, 34)
+Kit.block(shop, origin * CF(0, 11, 16), V3(74, 20, 2), hex("E58A3C"), M.WoodPlanks)
+for _, side in ipairs({ -1, 1 }) do
+Kit.block(shop, origin * CF(side * 36, 11, 8), V3(2, 20, 16), hex("E58A3C"), M.WoodPlanks)
+Kit.block(shop, origin * CF(side * 36, 11, -15), V3(2.6, 20, 2.6), hex("7A4A2A"), M.Wood)
+end
+Kit.block(shop, origin * CF(0, 21.6, 1), V3(78, 1.6, 36), hex("B93226"), M.WoodPlanks)
+awning(shop, origin, 76, 20, -20, hex("E8392E"), hex("FFFFFF"))
+titleBoard(shop, origin * CF(0, 28, -15), 56, 10, "LUCKY BLOCKS", GOLD)
+local giant = Kit.luckyBlock(shop, origin * CF(0, 42, 4) * ANG(rad(18), rad(30), 0), 15, GOLD, hex("E27A00"))
+Kit.tag(giant, "Spinner")
+for i, block in ipairs(LuckyBlocks.List) do
+local rarity = Rarities.ById[block.id]
+local column = (i - 1) % 4
+local row = math.floor((i - 1) / 4)
+local spot = origin * CF(27 - column * 18, 1, 9 - row * 15)
+Kit.disc(shop, spot * CF(0, 0.9 + (1 - row) * 1, 0), 8.5, 1.8 + (1 - row) * 2, rarity.dark)
+Kit.disc(shop, spot * CF(0, 1.9 + (1 - row) * 2, 0), 7.4, 0.3, rarity.color, M.Neon, { collide = false })
+local cube = Kit.luckyBlock(shop, spot * CF(0, 5.4 + (1 - row) * 2, 0), 4.6, rarity.color, rarity.dark)
+Kit.tag(cube, "Spinner")
+Kit.light(cube.PrimaryPart, rarity.color, 12, 0.8)
+local tag = Kit.billboard(cube.PrimaryPart, 9, 3.4, 5, 70)
+Kit.label(tag, { text = rarity.name, size = UDim2.fromScale(1, 0.5), color = rarity.color:Lerp(Color3.new(1, 1, 1), 0.35) })
+Kit.label(tag, { text = NumberFormat.money(block.price), size = UDim2.fromScale(1, 0.46), position = UDim2.fromScale(0, 0.52), color = hex("7DFFAA") })
+local prompt = Kit.prompt(cube.PrimaryPart, "Ouvrir la boutique", block.name, 0, 9)
+prompt:SetAttribute("Panel", "Shop")
+prompt:SetAttribute("Tab", "Blocks")
+prompt:SetAttribute("Focus", block.id)
+end
+local market = origin * CF(-52, 0, -6)
+Kit.block(shop, market * CF(0, 0.4, 0), V3(20, 0.8, 18), hex("C98E55"), M.WoodPlanks)
+Kit.block(shop, market * CF(0, 2.6, -2), V3(16, 3.6, 4), hex("B9774A"), M.WoodPlanks)
+Kit.block(shop, market * CF(0, 4.6, -2), V3(17, 0.6, 5), hex("E9B873"), M.WoodPlanks)
+for _, side in ipairs({ -1, 1 }) do
+Kit.block(shop, market * CF(side * 8.6, 6.5, -3), V3(1, 12, 1), hex("7A4A2A"), M.Wood)
+Kit.block(shop, market * CF(side * 8.6, 6.5, 6), V3(1, 12, 1), hex("7A4A2A"), M.Wood)
+end
+awning(shop, market, 20, 12.5, 0, MINT, hex("FFFFFF"))
+titleBoard(shop, market * CF(0, 16, -3.5), 20, 5, "MARCHÉ", MINT)
+animated(shop, "sablinou", market * CF(0, 0.8, 3), 1.15)
+local counter = Kit.block(shop, market * CF(0, 3, -3), V3(6, 2, 3), WHITE, nil, { alpha = 1, collide = false, shadow = false })
+local prompt = Kit.prompt(counter, "Voir les créatures", "Marché", 0, 13)
+prompt:SetAttribute("Panel", "Shop")
+prompt:SetAttribute("Tab", "Market")
+return shop
+end
+local function machine(parent, origin, config, color)
+local model = Kit.model(parent, "Machine_" .. config.id)
+local radius = Zones.MachineRadius
+Kit.disc(model, origin * CF(0, 0.4, 0), radius * 2 + 3, 0.8, INK, M.Metal)
+local plate = Kit.disc(model, origin * CF(0, 0.85, 0), radius * 2, 0.4, color, M.Neon, { name = "Plate", alpha = 0.25 })
+Kit.disc(model, origin * CF(0, 1, 0), radius * 1.3, 0.3, INK:Lerp(color, 0.25), M.Metal)
+for i = 1, 4 do
+local pillar = origin * ANG(0, rad(45 + i * 90), 0) * CF(0, 0, -radius - 0.4)
+Kit.block(model, pillar * CF(0, 5, 0), V3(1.6, 10, 1.6), INK, M.Metal)
+Kit.ball(model, pillar * CF(0, 10.8, 0), 2.4, color, M.Neon, { shadow = false })
+end
+for i = 1, 2 do
+local ring = Kit.model(model, "Anneau")
+Kit.ring(ring, origin * CF(0, 2.5 + i * 4, 0), radius * (1.05 - i * 0.12), 16, 0.5, { color, WHITE }, M.Neon, { collide = false, shadow = false })
+ring:SetAttribute("SpinSpeed", if i == 1 then 0.8 else -1.2)
+ring.PrimaryPart = ring:FindFirstChildWhichIsA("BasePart")
+ring:SetAttribute("SpinCenter", origin * CF(0, 2.5 + i * 4, 0))
+Kit.tag(ring, "SpinRing")
+end
+model.PrimaryPart = plate
+model:SetAttribute("MachineId", config.id)
+Kit.tag(model, "TrainMachine")
+Kit.light(plate, color, 20, 1)
+local tag = Kit.billboard(plate, 15, 5.5, 15, 130)
+Kit.label(tag, { text = config.name, size = UDim2.fromScale(1, 0.44) })
+Kit.label(tag, { text = "+" .. NumberFormat.short(config.gain) .. " force/s", size = UDim2.fromScale(1, 0.3), position = UDim2.fromScale(0, 0.43), color = color:Lerp(Color3.new(1, 1, 1), 0.4) })
+Kit.label(tag, { text = if config.power > 0 then "Requis : " .. NumberFormat.short(config.power) .. " force" else "Reste dessus pour t'entraîner", size = UDim2.fromScale(1, 0.26), position = UDim2.fromScale(0, 0.74), color = GOLD })
+return model
+end
+local function powerShop(parent, origin)
+local shop = Kit.model(parent, "PowerShop")
+buildingBase(shop, origin, 50, 32)
+local metal = hex("3766C8")
+Kit.block(shop, origin * CF(0, 10, 15), V3(50, 18, 2), metal, M.DiamondPlate)
+for _, side in ipairs({ -1, 1 }) do
+Kit.block(shop, origin * CF(side * 24, 10, 6), V3(2, 18, 18), metal, M.DiamondPlate)
+for i = 0, 3 do
+Kit.block(shop, origin * CF(side * 25.1, 4 + i * 4, 6), V3(0.4, 0.7, 17), GOLD, M.SmoothPlastic, { collide = false, shadow = false })
+end
+local coil = origin * CF(side * 19, 1, -11)
+Kit.disc(shop, coil * CF(0, 4, 0), 2.2, 8, hex("C9D6F2"), M.Metal)
+for i = 1, 4 do
+Kit.ring(shop, coil * CF(0, i * 1.7, 0), 2.2, 10, 0.5, SKY, M.Neon, { collide = false, shadow = false })
+end
+Kit.ball(shop, coil * CF(0, 9.6, 0), 3.4, hex("9BE7FF"), M.Neon, { shadow = false })
+end
+Kit.block(shop, origin * CF(0, 19.6, 2), V3(54, 1.4, 30), hex("4A4658"), M.DiamondPlate)
+Kit.block(shop, origin * CF(0, 20.6, -12.6), V3(54, 1, 0.8), GOLD, M.SmoothPlastic, { collide = false })
+titleBoard(shop, origin * CF(0, 26, -12), 44, 9, "POWER SHOP", SKY)
+Kit.block(shop, origin * CF(0, 2.9, 1), V3(20, 3.8, 4), hex("9A5B32"), M.WoodPlanks)
+Kit.block(shop, origin * CF(0, 4.9, 1), V3(21, 0.5, 5), hex("E0AE6C"), M.Wood, { collide = false })
+animated(shop, "turbinet", origin * CF(0, 1.6, 7), 1.5)
+local counter = Kit.block(shop, origin * CF(0, 4, -1), V3(10, 3, 3), WHITE, nil, { alpha = 1, collide = false, shadow = false })
+local prompt = Kit.prompt(counter, "Améliorer", "Power Shop", 0, 15)
+prompt:SetAttribute("Panel", "Shop")
+prompt:SetAttribute("Tab", "Power")
+for i = -1, 1 do
+local screen = Kit.block(shop, origin * CF(i * 14, 12, 13.8), V3(11, 7, 0.5), hex("0C1030"))
+local gui = Kit.sign(screen, Enum.NormalId.Front, 30)
+Kit.label(gui, { text = ({ "REVENUS", "FORCE", "CHANCE" })[i + 2], size = UDim2.fromScale(0.9, 0.5), position = UDim2.fromScale(0.05, 0.25), color = ({ GOLD, SKY, MINT })[i + 2], stroke = false })
+end
+machine(parent, origin * CF(44, 0, -6), Zones.MachineById.anneau, MINT)
+machine(parent, origin * CF(-44, 0, -6), Zones.MachineById.gravite, VIOLET)
+return shop
+end
+local function codeShop(parent, origin)
+local shop = Kit.model(parent, "EspaceCodes")
+buildingBase(shop, origin, 42, 30)
+Kit.ring(shop, origin * CF(0, 7, 8), 15, 26, 3, { MINT, GOLD }, M.Brick, { upright = true, depth = 3 })
+Kit.block(shop, origin * CF(0, 8, 9), V3(24, 15, 1.4), INK)
+local screen = Kit.block(shop, origin * CF(0, 9, 8), V3(21, 11, 0.6), hex("0E3B34"))
+local gui = Kit.sign(screen, Enum.NormalId.Front, 30)
+Kit.label(gui, { text = "ENTRE TON CODE", size = UDim2.fromScale(0.9, 0.34), position = UDim2.fromScale(0.05, 0.12), color = hex("7DFFAA"), stroke = false })
+Kit.label(gui, { text = "* * * * * *", size = UDim2.fromScale(0.9, 0.34), position = UDim2.fromScale(0.05, 0.5), color = WHITE, stroke = false })
+for _, side in ipairs({ -1, 1 }) do
+local gift = origin * CF(side * 15, 1, -4)
+local color = if side < 0 then PINK else SKY
+Kit.block(shop, gift * CF(0, 2.5, 0), V3(5, 5, 5), color)
+Kit.block(shop, gift * CF(0, 2.5, 0), V3(5.2, 5.1, 1.1), GOLD)
+Kit.block(shop, gift * CF(0, 2.5, 0), V3(1.1, 5.1, 5.2), GOLD)
+Kit.block(shop, gift * CF(0, 5.3, 0), V3(5.6, 1, 5.6), color:Lerp(Color3.new(1, 1, 1), 0.2))
+Kit.egg(shop, gift * CF(0.9, 6.6, 0) * ANG(0, 0, rad(30)), V3(2, 1.2, 1), GOLD)
+Kit.egg(shop, gift * CF(-0.9, 6.6, 0) * ANG(0, 0, rad(-30)), V3(2, 1.2, 1), GOLD)
+end
+titleBoard(shop, origin * CF(0, 27, 8), 34, 8, "CODES", MINT)
+local console = Kit.block(shop, origin * CF(0, 2.6, 2), V3(9, 3.4, 3), hex("9A5B32"), M.WoodPlanks)
+Kit.block(shop, origin * CF(0, 4.6, 1.6) * ANG(rad(-20), 0, 0), V3(8.4, 0.4, 3.4), MINT, M.Neon, { collide = false })
+local prompt = Kit.prompt(console, "Entrer un code", "Terminal", 0, 15)
+prompt:SetAttribute("Panel", "Codes")
+animated(shop, "plumiche", origin * CF(8, 1, -1), 1)
+return shop
+end
+local function fusionLab(parent, origin)
+local lab = Kit.model(parent, "LaboratoireFusion")
+buildingBase(lab, origin, 56, 36)
+local glass = hex("D8F4FF")
+Kit.disc(lab, origin * CF(0, 1.6, 4), 20, 1.4, INK, M.Metal)
+Kit.disc(lab, origin * CF(0, 2.5, 4), 17, 0.5, PINK, M.Neon, { collide = false })
+local core = Kit.ball(lab, origin * CF(0, 9, 4), 7, hex("FF9CC4"), M.Neon, { name = "ReactorCore", shadow = false })
+Kit.ball(lab, origin * CF(0, 9, 4), 15, glass, M.Glass, { alpha = 0.72, shadow = false })
+Kit.light(core, PINK, 30, 1.6)
+Kit.particles(core, { color = hex("FFC2DA"), rate = 14, size = 0.7, speed = 5, life = 1.6, spread = 180 })
+for i = 1, 3 do
+local ring = Kit.model(lab, "AnneauReacteur")
+Kit.ring(ring, origin * CF(0, 9, 4) * ANG(rad(i * 60), 0, rad(30)), 9.4, 18, 0.5, { PINK, SKY, WHITE }, M.Neon, { collide = false, shadow = false })
+ring.PrimaryPart = ring:FindFirstChildWhichIsA("BasePart")
+ring:SetAttribute("SpinSpeed", 0.5 + i * 0.35)
+ring:SetAttribute("SpinCenter", origin * CF(0, 9, 4) * ANG(rad(i * 60), 0, rad(30)))
+Kit.tag(ring, "SpinRing")
+end
+for i, spot in ipairs({ { -20, 8, "gouttalo" }, { 20, 8, "lanternin" }, { -20, -9, "braisille" }, { 20, -9, "givrinou" } }) do
+local tube = origin * CF(spot[1], 1, spot[2])
+Kit.disc(lab, tube * CF(0, 0.8, 0), 9, 1.6, hex("3A3F78"), M.Metal)
+Kit.disc(lab, tube * CF(0, 7, 0), 7.6, 11, glass, M.Glass, { alpha = 0.7, shadow = false })
+Kit.disc(lab, tube * CF(0, 13.2, 0), 9, 1.6, hex("3A3F78"), M.Metal)
+Kit.disc(lab, tube * CF(0, 1.8, 0), 7, 0.3, if i % 2 == 0 then GOLD else SKY, M.Neon, { collide = false })
+animated(lab, spot[3], tube * CF(0, 2.6, 0), 0.95)
+local from, to = (tube * CF(0, 14, 0)).Position, (origin * CF(0, 16, 4)).Position
+Kit.block(lab, CFrame.lookAt(from:Lerp(to, 0.5), to), V3(1.4, 1.4, (to - from).Magnitude), hex("3A3F78"), M.Metal, { collide = false })
+end
+Kit.disc(lab, origin * CF(0, 17, 4), 8, 2.4, hex("3A3F78"), M.Metal)
+titleBoard(lab, origin * CF(0, 24, 4), 46, 8, "LABO DE FUSION", PINK)
+local console = Kit.block(lab, origin * CF(0, 2.8, -11), V3(8, 3.6, 2.6), hex("9A5B32"), M.WoodPlanks)
+Kit.block(lab, origin * CF(0, 4.8, -11.4) * ANG(rad(-22), 0, 0), V3(7.4, 0.4, 3), PINK, M.Neon, { collide = false })
+local prompt = Kit.prompt(console, "Fusionner", "Laboratoire", 0, 15)
+prompt:SetAttribute("Panel", "Fusion")
+return lab
+end
+local function rebirthShrine(parent, origin)
+local shrine = Kit.model(parent, "SanctuaireRebirth")
+for i = 0, 3 do
+Kit.disc(shrine, origin * CF(0, 0.6 + i * 1.2, 2), 50 - i * 9, 1.2, if i % 2 == 0 then hex("A78BD6") else hex("8A6CC0"), M.Brick)
+end
+Kit.block(shrine, origin * CF(0, 2.1, -20) * ANG(rad(-15.5), 0, 0) * ANG(0, rad(180), 0), V3(12, 0.8, 19), hex("A78BD6"), M.Brick)
+local portal = origin * CF(0, 16, 6)
+Kit.ring(shrine, portal, 10.5, 24, 2.2, { VIOLET, hex("C9A8FF") }, M.Marble, { upright = true, depth = 2.4 })
+Kit.disc(shrine, portal * ANG(rad(90), 0, 0), 19, 0.4, hex("B98CFF"), M.Neon, { alpha = 0.35, collide = false, shadow = false })
+local heart = Kit.ball(shrine, portal, 5, WHITE, M.Neon, { collide = false, shadow = false })
+Kit.light(heart, VIOLET, 40, 1.8)
+Kit.particles(heart, { color = hex("D9C4FF"), rate = 20, size = 0.9, speed = 8, life = 2, spread = 180 })
+for i = 1, 6 do
+local pillar = origin * ANG(0, rad(i * 60 + 30), 0) * CF(0, 0, -20) * CF(0, 0, 2)
+Kit.disc(shrine, pillar * CF(0, 9, 0), 2.6, 15, hex("8A6CC0"), M.Cobblestone)
+Kit.block(shrine, pillar * CF(0, 18, 0) * ANG(rad(45), 0, rad(45)), V3(2.4, 2.4, 2.4), VIOLET, M.Neon, { collide = false, shadow = false })
+end
+titleBoard(shrine, origin * CF(0, 32, 6), 34, 8, "REBIRTH", VIOLET)
+local altar = Kit.disc(shrine, origin * CF(0, 5.8, -3), 5, 2, GOLD, M.Foil)
+local prompt = Kit.prompt(altar, "Renaître", "Sanctuaire", 0, 16)
+prompt:SetAttribute("Panel", "Rebirth")
+return shrine
+end
+local function portal(parent, origin, island, color, isReturn)
+local model = Kit.model(parent, "Portail_" .. island.id)
+Kit.disc(model, origin * CF(0, 0.5, 0), 17, 1, INK:Lerp(color, 0.3))
+Kit.disc(model, origin * CF(0, 1.05, 0), 14, 0.2, color, M.Neon, { collide = false })
+local center = origin * CF(0, 10, 0)
+Kit.ring(model, center, 8, 20, 1.8, { color, color:Lerp(INK, 0.4) }, M.Slate, { upright = true, depth = 2 })
+local disc = Kit.disc(model, center * ANG(rad(90), 0, 0), 14.4, 0.5, color, M.Neon, { name = "Surface", alpha = 0.3, collide = false, shadow = false })
+Kit.light(disc, color, 24, 1.3)
+Kit.particles(disc, { color = color:Lerp(Color3.new(1, 1, 1), 0.3), rate = 12, size = 0.8, speed = 3, life = 1.8, spread = 180 })
+local tag = Kit.billboard(disc, 17, 6, 12.5, 220)
+Kit.label(tag, { text = if isReturn then "Retour à la place" else island.name, size = UDim2.fromScale(1, 0.55) })
+Kit.label(tag, { text = if isReturn or island.power == 0 then "Ouvert" else NumberFormat.short(island.power) .. " force", size = UDim2.fromScale(1, 0.4), position = UDim2.fromScale(0, 0.58), color = GOLD })
+local trigger = Kit.block(model, origin * CF(0, 4, 0), V3(6, 6, 4), color, nil, { alpha = 1, collide = false, shadow = false })
+local prompt = Kit.prompt(trigger, "Voyager", island.name, 0.25, 12)
+prompt:SetAttribute("Portal", island.id)
+return model
+end
+local function leaderboard(parent, origin, id, title, color)
+local model = Kit.model(parent, "Classement_" .. id)
+for _, side in ipairs({ -1, 1 }) do
+Kit.block(model, origin * CF(side * 13.6, 13, 0), V3(2.2, 26, 2.4), hex("7A4A2A"), M.Wood)
+Kit.ball(model, origin * CF(side * 13.6, 27, 0), 3.2, color, M.SmoothPlastic, { shadow = false })
+end
+Kit.block(model, origin * CF(0, 1, 0.4), V3(32, 2, 5), hex("77707F"), M.Cobblestone)
+local screen = Kit.block(model, origin * CF(0, 13.4, 0), V3(25.4, 22.6, 1.2), hex("131742"), nil, { name = "Screen" })
+screen:SetAttribute("Board", id)
+screen:SetAttribute("Title", title)
+Kit.tag(screen, "LeaderboardScreen")
+Kit.block(model, origin * CF(0, 25.6, 0), V3(27, 2, 2.6), color)
+return model
+end
+local function podium(parent)
+local model = Kit.model(parent, "Podium")
+Kit.disc(model, CF(0, 0.8, 0), 46, 1.6, hex("8E8794"), M.Cobblestone)
+Kit.disc(model, CF(0, 1.9, 0), 41, 0.6, hex("B93226"), M.Fabric)
+local medals = { { 0, 0, 7, hex("FFC93C") }, { -11.5, 2, 4.6, hex("C8D4E6") }, { 11.5, 2, 3.2, hex("D9884A") } }
+for rank, medal in ipairs(medals) do
+local stand = Kit.disc(model, CF(medal[1], 2 + medal[3] / 2, medal[2]), 9.4, medal[3], medal[4], M.Foil, { name = "Stand" .. rank })
+stand:SetAttribute("Rank", rank)
+stand:SetAttribute("TopY", 2 + medal[3])
+Kit.tag(stand, "PodiumStand")
+local plate = Kit.block(model, CF(medal[1], 2 + medal[3] / 2, medal[2] - 4.7), V3(5.4, 2.4, 0.5), INK, nil, { name = "Plate" })
+local gui = Kit.sign(plate, Enum.NormalId.Front, 50)
+Kit.label(gui, { name = "PlayerName", text = "N° " .. rank, color = GOLD, stroke = false, size = UDim2.fromScale(0.92, 0.8), position = UDim2.fromScale(0.04, 0.1) })
+end
+local top = CF(0, 40, 0)
+crystalCluster(model, top * CF(0, -4, 0), SKY, 2, true)
+for i, color in ipairs({ SKY, PINK }) do
+local ring = Kit.model(model, "Embleme")
+local center = top * ANG(rad(if i == 1 then 22 else -22), 0, rad(if i == 1 then 16 else -16))
+Kit.ring(ring, center, 13 + i * 2.5, 26, 1.1, { color, WHITE }, M.Neon, { collide = false, shadow = false })
+ring.PrimaryPart = ring:FindFirstChildWhichIsA("BasePart")
+ring:SetAttribute("SpinSpeed", if i == 1 then 0.5 else -0.7)
+ring:SetAttribute("SpinCenter", center)
+Kit.tag(ring, "SpinRing")
+end
+return model
+end
+local function chest(parent, origin, island, color)
+local model = Kit.model(parent, "Coffre")
+Kit.disc(model, origin * CF(0, 0.5, 0), 14, 1, INK:Lerp(color, 0.3))
+local body = Kit.block(model, origin * CF(0, 3, 0), V3(8, 4, 5.4), hex("B9774A"), M.WoodPlanks)
+Kit.part(model, { cf = origin * CF(0, 5, 0), size = V3(8, 5.4, 5.4), shape = Enum.PartType.Cylinder, color = hex("D9955C"), material = M.WoodPlanks })
+for _, x in ipairs({ -3, 0, 3 }) do
+Kit.block(model, origin * CF(x, 3.1, 0), V3(0.9, 4.2, 5.7), GOLD, M.Foil)
+end
+Kit.block(model, origin * CF(0, 4.6, -2.9), V3(1.9, 2.2, 0.6), color, M.Neon)
+local tag = Kit.billboard(body, 12, 3.4, 7.5, 110)
+Kit.label(tag, { text = "Coffre de l'île", color = GOLD })
+local prompt = Kit.prompt(body, "Ouvrir", "Coffre", 0.5, 12)
+prompt:SetAttribute("Chest", island.id)
+Kit.particles(body, { color = GOLD, rate = 5, size = 0.6, speed = 3, life = 1.5, spread = 60 })
+end
+local themes = {}
+function themes.volcan(parent, center, rng)
+for i = 0, 8 do
+Kit.disc(parent, center * CF(0, 4 + i * 6, 46), 74 - i * 7, 6.4, hex("4A3033"):Lerp(hex("2B1D1F"), i / 8), M.Basalt)
+end
+local lava = Kit.disc(parent, center * CF(0, 55.4, 46), 15, 1.2, hex("FF6A1F"), M.Neon)
+Kit.light(lava, hex("FF7A2E"), 60, 2)
+Kit.particles(lava, { color = hex("FF8A3D"), rate = 30, size = 2.4, speed = 26, life = 2.4, spread = 22, accel = V3(0, -18, 0) })
+Kit.particles(lava, { texture = "rbxasset://textures/particles/smoke_main.dds", color = hex("5A4650"), rate = 7, size = 9, sizeEnd = 20, speed = 11, life = 6, spread = 16, alpha = 0.5, light = 0 })
+for i = 1, 4 do
+local angle = rad(-60 + i * 24)
+for j = 0, 7 do
+local r = 7 + j * 3.9
+Kit.block(parent, center * CF(math.sin(angle) * r, 54 - j * 6, 46 - math.cos(angle) * r), V3(3.4, 7.4, 3.6), hex("FF6A1F"), M.Neon, { collide = false, shadow = false })
+end
+end
+for _ = 1, 14 do
+local angle = rng:NextNumber(0, 6.28)
+rock(parent, center * CF(math.cos(angle) * rng:NextNumber(60, 84), 1, math.sin(angle) * rng:NextNumber(60, 84)), rng:NextNumber(4, 9), hex("3A2A2C"), rng)
+end
+end
+function themes.glacier(parent, center, rng)
+for i = 1, 22 do
+local angle = i / 22 * math.pi * 1.25 + 0.95 * math.pi - 1.1
+local radius = rng:NextNumber(52, 80)
+local height = rng:NextNumber(16, 46)
+Kit.block(parent, center * CF(math.cos(angle) * radius, height * 0.3, -math.sin(angle) * radius) * ANG(rng:NextNumber(-0.25, 0.25), rng:NextNumber(0, 3), rng:NextNumber(-0.25, 0.25)), V3(height * 0.24, height, height * 0.24), hex("9ADCFF"):Lerp(hex("F2FBFF"), rng:NextNumber()), if i % 4 == 0 then M.Neon else M.Ice, { alpha = if i % 4 == 0 then 0.25 else 0.08 })
+end
+for _ = 1, 12 do
+local angle, radius = rng:NextNumber(0, 6.28), rng:NextNumber(38, 78)
+Kit.egg(parent, center * CF(math.cos(angle) * radius, 0.4, math.sin(angle) * radius), V3(rng:NextNumber(8, 16), 4, rng:NextNumber(8, 16)), WHITE)
+end
+end
+function themes.nebula(parent, center, rng)
+for i = 1, 3 do
+local ring = Kit.model(parent, "AnneauNebuleuse")
+local origin = center * CF(0, 42, 34) * ANG(rad(20 * i), 0, rad(34 * i))
+Kit.ring(ring, origin, 16 + i * 6, 30, 1.2, { VIOLET, PINK, SKY }, M.Neon, { collide = false, shadow = false })
+ring.PrimaryPart = ring:FindFirstChildWhichIsA("BasePart")
+ring:SetAttribute("SpinSpeed", 0.25 * i)
+ring:SetAttribute("SpinCenter", origin)
+Kit.tag(ring, "SpinRing")
+end
+local star = Kit.ball(parent, center * CF(0, 42, 34), 18, hex("B14DFF"), M.Neon, { shadow = false })
+Kit.light(star, VIOLET, 60, 2)
+Kit.particles(star, { color = hex("FFC2F0"), rate = 26, size = 1.6, speed = 10, life = 3, spread = 180 })
+for _ = 1, 16 do
+local angle, radius = rng:NextNumber(0, 6.28), rng:NextNumber(50, 104)
+rock(parent, center * CF(math.cos(angle) * radius, rng:NextNumber(18, 52), math.sin(angle) * radius), rng:NextNumber(4, 10), hex("4B3FA8"), rng)
+end
+end
+function themes.citadel(parent, center, _)
+local stone, dark = hex("DFF7F1"), hex("0F5359")
+for _, spot in ipairs({ { -42, 46, 44 }, { 42, 46, 44 }, { -64, 8, 32 }, { 64, 8, 32 }, { 0, 62, 62 } }) do
+local tower = center * CF(spot[1], 0, spot[2])
+Kit.disc(parent, tower * CF(0, spot[3] / 2, 0), 16, spot[3], stone, M.Marble)
+for i = 1, 3 do
+Kit.disc(parent, tower * CF(0, spot[3] * i / 4, 0), 17, 1.2, hex("26E2BE"), M.Neon, { collide = false, shadow = false })
+end
+Kit.disc(parent, tower * CF(0, spot[3] + 1.5, 0), 20, 3, dark, M.Marble)
+for i = 0, 4 do
+Kit.disc(parent, tower * CF(0, spot[3] + 4.5 + i * 3, 0), 15 - i * 3, 3, GOLD, M.Foil)
+end
+end
+for _, item in ipairs({ { 0, 54, 84 }, { -53, 27, 42 }, { 53, 27, 42 } }) do
+Kit.block(parent, center * CF(item[1], 9, item[2]) * ANG(0, if item[1] == 0 then 0 else rad(if item[1] < 0 then -60 else 60), 0), V3(item[3], 18, 4), stone, M.Marble)
+end
+animated(parent, "skyfusion_prime", center * CF(0, 6, 40), 3)
+Kit.disc(parent, center * CF(0, 3, 40), 24, 6, dark, M.Marble)
+end
+local islandLook = {
+volcan = { top = "5A3A36", soil = "3A2426", stone = "2B1D1F", color = "FF6A1F", machine = "magma" },
+glacier = { top = "E9F8FF", soil = "9CCBE8", stone = "6FA8D0", color = "5CC8FF", machine = "cryo" },
+nebula = { top = "5A48C0", soil = "3A2E86", stone = "241B5A", color = "D46BFF", machine = "orbite" },
+citadel = { top = "7BE0C4", soil = "2E8C80", stone = "0F5359", color = "26E2BE", machine = "origine" },
+}
+local function secondaryIsland(parent, island)
+local look = islandLook[island.id]
+local rng = Random.new(#island.id * 97)
+local model = Kit.model(parent, "Ile_" .. island.id)
+local toCenter = CFrame.lookAt(island.position, V3(0, island.position.Y, 0))
+local color = hex(look.color)
+islandBody(model, toCenter, 92, hex(look.top), hex(look.soil), hex(look.stone), rng)
+local ground = model:FindFirstChild("Sol")
+ground.Material = if island.id == "volcan" then M.Basalt elseif island.id == "glacier" then M.Snow else M.Grass
+Kit.disc(model, toCenter * CF(0, 0.15, -22), 62, 0.5, hex(look.stone):Lerp(Color3.new(1, 1, 1), 0.25), M.Cobblestone)
+themes[island.id](model, toCenter, rng)
+local hub = Zones.ById.hub
+portal(model, toCenter * CF(0, 0, -74) * ANG(0, rad(180), 0), hub, color, true)
+local arrival = Kit.block(model, toCenter * CF(0, 4, -56) * ANG(0, rad(180), 0), V3(6, 1, 6), color, nil, { name = "Arrival", alpha = 1, collide = false, shadow = false })
+arrival:SetAttribute("Arrival", island.id)
+Kit.tag(arrival, "Arrival")
+machine(model, toCenter * CF(24, 0, -20), Zones.MachineById[look.machine], color)
+chest(model, toCenter * CF(-26, 0, -20) , island, color)
+for i = 1, 5 do
+local angle = rad(-10 + i * 40 - 90)
+harvestCrystal(model, toCenter * CF(math.cos(angle) * 48, 0.2, math.sin(angle) * 40 - 6), island.id, i, color)
+end
+end
+local function hubIsland(parent)
+local rng = Random.new(2024)
+local ground = Kit.model(parent, "IleCentrale")
+islandBody(ground, CF(), ISLAND_RADIUS, hex("6CC644"), hex("B5794A"), hex("8C7BA8"), rng)
+Kit.disc(ground, CF(0, 0.15, 0), 152, 0.5, hex("8E8794"), M.Cobblestone)
+Kit.disc(ground, CF(0, 0.25, 0), 143, 0.5, hex("E3B97A"), M.Sand)
+Kit.disc(ground, CF(0, 0.35, 0), 84, 0.5, hex("C98E55"), M.WoodPlanks)
+Kit.ring(ground, CF(0, 0.5, 0), 43, 44, 2, { hex("8E8794"), hex("A79FAD"), hex("77707F") }, M.Cobblestone, { depth = 0.3, collide = false, shadow = false })
+for i = 0, 9 do
+local angle = i * 36
+local stop = if i % 2 == 0 then BASE_RADIUS - 30 else 138
+local length = stop - 68
+Kit.block(ground, at(angle, 68 + length / 2, 0.12), V3(16, 0.5, length), hex("E3B97A"), M.Sand)
+for _, side in ipairs({ -1, 1 }) do
+local z = 9 - length / 2 -- après le bord de la place
+while z < length / 2 do
+local size = rng:NextNumber(3.6, 7)
+Kit.block(ground, at(angle, 68 + length / 2, 0.2) * CF(side * (8.4 + rng:NextNumber(-0.3, 0.3)), 0, z + size / 2) * ANG(0, rad(rng:NextNumber(-7, 7)), 0), V3(rng:NextNumber(1.3, 2.1), rng:NextNumber(0.6, 1.3), size - 0.4), hex("8E8794"):Lerp(hex("B8AFA6"), rng:NextNumber()), M.Cobblestone, { collide = false, shadow = false })
+z += size
+end
+if i % 2 == 0 then
+lamp(ground, at(angle, 100) * CF(side * 12, 0, 0))
+end
+end
+end
+podium(parent)
+local boards = Kit.model(parent, "Classements")
+local portals = Kit.model(parent, "Portails")
+local boardList = { { "income", "Argent par seconde", MINT }, { "power", "Force", SKY }, { "fortune", "Fortune", GOLD }, { "rebirths", "Rebirths", VIOLET } }
+local boardAngles = { 18, 162, 198, 342 }
+for i, board in ipairs(boardList) do
+leaderboard(boards, at(boardAngles[i], 92), board[1], board[2], board[3])
+end
+local portalAngles = { 54, 126, 234, 306 }
+for i = 2, #Zones.Islands do
+local island = Zones.Islands[i]
+portal(portals, at(portalAngles[i - 1], 92), island, hex(islandLook[island.id].color), false)
+end
+local shops = Kit.model(parent, "Boutiques")
+luckyShop(shops, at(36, 172))
+powerShop(shops, at(108, 172))
+codeShop(shops, at(180, 168))
+fusionLab(shops, at(252, 172))
+rebirthShrine(shops, at(324, 172))
+local nature = Kit.model(parent, "Nature")
+for _, angle in ipairs({ 18, 162, 234, 306 }) do
+waterfall(nature, angle, ISLAND_RADIUS - 2, CF())
+end
+local kinds = { "round", "pink", "pine", "sky", "round", "pine" }
+local placed = 0
+local tries = 0
+while placed < 54 and tries < 800 do
+tries += 1
+local angle = rng:NextNumber(0, 360)
+local radius = rng:NextNumber(112, ISLAND_RADIUS - 16)
+local nearest = math.abs((angle + 18) % 36 - 18) -- écart avec le chemin le plus proche
+local sideways = math.sin(rad(nearest)) * radius
+local onBuilding = radius < 214 and sideways < 68 -- le marché dépasse de la boutique
+local onFall = false
+for _, fall in ipairs({ 18, 162, 234, 306 }) do
+local gap = math.abs((angle - fall + 180) % 360 - 180)
+onFall = onFall or (gap < 8 and radius > 205)
+end
+if sideways > 15 and not onBuilding and not onFall then
+placed += 1
+tree(nature, at(angle, radius, 0), kinds[placed % #kinds + 1], rng:NextNumber(0.85, 1.35), rng)
+end
+end
+for i = 1, 16 do
+local angle = i * 22.5 + 4
+crystalCluster(nature, at(angle, ISLAND_RADIUS - 9, 0), ({ SKY, PINK, VIOLET, MINT })[i % 4 + 1], rng:NextNumber(0.7, 1.3))
+end
+for i = 1, 46 do
+local angle = i / 46 * 360 + rng:NextNumber(0, 5)
+local radius = rng:NextNumber(222, 246)
+local spot = at(angle, radius, 0)
+if i % 3 == 0 then
+Kit.egg(nature, spot * CF(0, 1, 0), V3(7, 4.6, 6), hex("4FB85A"), { collide = false })
+Kit.egg(nature, spot * CF(3, 0.8, 1), V3(5, 3.4, 5), hex("7FDB74"), { collide = false })
+else
+local color = ({ PINK, GOLD, WHITE, VIOLET })[i % 4 + 1]
+for j = 1, 3 do
+local offset = spot * CF(j * 1.7 - 3.4, 0, (j % 2) * 1.6)
+Kit.disc(nature, offset * CF(0, 0.8, 0), 0.25, 1.6, hex("3FA35A"), nil, { collide = false, shadow = false })
+Kit.egg(nature, offset * CF(0, 1.8, 0), V3(1.5, 0.8, 1.5), color, { collide = false, shadow = false })
+end
+end
+end
+for i = 1, 8 do
+harvestCrystal(nature, at(({ 9, 27, 153, 171, 189, 207, 333, 351 })[i], 118, 0), "hub", i, SKY)
+end
+for i, angle in ipairs({ 90, 270 }) do
+local islet = Kit.model(parent, if i == 1 then "JardinDeCristaux" else "Belvedere")
+local center = at(angle, ISLAND_RADIUS + 92, 6)
+islandBody(islet, center, 40, if i == 1 then hex("A98BE8") else hex("6CC644"), hex("B5794A"), hex("8C7BA8"), rng)
+bridge(islet, at(angle, ISLAND_RADIUS - 4).Position, at(angle, ISLAND_RADIUS + 54, 6).Position)
+if i == 1 then
+for j = 1, 6 do
+harvestCrystal(islet, center * ANG(0, rad(j * 60), 0) * CF(0, 0, -24), "hub", 8 + j, if j % 2 == 0 then PINK else VIOLET)
+end
+crystalCluster(islet, center, VIOLET, 3.2, true)
+else
+for j = 1, 5 do
+tree(islet, center * ANG(0, rad(j * 72), 0) * CF(0, 0, -28), "pink", 1.1, rng)
+end
+animated(islet, "draconuee", center * CF(0, 2.4, 8), 2.4)
+Kit.disc(islet, center * CF(0, 1, 8), 18, 2.4, hex("8E8794"), M.Cobblestone)
+for j = 1, 2 do
+harvestCrystal(islet, center * CF(if j == 1 then -16 else 16, 0, -14), "hub", 14 + j, MINT)
+end
+end
+end
+local spawnPart = Instance.new("SpawnLocation")
+spawnPart.Name = "Spawn"
+spawnPart.Size = V3(12, 1, 12)
+spawnPart.CFrame = CF(0, 0.2, -46)
+spawnPart.Anchored = true
+spawnPart.Transparency = 1
+spawnPart.CanCollide = false
+spawnPart.Neutral = true
+spawnPart.Duration = 0
+spawnPart.Parent = parent
+local arrival = Kit.block(parent, CF(0, 4, -46), V3(6, 1, 6), SKY, nil, { name = "Arrival", alpha = 1, collide = false, shadow = false })
+arrival:SetAttribute("Arrival", "hub")
+Kit.tag(arrival, "Arrival")
+end
+function MapBuilder.build()
+local map = Instance.new("Folder")
+map.Name = "SkyFusionMap"
+hubIsland(map)
+local islands = Kit.model(map, "Iles")
+for i = 2, #Zones.Islands do
+secondaryIsland(islands, Zones.Islands[i])
+end
+local bases = Instance.new("Folder")
+bases.Name = "Bases"
+bases.Parent = map
+for i = 1, GameConfig.BaseCount do
+BaseBuilder.build(bases, at((i - 1) * 72, BASE_RADIUS), i)
+end
+local clouds = Kit.model(map, "Nuages")
+local rng = Random.new(77)
+for i = 1, 34 do
+local angle = i / 34 * math.pi * 2
+local radius = rng:NextNumber(330, 900)
+local position = V3(math.cos(angle) * radius, rng:NextNumber(-110, 120), math.sin(angle) * radius)
+local clear = math.abs(position.X) < ISLAND_RADIUS + 190 and math.abs(position.Z) < 90 -- îlots et ponts
+for index = 2, #Zones.Islands do
+clear = clear or (position - Zones.Islands[index].position).Magnitude < 210
+end
+if clear then
+position = V3(position.X, -190, position.Z) -- nuage déplacé sous les îles
+end
+cloud(clouds, position, rng:NextNumber(1, 2.6), rng)
+end
+map.Parent = Workspace
+return map
+end
+function MapBuilder.ensure()
+return Workspace:FindFirstChild("SkyFusionMap") or MapBuilder.build()
+end
+return MapBuilder
+
+end)
+
+require(root.Main)

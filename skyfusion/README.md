@@ -8,6 +8,18 @@ Jeu Roblox original : simulator, tycoon, collection de créatures, fusion, Lucky
 2. Appuie sur **Play** (F5). Tu reçois une base et une créature.
 3. Pour tester la sauvegarde : **File > Publish to Roblox**, puis **Game Settings > Security > Enable Studio Access to API Services**. Sans cela, tout marche dans Studio mais rien n'est sauvegardé.
 
+### Ou colle seulement les scripts
+
+Dans un jeu vide (modèle Baseplate), crée ces 3 scripts, efface ce qu'ils contiennent et colle le texte du fichier. La carte se construit toute seule en appuyant sur Play.
+
+| Fichier de `build/a-coller/` | Où | Type | Nom |
+| --- | --- | --- | --- |
+| `1_SkyFusion.txt` | ReplicatedStorage | ModuleScript | **SkyFusion** (exactement) |
+| `2_Serveur.txt` | ServerScriptService | Script | au choix |
+| `3_Interface.txt` | StarterPlayer > StarterPlayerScripts | LocalScript | au choix |
+
+Ces fichiers sont fabriqués par `lune run tools/bundle`. N'utilise pas les deux versions dans le même jeu.
+
 ## Avant de publier
 
 - **Nombre de joueurs : 5 par serveur.** À régler dans les paramètres de l'expérience sur le Creator Dashboard. C'est obligatoire : il y a cinq bases.
@@ -69,5 +81,6 @@ Ils exécutent les vrais scripts hors de Studio avec des imitations des services
 ```bash
 lune run tests/server    # économie, sauvegarde, sécurité, récompenses
 lune run tests/client    # clique dans chaque panneau, relié au vrai serveur
+lune run tests/bundle    # les 3 scripts à coller, dans un jeu vide
 lune run tests/pacing    # rythme d'une partie jusqu'au Rebirth 12
 ```

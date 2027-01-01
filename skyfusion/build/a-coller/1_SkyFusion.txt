@@ -1,0 +1,1932 @@
+-- SKYFUSION — 1/3 : ModuleScript nommé SkyFusion, dans ReplicatedStorage
+local Node = {}
+Node.__index = Node
+function Node:WaitForChild(name)
+	return self[name]
+end
+Node.FindFirstChild = Node.WaitForChild
+function Node:GetChildren()
+	return self.Children
+end
+local realRequire = require
+local function require(target)
+	if type(target) ~= "table" then
+		return realRequire(target)
+	elseif target.Loader then
+		if target.Result == nil then
+			target.Result = target.Loader(target)
+		end
+		return target.Result
+	end
+	error("Module introuvable")
+end
+local root = setmetatable({ Children = {} }, Node)
+local function define(path, loader)
+	local node = root
+	for name in string.gmatch(path, "[^/]+") do
+		local child = rawget(node, name)
+		if not child then
+			child = setmetatable({ Name = name, Parent = node, Children = {} }, Node)
+			node[name] = child
+			table.insert(node.Children, child)
+		end
+		node = child
+	end
+	node.Loader = loader
+end
+
+
+-- ==================== Config/AdminEvents ====================
+define("Config/AdminEvents", function(script)
+local AdminEvents = {}
+local rgb = Color3.fromRGB
+AdminEvents.List = {
+{ id = "money", name = "Argent x5", icon = "coin", color = rgb(255, 196, 0), income = 5 },
+{ id = "luck", name = "Chance x3", icon = "clover", color = rgb(40, 200, 90), luck = 3 },
+{ id = "force", name = "Force x10", icon = "power", color = rgb(40, 140, 255), training = 10 },
+{ id = "crystals", name = "Cristaux x10", icon = "gem", color = rgb(0, 200, 225), crystals = 10 },
+{ id = "fusion", name = "Fusion express", icon = "fusion", color = rgb(150, 70, 255), fusionCooldown = 0.1 },
+{ id = "speed", name = "Super vitesse", icon = "boot", color = rgb(255, 120, 20), speed = 2.5 },
+{ id = "moon", name = "Gravité lunaire", icon = "moon", color = rgb(70, 80, 170), gravity = 45 },
+{ id = "giant", name = "Joueurs géants", icon = "star", color = rgb(235, 50, 80), scale = 2.5 },
+{ id = "sunset", name = "Ciel arc-en-ciel", icon = "halo", color = rgb(240, 90, 200), sky = true },
+}
+AdminEvents.Instant = {
+{ id = "boss", name = "Appeler le boss", icon = "crown", color = rgb(215, 20, 40) },
+{ id = "invasion", name = "Invasion de brainrots", icon = "paw", color = rgb(255, 110, 30) },
+{ id = "blocks", name = "Pluie de Lucky Blocks", icon = "block", color = rgb(255, 180, 0) },
+}
+AdminEvents.ById = {}
+for _, list in ipairs({ AdminEvents.List, AdminEvents.Instant }) do
+for _, event in ipairs(list) do
+AdminEvents.ById[event.id] = event
+end
+end
+return AdminEvents
+
+end)
+
+-- ==================== Config/Boss ====================
+define("Config/Boss", function(script)
+return {
+creature = "skyvoleur",
+name = "Le Skyvoleur",
+prize = "skyfusion_prime",
+position = Vector3.new(0, 0.5, 54),
+scale = 3.4,
+every = 900, -- secondes entre deux visites
+duration = 180,
+hits = 110, -- coups par joueur présent pour un débutant (un joueur fort en donne jusqu'à quatre fois moins)
+minHits = 5, -- coups à donner pour avoir une récompense
+distance = 46,
+chances = { creature = 4, skin = 1, prize = 0.1 },
+}
+
+end)
+
+-- ==================== Config/Creatures ====================
+define("Config/Creatures", function(script)
+local Rarities = require(script.Parent.Rarities)
+local Creatures = {}
+local raw = {
+Common = {
+{ "nuagin", "Nuagin", "blob", "FFFFFF", "CFE9FF", "5CC8FF", { "ears", "tail" } },
+{ "pouflon", "Pouflon", "bird", "FFE9B8", "FFFFFF", "FF9A3C", { "tuft" } },
+{ "cailloupi", "Cailloupi", "golem", "A7AEB8", "838B97", "6FD36B", { "leaf" } },
+{ "mousselin", "Mousselin", "quad", "8FD66B", "C9F2A0", "4E9A3A", { "ears", "leaf" } },
+{ "gouttalo", "Gouttalo", "blob", "5DB9FF", "BFE6FF", "2A6FD6", { "tuft" } },
+{ "brindillo", "Brindillo", "bug", "9A6B43", "7FC75A", "F6D55C", { "antenna", "leaf" } },
+{ "plumiche", "Plumiche", "bird", "FFD84D", "FFF3B0", "FF7A45", { "tail" } },
+{ "champidou", "Champidou", "shroom", "F2594B", "FFF1DC", "FFFFFF", {} },
+{ "sablinou", "Sablinou", "quad", "E8C583", "FFE9BF", "B5793A", { "ears", "tail" } },
+{ "coquillon", "Coquillon", "fish", "FF9E80", "FFD9C7", "FF5E7A", {} },
+{ "vermicel", "Vermicel", "serpent", "FF9EC4", "FFD3E4", "E2528C", { "antenna" } },
+{ "tournebille", "Tournebille", "blob", "FFA23F", "FFD9A0", "D9541E", { "antenna" } },
+{ "ventolin", "Ventolin", "wisp", "BFF3EE", "FFFFFF", "49C9C0", {} },
+{ "grelotin", "Grelotin", "bug", "FFCF33", "3B3350", "FFFFFF", { "antenna" } },
+{ "feuillard", "Feuillard", "quad", "D9772E", "FFD9A8", "6FA83A", { "leaf", "tail" } },
+{ "bullotin", "Bullotin", "jelly", "A8E4FF", "E3F8FF", "5FA8FF", {} },
+{ "argilou", "Argilou", "golem", "C9744A", "E6A27C", "7A3E23", { "tuft" } },
+{ "pepinot", "Pépinot", "shroom", "7BC950", "F4FFE0", "D8F06A", { "leaf" } },
+{ "zephyrin", "Zéphyrin", "bird", "4FD0C5", "D2FFF7", "FFCB45", { "tuft", "tail" } },
+{ "lanternin", "Lanternin", "wisp", "FFD37A", "FFF3CF", "FF8A2B", { "flame" } },
+},
+Rare = {
+{ "braisille", "Braisille", "quad", "FF6B35", "FFD166", "FFE66D", { "ears", "flame" } },
+{ "givrinou", "Givrinou", "quad", "9ADCFF", "FFFFFF", "3F8CFF", { "horns", "tail" } },
+{ "corallix", "Corallix", "fish", "FF5D8F", "FFD1DC", "FFE66D", { "spikes" } },
+{ "electroude", "Électroude", "blob", "FFE03A", "FFF6A8", "3A4BFF", { "horns", "shards" } },
+{ "mentholiane", "Mentholiane", "serpent", "52E3A4", "D3FFE9", "0E8F6A", { "leaf" } },
+{ "scarabrille", "Scarabrille", "bug", "2FBF9B", "FFC93C", "FFFFFF", { "horns", "gem" } },
+{ "ombrelune", "Ombrelune", "jelly", "7C5CFF", "C9BBFF", "FFE27A", { "gem" } },
+{ "turbinet", "Turbinet", "drone", "7F95B5", "D5E1F2", "33D1FF", { "antenna" } },
+{ "rocafleur", "Rocafleur", "golem", "8792A5", "FF86B3", "FFE27A", { "leaf", "gem" } },
+{ "pyroplume", "Pyroplume", "bird", "FF4B3E", "FFB347", "FFF07C", { "tuft", "flame" } },
+{ "nacrelin", "Nacrelin", "fish", "F2E6FF", "BFD9FF", "FF9ECF", { "gem" } },
+{ "ronceval", "Ronceval", "quad", "3F7D4B", "8BCB63", "FF5E7A", { "spikes", "tail" } },
+{ "bouldefoudre", "Bouldefoudre", "wisp", "5B8CFF", "E0EBFF", "FFF04D", { "shards" } },
+{ "mycolux", "Mycolux", "shroom", "28C7B7", "E5FFFB", "B5FF5A", { "antenna" } },
+{ "tourbillard", "Tourbillard", "serpent", "4BA3FF", "CDE6FF", "FFFFFF", { "horns" } },
+{ "cuivrelin", "Cuivrelin", "drone", "C97B3D", "FFD09B", "4DF0C0", { "gem" } },
+{ "pollenia", "Pollénia", "bug", "FF9EDB", "FFF3B0", "FFC93C", { "antenna", "tail" } },
+{ "glacipic", "Glacipic", "golem", "7FC8F8", "E8F7FF", "2D6BFF", { "spikes" } },
+},
+Epic = {
+{ "volcanard", "Volcanard", "quad", "43303A", "FF5A1F", "FFC53A", { "spikes", "flame" } },
+{ "aurorion", "Aurorion", "bird", "3EE6B0", "8B7CFF", "FFFFFF", { "tail", "halo" } },
+{ "obsidor", "Obsidor", "golem", "2B2440", "5C4B8A", "FF4FD8", { "horns", "gem" } },
+{ "mantareve", "Mantarêve", "fish", "4B3FA8", "9ED8FF", "FF9EF5", { "antenna", "tail" } },
+{ "viperuni", "Viperuni", "serpent", "A33BFF", "F0B8FF", "62FF8A", { "horns", "spikes" } },
+{ "hexabeille", "Hexabeille", "bug", "FFB81F", "2D2A4A", "66F0FF", { "crown", "antenna" } },
+{ "spectralin", "Spectralin", "wisp", "B9A7FF", "FFFFFF", "6C3CFF", { "mask", "shards" } },
+{ "draconuee", "Draconuée", "dragon", "D9F1FF", "FFFFFF", "49B6FF", { "horns" } },
+{ "pulsatron", "Pulsatron", "drone", "30364F", "8A93B8", "FF3D81", { "antenna", "ring" } },
+{ "sporalia", "Sporalia", "shroom", "B03BD9", "FFE0FF", "8DFF6A", { "shards" } },
+{ "medusoleil", "Médusoleil", "jelly", "FFB02E", "FFF0B8", "FF5C5C", { "halo" } },
+{ "cristallion", "Cristallion", "quad", "7DE3FF", "D9FAFF", "FF7BE5", { "crystal", "gem" } },
+{ "tempestral", "Tempestral", "bird", "3C4E80", "A9C0FF", "FFF04D", { "horns", "shards" } },
+{ "magmatique", "Magmatique", "blob", "FF4A1C", "FFB13D", "4A1F24", { "horns", "flame" } },
+{ "asterion", "Astérion", "golem", "394B9E", "FFD86B", "FFFFFF", { "crown", "shards" } },
+{ "sirocobra", "Sirocobra", "serpent", "E0A84A", "FFF0C4", "E2483D", { "mask", "gem" } },
+},
+Legendary = {
+{ "solarion", "Solarion", "dragon", "FF9F1C", "FFE08A", "FF3D2E", { "horns", "flame" } },
+{ "leviaciel", "Léviaciel", "serpent", "1E78E6", "9FE3FF", "FFE27A", { "horns", "tail", "ring" } },
+{ "titanite", "Titanite", "golem", "55607A", "B7C6E5", "FFB02E", { "spikes", "gem", "ring" } },
+{ "phosphenix", "Phosphénix", "bird", "FF5B2E", "FFD54A", "FFFFFF", { "crown", "flame", "tail" } },
+{ "krakelune", "Krakelune", "jelly", "3D2C8D", "B8A6FF", "FFF2A8", { "crown", "shards" } },
+{ "chronobot", "Chronobot", "drone", "D8A53B", "FFF1C7", "2CE0FF", { "ring", "antenna" } },
+{ "foudralion", "Foudralion", "quad", "FFD23F", "FFF8D0", "4358FF", { "mane", "shards" } },
+{ "abyssaure", "Abyssaure", "fish", "0E4C78", "46C7E8", "FFEF6B", { "spikes", "horns" } },
+{ "scaravolt", "Scaravolt", "bug", "2E2F6E", "5D7CFF", "F8FF3D", { "horns", "shards" } },
+{ "flametoile", "Flamétoile", "wisp", "FF7A2E", "FFE9A8", "FF3D7F", { "flame", "crown" } },
+{ "borealynx", "Boréalynx", "quad", "C8F4FF", "7CF2C8", "8A6BFF", { "ears", "crystal", "tail" } },
+{ "gravitome", "Gravitome", "golem", "3A3358", "8D7BE0", "FF9F43", { "ring", "shards" } },
+{ "mycelarque", "Mycélarque", "shroom", "D9363E", "FFE9CF", "FFD23F", { "crown", "ring" } },
+{ "tempodrake", "Tempodrake", "dragon", "3D6CB9", "CFE4FF", "FFE84D", { "horns", "shards" } },
+},
+Mythic = {
+{ "ragnebule", "Ragnébule", "dragon", "6A1B9A", "FF6EC7", "7DF9FF", { "horns", "spikes", "shards" } },
+{ "eclipsor", "Éclipsor", "quad", "1C1B3A", "FFB84D", "FF5A36", { "mane", "halo" } },
+{ "hydrastre", "Hydrastre", "serpent", "0FA3B1", "B5FFE9", "FF5DA2", { "crown", "spikes", "ring" } },
+{ "nemesolaire", "Némésolaire", "bird", "FFB400", "FFF3C2", "D7263D", { "crown", "flame", "halo" } },
+{ "colosseve", "Colossève", "golem", "2E7D4F", "A8E063", "FFD166", { "leaf", "crystal", "ring" } },
+{ "singularion", "Singularion", "blob", "0B0B1E", "7A5CFF", "FF8A3D", { "ring", "shards", "horns" } },
+{ "oniropode", "Oniropode", "jelly", "FF7AC6", "FFE3F4", "6EF3FF", { "crown", "shards", "halo" } },
+{ "prismadon", "Prismadon", "dragon", "62E8FF", "FFFFFF", "FF6BD6", { "crystal", "gem" } },
+{ "necrolume", "Nécrolume", "wisp", "24364A", "B6FFCE", "3DFF8C", { "mask", "crown", "flame" } },
+{ "astrocerus", "Astrocérus", "quad", "3B2C85", "D6C9FF", "FFD86B", { "horns", "crystal", "shards" } },
+{ "mechanova", "Méchanova", "drone", "E8ECF5", "4C5879", "FF2E63", { "ring", "gem", "shards" } },
+{ "abyssombre", "Abyssombre", "fish", "141B34", "3E5C9A", "35FFD2", { "horns", "antenna", "tail" } },
+},
+Divine = {
+{ "seraphion", "Séraphion", "bird", "FFFFFF", "FFE9A8", "FFC93C", { "halo", "crown", "tail" } },
+{ "celestaure", "Célestaure", "quad", "F4F7FF", "BFD9FF", "FFD86B", { "horns", "halo", "mane" } },
+{ "aureolis", "Auréolis", "wisp", "FFF6D6", "FFFFFF", "FFB700", { "halo", "ring", "shards" } },
+{ "empyrion", "Empyrion", "dragon", "FFD86B", "FFFFFF", "FF7A45", { "horns", "halo", "flame" } },
+{ "solarchonte", "Solarchonte", "golem", "E9B949", "FFF5D1", "FFFFFF", { "halo", "crown", "gem" } },
+{ "lunadeesse", "Lunadéesse", "jelly", "DDE6FF", "FFFFFF", "9BB0FF", { "halo", "crown", "shards" } },
+{ "ethernion", "Éthernion", "serpent", "E6FFFB", "9AF5E5", "FFD86B", { "halo", "horns", "ring" } },
+{ "paradisiel", "Paradisiel", "bird", "FF9ECF", "FFF0F8", "FFD86B", { "halo", "tail", "shards" } },
+{ "zenithar", "Zénithar", "titan", "FFF3CF", "FFD86B", "5CC8FF", { "halo", "gem" } },
+{ "oraculis", "Oraculis", "drone", "FFFFFF", "D9C7FF", "8A6BFF", { "halo", "ring", "gem" } },
+},
+Secret = {
+{ "voidrake", "Voidrake", "dragon", "0C0A1E", "2C1E57", "B14DFF", { "horns", "spikes", "shards", "ring" } },
+{ "anomalie_zero", "Anomalie-Zéro", "blob", "101014", "F5F5F5", "FF004D", { "mask", "ring", "shards" } },
+{ "le_veilleur", "Le Veilleur", "wisp", "1A1A2E", "0F3460", "FFE600", { "mask", "halo", "shards" } },
+{ "nullosaure", "Nullosaure", "quad", "16161F", "3A3A52", "00F0FF", { "spikes", "crystal", "ring" } },
+{ "cryptolithe", "Cryptolithe", "golem", "1E2A2E", "34525B", "4DFFB8", { "crystal", "mask", "ring" } },
+{ "ombromega", "Ombroméga", "serpent", "120B1F", "43206B", "FF3DF2", { "horns", "crown", "shards" } },
+{ "paradoxon", "Paradoxon", "drone", "0E1224", "FFFFFF", "FF7B00", { "ring", "shards", "mask" } },
+{ "silencieux", "Silencieux", "jelly", "0A1628", "1F4E79", "A8F7FF", { "mask", "crown", "ring" } },
+},
+OG = {
+{ "skyfusion_prime", "Skyfusion Prime", "titan", "2BB3FF", "FFFFFF", "FF4F8B", { "wings", "crown", "ring", "shards" } },
+{ "roi_nuagin", "Roi Nuagin", "titan", "FFFFFF", "BFE3FF", "FFC93C", { "crown", "cape", "halo" } },
+{ "magmagor", "Magmagor Originel", "titan", "2A1519", "FF4A1C", "FFC53A", { "horns", "spikes", "flame", "wings" } },
+{ "cryomonarque", "Cryomonarque", "titan", "BDEBFF", "FFFFFF", "2F7BFF", { "crown", "crystal", "cape", "shards" } },
+{ "astrogenese", "Astrogenèse", "titan", "1A1446", "7C5CFF", "FFE27A", { "ring", "halo", "shards", "wings" } },
+{ "chromagnus", "Chromagnus Zéro", "titan", "FFFFFF", "1C1B3A", "FF2E9F", { "horns", "ring", "mask", "cape" } },
+},
+}
+local brainrots = {
+Common = {
+{ "tostino", "Tostino Pattino", "toast", "C98B4B", "FFE3AE", "FF4B3E", {} },
+{ "cactino", "Cactino Pianino", "pianocactus", "4DB964", "E8FFD8", "FF5C9B", {} },
+},
+Rare = { { "fromagio", "Fromagio Turbino", "cheese", "FFC93A", "FFF0A8", "2F7BFF", {} } },
+Epic = {
+{ "pasteco", "Pasteco Robotto", "melon", "35B45B", "FF6476", "FFE14D", {} },
+{ "croissanto", "Croissanto Motoro", "croissant", "E59A3E", "FFC471", "7A3BFF", {} },
+},
+Legendary = { { "lumako", "Lumako Volkano", "volcanosnail", "7A4A3A", "B7E36B", "FF5A2B", {} } },
+Mythic = { { "burgerello", "Burgerello Spaziale", "burger", "F0A54A", "FFF1CF", "3BF0FF", {} } },
+Divine = { { "pizzarino", "Pizzarino Angelino", "pizza", "FFD65C", "D9873C", "E8352E", { "halo", "wings" } } },
+Secret = { { "lavatrico", "Lavatrico Tornado", "washer", "F4F7FF", "C9D3EA", "28C8FF", { "ring" } } },
+OG = { { "ananasso", "Ananasso Galattico", "pineapple", "FFB52E", "5CE07A", "FF3EA5", { "ring", "shards" } } },
+}
+local bossOnly = {
+Mythic = { { "skyvoleur", "Skyvoleur", "thief", "3C3A5E", "F2F4FF", "FF4B6B", {} } },
+}
+local fusionOnly = {
+Rare = { { "vaporion", "Vaporion", "blob", "E6F4FF", "FFD3B0", "FF8A5C", { "horns", "flame", "halo" } } },
+Epic = {
+{ "bosquetor", "Bosquetor", "golem", "5B7F3A", "C6E88B", "FF86B3", { "leaf", "horns", "crown" } },
+{ "magmagivre", "Magmagivre", "quad", "FF5A36", "7FD4FF", "FFFFFF", { "horns", "crystal", "flame" } },
+},
+Legendary = { { "cyclonacre", "Cyclonacre", "serpent", "D7E8FF", "FFD3F0", "5B8CFF", { "crown", "ring", "gem" } } },
+Mythic = {
+{ "novadrake", "Novadrake", "dragon", "FF3D6E", "FFE08A", "7DF9FF", { "crown", "flame", "shards" } },
+{ "lapilion", "Lapilion", "cloudcat", "F6EEFF", "FFFFFF", "4BA3FF", { "rainbowMane", "bunnyEars", "tail" } }, -- la créature de la miniature du jeu
+},
+Divine = { { "equinoxe", "Équinoxe", "bird", "1E1B4B", "FFF7D6", "FFB84D", { "halo", "crown", "shards", "tail" } } },
+Secret = { { "omegalithe", "Omégalithe", "golem", "0F1B2D", "FFD86B", "62F5FF", { "crown", "halo", "ring", "crystal" } } },
+OG = { { "fusion_supreme", "Fusion Suprême", "titan", "140F2E", "FF4F8B", "2BE3FF", { "wings", "crown", "halo", "ring", "shards" } } },
+}
+Creatures.List = {}
+Creatures.ById = {}
+Creatures.ByRarity = {} -- uniquement les créatures qui sortent des Lucky Blocks et fusions classiques
+local function add(rarity, row, position, source, brainrot)
+local factor = 1 + 0.04 * (position - 1)
+local creature = {
+id = row[1],
+name = row[2],
+short = if utf8.len(row[2]) >= 14 and row[1] ~= "fusion_supreme" then string.match(row[2], "^%S+") else row[2], -- pour les petites cartes
+archetype = row[3],
+primary = Color3.fromHex(row[4]),
+secondary = Color3.fromHex(row[5]),
+accent = Color3.fromHex(row[6]),
+features = row[7],
+rarity = rarity.id,
+income = math.round(rarity.income * factor),
+power = math.round(rarity.power * factor),
+source = source,
+brainrot = brainrot == true,
+order = #Creatures.List + 1,
+}
+assert(not Creatures.ById[creature.id], "Identifiant de créature en double : " .. creature.id)
+table.insert(Creatures.List, creature)
+Creatures.ById[creature.id] = creature
+return creature
+end
+for _, rarity in ipairs(Rarities.List) do
+local pool = {}
+for position, row in ipairs(raw[rarity.id]) do
+table.insert(pool, add(rarity, row, position, "block"))
+end
+for _, row in ipairs(brainrots[rarity.id] or {}) do
+table.insert(pool, add(rarity, row, #pool + 1, "block", true))
+end
+for offset, row in ipairs(fusionOnly[rarity.id] or {}) do
+add(rarity, row, #pool + offset + 2, "fusion")
+end
+for _, row in ipairs(bossOnly[rarity.id] or {}) do
+add(rarity, row, #pool + 5, "boss", true)
+end
+Creatures.ByRarity[rarity.id] = pool
+end
+return Creatures
+
+end)
+
+-- ==================== Config/Decorations ====================
+define("Config/Decorations", function(script)
+local Rarities = require(script.Parent.Rarities)
+local Creatures = require(script.Parent.Creatures)
+local Decorations = {}
+local function rgb(hex)
+return Color3.fromHex(hex)
+end
+Decorations.Categories = {
+{ id = "floor", name = "Sols" },
+{ id = "wall", name = "Murs" },
+{ id = "stairs", name = "Escaliers" },
+{ id = "platform", name = "Plateformes" },
+{ id = "trim", name = "Couleurs" },
+{ id = "light", name = "Lumières" },
+{ id = "statue", name = "Statues" },
+{ id = "particles", name = "Particules" },
+}
+local M = Enum.Material
+Decorations.Themes = {
+{
+id = "sky", name = "Base en bois", desc = "Des planches, des clous et du courage.",
+floor = { rgb("D69C5A"), M.WoodPlanks }, wall = { rgb("9A5B32"), M.Wood }, stairs = { rgb("E0AE6C"), M.WoodPlanks },
+platform = { rgb("6E6A78"), M.Cobblestone }, trim = { rgb("FF4B3E"), M.SmoothPlastic }, light = { rgb("FFE2A0") }, statue = "none", particles = "none",
+},
+{
+id = "volcanic", name = "Base volcanique", desc = "Basalte, lave et braises.", unlock = { kind = "stat", stat = "machineSeconds", goal = 900, text = "S'entraîner 15 minutes sur les machines" },
+floor = { rgb("3A2A2C"), M.Basalt }, wall = { rgb("4A3033"), M.Slate }, stairs = { rgb("2B1D1F"), M.Basalt },
+platform = { rgb("1F1416"), M.Basalt }, trim = { rgb("FF5A1F"), M.Neon }, light = { rgb("FF8A3D") }, statue = "volcano", particles = "embers",
+},
+{
+id = "glacial", name = "Base glaciaire", desc = "Glace bleue et flocons.", unlock = { kind = "stat", stat = "crystals", goal = 150, text = "Récolter 150 cristaux" },
+floor = { rgb("CFEFFF"), M.Ice }, wall = { rgb("E9F8FF"), M.Glacier }, stairs = { rgb("A6DCFA"), M.Ice },
+platform = { rgb("3E86C6"), M.Ice }, trim = { rgb("7FE3FF"), M.Neon }, light = { rgb("B8F0FF") }, statue = "crystal", particles = "snow",
+},
+{
+id = "galactic", name = "Base galactique", desc = "Un morceau de galaxie privé.", unlock = { kind = "stat", stat = "fusions", goal = 50, text = "Réussir 50 fusions" },
+floor = { rgb("1B1744"), M.SmoothPlastic }, wall = { rgb("2A2266"), M.SmoothPlastic }, stairs = { rgb("3D33A0"), M.SmoothPlastic },
+platform = { rgb("110E30"), M.SmoothPlastic }, trim = { rgb("B14DFF"), M.Neon }, light = { rgb("A48BFF") }, statue = "star", particles = "stars",
+},
+{
+id = "celestial", name = "Base céleste", desc = "Marbre blanc et dorures.", unlock = { kind = "rebirth", goal = 5, text = "Atteindre le Rebirth 5" },
+floor = { rgb("FFFDF5"), M.Marble }, wall = { rgb("FFFFFF"), M.Marble }, stairs = { rgb("F3E3B5"), M.Marble },
+platform = { rgb("E8C55F"), M.Foil }, trim = { rgb("FFD76A"), M.Neon }, light = { rgb("FFF1C4") }, statue = "obelisk", particles = "feathers",
+},
+{
+id = "radioactive", name = "Base radioactive", desc = "Attention, ça brille dans le noir.", unlock = { kind = "stat", stat = "blocksOpened", goal = 300, text = "Ouvrir 300 Lucky Blocks" },
+floor = { rgb("2F3A2A"), M.DiamondPlate }, wall = { rgb("46553C"), M.CorrodedMetal }, stairs = { rgb("E0C72E"), M.DiamondPlate },
+platform = { rgb("20281C"), M.Metal }, trim = { rgb("9CFF2E"), M.Neon }, light = { rgb("B6FF5A") }, statue = "barrel", particles = "toxic",
+},
+{
+id = "cyber", name = "Base cybernétique", desc = "Néons et circuits.", unlock = { kind = "stat", stat = "upgrades", goal = 60, text = "Acheter 60 améliorations" },
+floor = { rgb("14182B"), M.DiamondPlate }, wall = { rgb("1E2440"), M.Metal }, stairs = { rgb("2A3260"), M.Metal },
+platform = { rgb("0B0E1C"), M.Metal }, trim = { rgb("00F0FF"), M.Neon }, light = { rgb("FF3D9A") }, statue = "antenna", particles = "cyber",
+},
+{
+id = "divine", name = "Base divine", desc = "Une lumière douce et dorée.", unlock = { kind = "rarity", rarity = "Divine", text = "Posséder une créature Divine" },
+floor = { rgb("FFF4D1"), M.Marble }, wall = { rgb("FFFBEF"), M.Marble }, stairs = { rgb("FFD86B"), M.Foil },
+platform = { rgb("FFFFFF"), M.Marble }, trim = { rgb("FFC93C"), M.Neon }, light = { rgb("FFE9A8") }, statue = "trophy", particles = "feathers",
+},
+{
+id = "secret", name = "Base Secret", desc = "Personne ne sait qui l'a construite.", unlock = { kind = "rarity", rarity = "Secret", text = "Posséder une créature Secret" },
+floor = { rgb("0E0B1C"), M.Slate }, wall = { rgb("171230"), M.Slate }, stairs = { rgb("241B4A"), M.Slate },
+platform = { rgb("07050F"), M.SmoothPlastic }, trim = { rgb("7A3DFF"), M.Neon }, light = { rgb("8A5CFF") }, statue = "obelisk", particles = "toxic",
+},
+{
+id = "og", name = "Base OG", desc = "Le signe des légendes de SKYFUSION.", unlock = { kind = "rarity", rarity = "OG", text = "Posséder une créature OG" },
+floor = { rgb("0B3B40"), M.Marble }, wall = { rgb("0F5359"), M.Marble }, stairs = { rgb("26E2BE"), M.Foil },
+platform = { rgb("062226"), M.Marble }, trim = { rgb("26E2BE"), M.Neon }, light = { rgb("7DFFE4") }, statue = "trophy", particles = "stars",
+},
+}
+local ogParticles = { magmagor = "embers", cryomonarque = "snow", roi_nuagin = "feathers", chromagnus = "cyber" }
+for _, creature in ipairs(Creatures.List) do
+if creature.rarity == "OG" then
+local dark = creature.primary:Lerp(Color3.new(0, 0, 0), 0.35)
+table.insert(Decorations.Themes, {
+id = "og_" .. creature.id,
+name = "Domaine de " .. creature.short,
+desc = "Base entièrement décorée par " .. creature.name .. ".",
+unlock = { kind = "creature", creature = creature.id, text = "Posséder " .. creature.name },
+floor = { creature.primary:Lerp(creature.secondary, 0.25), M.Marble },
+wall = { creature.secondary:Lerp(creature.primary, 0.3), M.Marble },
+stairs = { creature.accent, M.Foil },
+platform = { dark, M.Marble },
+trim = { creature.accent, M.Neon },
+light = { creature.accent:Lerp(Color3.new(1, 1, 1), 0.4) },
+statue = "creature:" .. creature.id,
+particles = ogParticles[creature.id] or "stars",
+})
+end
+end
+Decorations.Options = {
+floor = {
+{ id = "floor_wood", name = "Parquet clair", price = 5_000, value = { rgb("C99A62"), M.WoodPlanks } },
+{ id = "floor_grass", name = "Pelouse", price = 12_000, value = { rgb("6CC24A"), M.Grass } },
+{ id = "floor_tiles", name = "Carrelage corail", price = 60_000, value = { rgb("FF8E7A"), M.Marble } },
+{ id = "floor_neon", name = "Piste néon", price = 4_000_000, value = { rgb("4D5BFF"), M.Neon } },
+},
+wall = {
+{ id = "wall_brick", name = "Briques", price = 5_000, value = { rgb("C4694C"), M.Brick } },
+{ id = "wall_mint", name = "Menthe", price = 12_000, value = { rgb("A8F0D4"), M.SmoothPlastic } },
+{ id = "wall_glass", name = "Verre", price = 250_000, value = { rgb("BFE8FF"), M.Glass, 0.45 } },
+{ id = "wall_gold", name = "Or", price = 50_000_000, value = { rgb("FFCB3D"), M.Foil } },
+},
+stairs = {
+{ id = "stairs_wood", name = "Bois", price = 4_000, value = { rgb("9A6B43"), M.WoodPlanks } },
+{ id = "stairs_rainbow", name = "Magenta", price = 90_000, value = { rgb("FF4F8B"), M.SmoothPlastic } },
+{ id = "stairs_light", name = "Lumière", price = 6_000_000, value = { rgb("FFF3B0"), M.Neon } },
+},
+platform = {
+{ id = "platform_gold", name = "Socles dorés", price = 150_000, value = { rgb("FFC93C"), M.Foil } },
+{ id = "platform_ice", name = "Socles de glace", price = 150_000, value = { rgb("8FDCFF"), M.Ice } },
+{ id = "platform_void", name = "Socles du vide", price = 9_000_000, value = { rgb("0A0814"), M.SmoothPlastic } },
+},
+trim = {
+{ id = "trim_red", name = "Rouge vif", price = 8_000, value = { rgb("FF3B4E"), M.Neon } },
+{ id = "trim_orange", name = "Orange", price = 8_000, value = { rgb("FF9A2E"), M.Neon } },
+{ id = "trim_green", name = "Vert pomme", price = 8_000, value = { rgb("5CE65C"), M.Neon } },
+{ id = "trim_pink", name = "Rose bonbon", price = 8_000, value = { rgb("FF6BC9"), M.Neon } },
+{ id = "trim_white", name = "Blanc pur", price = 8_000, value = { rgb("FFFFFF"), M.Neon } },
+},
+light = {
+{ id = "light_warm", name = "Chaude", price = 6_000, value = { rgb("FFC27A") } },
+{ id = "light_pink", name = "Rose", price = 6_000, value = { rgb("FF8AD0") } },
+{ id = "light_green", name = "Verte", price = 6_000, value = { rgb("8CFF9E") } },
+},
+statue = {
+{ id = "statue_star", name = "Étoile", price = 40_000, value = "star" },
+{ id = "statue_crystal", name = "Grand cristal", price = 120_000, value = "crystal" },
+{ id = "statue_obelisk", name = "Obélisque", price = 900_000, value = "obelisk" },
+{ id = "statue_trophy", name = "Trophée", price = 75_000_000, value = "trophy" },
+},
+particles = {
+{ id = "part_snow", name = "Flocons", price = 30_000, value = "snow" },
+{ id = "part_embers", name = "Braises", price = 30_000, value = "embers" },
+{ id = "part_stars", name = "Étoiles", price = 400_000, value = "stars" },
+{ id = "part_feathers", name = "Plumes", price = 400_000, value = "feathers" },
+},
+}
+Decorations.ThemeById = {}
+for _, theme in ipairs(Decorations.Themes) do
+Decorations.ThemeById[theme.id] = theme
+end
+Decorations.OptionById = {}
+for category, options in pairs(Decorations.Options) do
+for _, option in ipairs(options) do
+option.category = category
+Decorations.OptionById[option.id] = option
+end
+end
+function Decorations.resolve(decor)
+local theme = Decorations.ThemeById[decor.theme] or Decorations.ThemeById.sky
+local style = { theme = theme.id }
+for _, category in ipairs(Decorations.Categories) do
+local option = Decorations.OptionById[decor[category.id] or ""]
+if option and option.category == category.id then
+style[category.id] = option.value
+else
+style[category.id] = theme[category.id]
+end
+end
+return style
+end
+Decorations.RarityCount = #Rarities.List
+return Decorations
+
+end)
+
+-- ==================== Config/Events ====================
+define("Config/Events", function(script)
+local Events = {}
+Events.PeriodSeconds = 1200 -- un événement toutes les 20 minutes
+Events.DurationSeconds = 300
+Events.List = {
+{ id = "gold", name = "Ruée vers l'or", desc = "Revenus x2", income = 2, color = Color3.fromRGB(255, 200, 44) },
+{ id = "force", name = "Orage d'énergie", desc = "Force des machines x3", training = 3, color = Color3.fromRGB(92, 140, 255) },
+{ id = "luck", name = "Ciel porte-bonheur", desc = "Chance x1,5", luck = 1.5, color = Color3.fromRGB(61, 220, 132) },
+{ id = "fusion", name = "Labo en surchauffe", desc = "Fusions 2x plus rapides", fusionCooldown = 0.5, color = Color3.fromRGB(255, 79, 139) },
+{ id = "crystals", name = "Pluie de cristaux", desc = "Cristaux x3", crystals = 3, color = Color3.fromRGB(125, 227, 255) },
+}
+function Events.at(now)
+local epoch = math.floor(now / Events.PeriodSeconds)
+local elapsed = now - epoch * Events.PeriodSeconds
+local event = Events.List[(epoch * 7 + math.floor(epoch / 5)) % #Events.List + 1]
+if elapsed < Events.DurationSeconds then
+return event, Events.DurationSeconds - elapsed
+end
+return nil, Events.PeriodSeconds - elapsed
+end
+return Events
+
+end)
+
+-- ==================== Config/Fusion ====================
+define("Config/Fusion", function(script)
+return {
+MinCreatures = 2,
+MaxCreatures = 4,
+UpgradeChance = { [2] = 20, [3] = 45, [4] = 75 },
+VariantChance = { [2] = 8, [3] = 15, [4] = 25 },
+MaxUpgradeChance = 90,
+CostSeconds = 90, -- coût = revenu total des créatures x secondes
+CooldownBase = 15,
+CooldownPerRarity = 8,
+}
+
+end)
+
+-- ==================== Config/GameConfig ====================
+define("Config/GameConfig", function(script)
+return {
+Version = "1.0.0",
+MaxPlayers = 5, -- une base par joueur
+BaseCount = 5,
+StartMoney = 100,
+StarterCreature = "nuagin",
+CurrencySymbol = "$",
+MaxMoney = 1e60,
+IncomeTick = 1, -- secondes
+ReserveRate = 0.25, -- part des revenus ajoutée à la réserve
+ReserveCapSeconds = 900, -- capacité, en secondes de revenus
+OfflineRate = 0.2,
+OfflineCapSeconds = 4 * 3600,
+MaxInventory = 250,
+SlotsPerFloor = 6,
+MaxSlots = 18,
+MaxCreatureLevel = 50,
+LevelIncomeBonus = 0.15, -- +15 % par niveau
+LevelPowerBonus = 0.12,
+StoredPowerRate = 0.1, -- une créature rangée donne 10 % de sa force
+AutosaveSeconds = 120,
+DataStoreName = "SkyFusion_Players_v1",
+BackupStoreName = "SkyFusion_Backups_v1",
+LeaderboardUploadSeconds = 120,
+LeaderboardRefreshSeconds = 180,
+LeaderboardSize = 100,
+MarketSeconds = 300,
+MarketSize = 6,
+BaseWalkSpeed = 20,
+}
+
+end)
+
+-- ==================== Config/LuckyBlocks ====================
+define("Config/LuckyBlocks", function(script)
+local LuckyBlocks = {}
+LuckyBlocks.List = {
+{ id = "Common", name = "Common Lucky Block", price = 250, rebirth = 0, odds = { Common = 89, Rare = 10, Epic = 1 } },
+{ id = "Rare", name = "Rare Lucky Block", price = 5_000, rebirth = 0, odds = { Common = 35, Rare = 55, Epic = 9.5, Legendary = 0.5 } },
+{ id = "Epic", name = "Epic Lucky Block", price = 75_000, rebirth = 0, odds = { Rare = 38, Epic = 52, Legendary = 9.5, Mythic = 0.5 } },
+{ id = "Legendary", name = "Legendary Lucky Block", price = 1_500_000, rebirth = 1, odds = { Epic = 40, Legendary = 52, Mythic = 7.8, Divine = 0.2 } },
+{ id = "Mythic", name = "Mythic Lucky Block", price = 25_000_000, rebirth = 2, odds = { Legendary = 45, Mythic = 49, Divine = 5.9, Secret = 0.1 } },
+{ id = "Divine", name = "Divine Lucky Block", price = 400_000_000, rebirth = 3, odds = { Mythic = 50, Divine = 46.5, Secret = 3.48, OG = 0.02 } },
+{ id = "Secret", name = "Secret Lucky Block", price = 7_500_000_000, rebirth = 4, odds = { Divine = 60, Secret = 39.5, OG = 0.5 } },
+{ id = "OG", name = "OG Lucky Block", price = 150_000_000_000, rebirth = 6, odds = { Divine = 30, Secret = 65, OG = 5 } },
+}
+LuckyBlocks.ById = {}
+for i, block in ipairs(LuckyBlocks.List) do
+block.order = i
+LuckyBlocks.ById[block.id] = block
+local total = 0
+for _, chance in pairs(block.odds) do
+total += chance
+end
+assert(math.abs(total - 100) < 1e-6, "Probabilités invalides pour " .. block.id)
+end
+LuckyBlocks.MaxOpen = 3 -- ouvertures en une fois
+LuckyBlocks.MaxLuck = 3
+return LuckyBlocks
+
+end)
+
+-- ==================== Config/PowerShop ====================
+define("Config/PowerShop", function(script)
+local PowerShop = {}
+PowerShop.Categories = {
+{ id = "upgrade", name = "Améliorations" },
+{ id = "machine", name = "Machines" },
+{ id = "equipment", name = "Équipements" },
+{ id = "permanent", name = "Permanents" },
+}
+PowerShop.List = {
+{ id = "extractor", kind = "upgrade", name = "Extracteur d'énergie", icon = "bolt", price = 600, growth = 1.75, max = 40, desc = "Produit de la force en continu, même sans machine.", effect = "extractor" },
+{ id = "forceMult", kind = "upgrade", name = "Multiplicateur de force", icon = "power", price = 1_500, growth = 1.9, max = 40, desc = "+10 % de force totale par niveau.", effect = "percent", step = 10 },
+{ id = "incomeMult", kind = "upgrade", name = "Multiplicateur de revenus", icon = "coin", price = 2_000, growth = 2, max = 40, desc = "+8 % de SkyCoins par seconde par niveau.", effect = "percent", step = 8 },
+{ id = "luck", kind = "upgrade", name = "Trèfle stellaire", icon = "clover", price = 10_000, growth = 2.6, max = 25, desc = "+2 % de chance dans les Lucky Blocks par niveau.", effect = "percent", step = 2 },
+{ id = "fusionSpeed", kind = "upgrade", name = "Accélérateur de fusion", icon = "fusion", price = 8_000, growth = 2.4, max = 15, desc = "Recharge -5 % et réussite +1 point par niveau.", effect = "percent", step = 5 },
+{ id = "turbine", kind = "machine", name = "Turbine à nuages", icon = "gear", price = 25_000, income = 120, desc = "Transforme le vent en SkyCoins." },
+{ id = "forge", kind = "machine", name = "Forge solaire", icon = "flame", price = 2_500_000, income = 9_000, rebirth = 1, desc = "Frappe des pièces avec la lumière du soleil." },
+{ id = "reactor", kind = "machine", name = "Réacteur à cristaux", icon = "gem", price = 350_000_000, income = 600_000, rebirth = 3, desc = "Fait vibrer les cristaux du ciel." },
+{ id = "stellar", kind = "machine", name = "Moteur stellaire", icon = "star", price = 60_000_000_000, income = 40_000_000, rebirth = 6, desc = "Une étoile entière au service de ta base." },
+{ id = "gloves1", kind = "equipment", slot = "hands", name = "Gants de brise", icon = "glove", price = 4_000, power = 40, percent = 5, color = Color3.fromRGB(92, 200, 255), desc = "Des gants légers qui poussent l'air." },
+{ id = "gloves2", kind = "equipment", slot = "hands", name = "Gants magnétiques", icon = "glove", price = 900_000, power = 2_500, percent = 15, color = Color3.fromRGB(255, 79, 139), desc = "Attirent l'énergie autour de toi." },
+{ id = "gloves3", kind = "equipment", slot = "hands", name = "Gants de supernova", icon = "glove", price = 2_000_000_000, power = 600_000, percent = 40, rebirth = 5, color = Color3.fromRGB(255, 200, 44), desc = "Chaque doigt contient une petite étoile." },
+{ id = "wings1", kind = "equipment", slot = "back", name = "Ailes de nuage", icon = "wings", price = 60_000, power = 300, percent = 8, color = Color3.fromRGB(255, 255, 255), desc = "Accessoire moelleux, effet garanti." },
+{ id = "wings2", kind = "equipment", slot = "back", name = "Ailes de cristal", icon = "wings", price = 45_000_000, power = 60_000, percent = 25, rebirth = 2, color = Color3.fromRGB(128, 236, 255), desc = "Taillées dans un seul cristal." },
+{ id = "wings3", kind = "equipment", slot = "back", name = "Ailes OG", icon = "wings", price = 90_000_000_000, power = 12_000_000, percent = 60, rebirth = 9, color = Color3.fromRGB(38, 226, 190), desc = "Exclusives : Rebirth 9 minimum." },
+{ id = "head1", kind = "equipment", slot = "head", name = "Halo d'apprenti", icon = "halo", price = 15_000, power = 90, percent = 5, color = Color3.fromRGB(255, 226, 120), desc = "Un anneau de lumière au-dessus de la tête." },
+{ id = "head2", kind = "equipment", slot = "head", name = "Couronne du ciel", icon = "crown", price = 300_000_000, power = 250_000, percent = 30, rebirth = 4, color = Color3.fromRGB(255, 200, 44), desc = "Réservée aux grands propriétaires." },
+{ id = "autoCollect", kind = "permanent", name = "Collecteur automatique", icon = "magnet", price = 150_000, desc = "Vide la réserve du collecteur toutes les 30 secondes." },
+{ id = "bigReserve", kind = "permanent", name = "Réserve XXL", icon = "chest", price = 1_200_000, desc = "Double la capacité de la réserve." },
+{ id = "offline", kind = "permanent", name = "Veilleuse", icon = "moon", price = 8_000_000, rebirth = 1, desc = "Double les gains quand tu es hors ligne." },
+{ id = "boots", kind = "permanent", name = "Bottes-comètes", icon = "boot", price = 35_000, desc = "+40 % de vitesse de déplacement." },
+{ id = "coach", kind = "permanent", name = "Coach cosmique", icon = "power", price = 20_000_000, rebirth = 2, desc = "Double la force gagnée sur les machines." },
+}
+PowerShop.ById = {}
+for _, item in ipairs(PowerShop.List) do
+PowerShop.ById[item.id] = item
+end
+function PowerShop.extractorPower(level)
+if level <= 0 then
+return 0
+end
+return math.floor(2 * level * 1.28 ^ (level - 1))
+end
+function PowerShop.price(item, level)
+if item.kind == "upgrade" then
+return math.floor(item.price * item.growth ^ (level or 0))
+end
+return item.price
+end
+return PowerShop
+
+end)
+
+-- ==================== Config/PromoCodes ====================
+define("Config/PromoCodes", function(script)
+local PromoCodes = {}
+PromoCodes.List = {
+{ id = "Common", count = 500_000, reward = { { type = "income", seconds = 60, min = 1_000 } } },
+{ id = "Rare", count = 250_000, reward = { { type = "income", seconds = 120, min = 3_000 }, { type = "block", id = "Rare", amount = 1 } } },
+{ id = "Epic", count = 140_000, reward = { { type = "block", id = "Epic", amount = 1 }, { type = "boost", kind = "income", mult = 2, seconds = 300 } } },
+{ id = "Legendary", count = 70_000, uses = 500, reward = { { type = "block", id = "Legendary", amount = 1 }, { type = "boost", kind = "income", mult = 2, seconds = 600 } } },
+{ id = "Mythic", count = 30_000, uses = 100, reward = { { type = "block", id = "Mythic", amount = 1 }, { type = "boost", kind = "luck", mult = 1.5, seconds = 600 } } },
+{ id = "Divine", count = 8_000, uses = 25, reward = { { type = "block", id = "Divine", amount = 1 }, { type = "boost", kind = "luck", mult = 2, seconds = 600 } } },
+{ id = "Secret", count = 1_900, uses = 5, reward = { { type = "block", id = "Secret", amount = 1 }, { type = "boost", kind = "luck", mult = 2, seconds = 900 } } },
+{ id = "OG", count = 100, uses = 1, reward = { { type = "block", id = "OG", amount = 1 }, { type = "boost", kind = "income", mult = 3, seconds = 1_800 } } },
+}
+PromoCodes.PerDay = 10 -- codes à rareté utilisables par jour et par joueur
+PromoCodes.ById = {}
+PromoCodes.Total = 0
+for _, entry in ipairs(PromoCodes.List) do
+entry.first = PromoCodes.Total -- numéro du premier code de cette rareté
+PromoCodes.Total += entry.count
+PromoCodes.ById[entry.id] = entry
+end
+function PromoCodes.rarityOf(number)
+for _, entry in ipairs(PromoCodes.List) do
+if number < entry.first + entry.count then
+return entry
+end
+end
+return nil
+end
+return PromoCodes
+
+end)
+
+-- ==================== Config/Quests ====================
+define("Config/Quests", function(script)
+local Quests = {}
+Quests.DailyCount = 3
+Quests.WeeklyCount = 3
+Quests.Daily = {
+{ id = "d_blocks", stat = "blocksOpened", goal = 15, text = "Ouvrir 15 Lucky Blocks", reward = { { type = "income", seconds = 300, min = 1_000 } } },
+{ id = "d_fusion", stat = "fusions", goal = 3, text = "Faire 3 fusions", reward = { { type = "block", id = "Rare", amount = 2 } } },
+{ id = "d_level", stat = "levelUps", goal = 10, text = "Améliorer des créatures 10 fois", reward = { { type = "income", seconds = 240, min = 800 } } },
+{ id = "d_crystal", stat = "crystals", goal = 20, text = "Récolter 20 cristaux", reward = { { type = "block", id = "Epic", amount = 1 } } },
+{ id = "d_machine", stat = "machineSeconds", goal = 180, text = "T'entraîner 3 minutes sur une machine", reward = { { type = "boost", kind = "power", mult = 2, seconds = 600 } } },
+{ id = "d_upgrade", stat = "upgrades", goal = 5, text = "Acheter 5 améliorations", reward = { { type = "income", seconds = 300, min = 1_000 } } },
+{ id = "d_play", stat = "playSeconds", goal = 1_200, text = "Jouer 20 minutes", reward = { { type = "boost", kind = "income", mult = 2, seconds = 600 } } },
+}
+Quests.Weekly = {
+{ id = "w_blocks", stat = "blocksOpened", goal = 150, text = "Ouvrir 150 Lucky Blocks", reward = { { type = "block", id = "Legendary", amount = 1 } } },
+{ id = "w_fusion", stat = "fusions", goal = 25, text = "Faire 25 fusions", reward = { { type = "block", id = "Legendary", amount = 1 } } },
+{ id = "w_crystal", stat = "crystals", goal = 150, text = "Récolter 150 cristaux", reward = { { type = "income", seconds = 3_600, min = 50_000 } } },
+{ id = "w_rebirth", stat = "rebirths", goal = 1, text = "Faire 1 Rebirth", reward = { { type = "boost", kind = "luck", mult = 1.5, seconds = 1_800 } } },
+{ id = "w_play", stat = "playSeconds", goal = 10_800, text = "Jouer 3 heures", reward = { { type = "block", id = "Epic", amount = 5 } } },
+}
+Quests.Achievements = {
+{ id = "a_blocks", stat = "blocksOpened", name = "Chasseur de blocs", text = "Lucky Blocks ouverts", goals = { 10, 100, 500, 2_500, 10_000 } },
+{ id = "a_fusion", stat = "fusions", name = "Alchimiste", text = "Fusions réalisées", goals = { 5, 50, 250, 1_000 } },
+{ id = "a_earned", stat = "earned", name = "Magnat du ciel", text = "SkyCoins gagnés", goals = { 1e4, 1e6, 1e9, 1e12, 1e15 } },
+{ id = "a_rebirth", stat = "rebirths", name = "Renaissance", text = "Rebirths effectués", goals = { 1, 3, 7, 12, 25 } },
+{ id = "a_crystal", stat = "crystals", name = "Mineur céleste", text = "Cristaux récoltés", goals = { 25, 250, 1_000, 5_000 } },
+{ id = "a_level", stat = "levelUps", name = "Dresseur", text = "Niveaux gagnés par tes créatures", goals = { 20, 200, 1_000 } },
+{ id = "a_play", stat = "playSeconds", name = "Habitant des nuages", text = "Temps de jeu (secondes)", goals = { 3_600, 18_000, 86_400, 360_000 } },
+}
+Quests.AchievementRewards = {
+{ { type = "income", seconds = 300, min = 500 } },
+{ { type = "block", id = "Epic", amount = 2 } },
+{ { type = "block", id = "Legendary", amount = 2 } },
+{ { type = "block", id = "Mythic", amount = 1 } },
+{ { type = "block", id = "Divine", amount = 1 } },
+}
+Quests.Login = {
+{ { type = "income", seconds = 120, min = 500 } },
+{ { type = "block", id = "Rare", amount = 2 } },
+{ { type = "boost", kind = "income", mult = 2, seconds = 900 } },
+{ { type = "block", id = "Epic", amount = 2 } },
+{ { type = "income", seconds = 900, min = 5_000 } },
+{ { type = "boost", kind = "luck", mult = 1.5, seconds = 900 } },
+{ { type = "block", id = "Legendary", amount = 2 } },
+}
+Quests.Playtime = {
+{ seconds = 300, reward = { { type = "income", seconds = 120, min = 400 } } },
+{ seconds = 900, reward = { { type = "block", id = "Rare", amount = 1 } } },
+{ seconds = 1_800, reward = { { type = "boost", kind = "power", mult = 2, seconds = 600 } } },
+{ seconds = 3_000, reward = { { type = "block", id = "Epic", amount = 2 } } },
+{ seconds = 4_500, reward = { { type = "income", seconds = 1_200, min = 20_000 } } },
+{ seconds = 7_200, reward = { { type = "block", id = "Legendary", amount = 1 } } },
+}
+Quests.CollectionBonusPercent = 5
+Quests.CollectionRewards = {
+Common = { { type = "block", id = "Epic", amount = 1 } },
+Rare = { { type = "block", id = "Epic", amount = 3 } },
+Epic = { { type = "block", id = "Legendary", amount = 2 } },
+Legendary = { { type = "block", id = "Mythic", amount = 2 } },
+Mythic = { { type = "block", id = "Divine", amount = 2 } },
+Divine = { { type = "block", id = "Secret", amount = 2 } },
+Secret = { { type = "block", id = "OG", amount = 1 } },
+OG = { { type = "creature", id = "fusion_supreme", variant = "Golden" } },
+}
+return Quests
+
+end)
+
+-- ==================== Config/Rarities ====================
+define("Config/Rarities", function(script)
+local Rarities = {}
+Rarities.List = {
+{ id = "Common", name = "Commun", income = 10, power = 5, sell = 1, market = 30, color = Color3.fromRGB(150, 166, 186), dark = Color3.fromRGB(92, 106, 128) },
+{ id = "Rare", name = "Rare", income = 150, power = 60, sell = 1, market = 40, color = Color3.fromRGB(48, 156, 255), dark = Color3.fromRGB(18, 88, 190) },
+{ id = "Epic", name = "Épique", income = 1_000, power = 400, sell = 1, market = 60, color = Color3.fromRGB(171, 92, 255), dark = Color3.fromRGB(98, 38, 190) },
+{ id = "Legendary", name = "Légendaire", income = 15_000, power = 3_000, sell = 2, market = 100, color = Color3.fromRGB(255, 176, 32), dark = Color3.fromRGB(196, 104, 0) },
+{ id = "Mythic", name = "Mythique", income = 100_000, power = 25_000, sell = 6, market = 300, color = Color3.fromRGB(255, 72, 104), dark = Color3.fromRGB(178, 18, 62) },
+{ id = "Divine", name = "Divin", income = 750_000, power = 200_000, sell = 20, market = 600, color = Color3.fromRGB(255, 226, 120), dark = Color3.fromRGB(202, 140, 24) },
+{ id = "Secret", name = "Secret", income = 5_000_000, power = 1_500_000, sell = 40, market = 1200, color = Color3.fromRGB(64, 54, 110), dark = Color3.fromRGB(22, 16, 48) },
+{ id = "OG", name = "OG", income = 50_000_000, power = 15_000_000, sell = 60, market = 2400, color = Color3.fromRGB(38, 226, 190), dark = Color3.fromRGB(0, 122, 128) },
+}
+Rarities.ById = {}
+Rarities.Index = {}
+for i, rarity in ipairs(Rarities.List) do
+rarity.order = i
+Rarities.ById[rarity.id] = rarity
+Rarities.Index[rarity.id] = i
+end
+return Rarities
+
+end)
+
+-- ==================== Config/Rebirths ====================
+define("Config/Rebirths", function(script)
+local Rebirths = {}
+Rebirths.MaxSlotRebirth = 12
+Rebirths.KeepMoneyRate = 0.1 -- part de l'argent restant conservée après un Rebirth
+function Rebirths.cost(nextRebirth)
+return math.floor(250_000 * 9 ^ (nextRebirth - 1))
+end
+function Rebirths.powerRequired(nextRebirth)
+return math.floor(1_500 * 7 ^ (nextRebirth - 1))
+end
+function Rebirths.slots(rebirths)
+return 6 + math.clamp(rebirths, 0, Rebirths.MaxSlotRebirth)
+end
+function Rebirths.floors(rebirths)
+if rebirths >= 7 then
+return 3
+elseif rebirths >= 1 then
+return 2
+end
+return 1
+end
+function Rebirths.slotRequirement(slot)
+return math.max(0, slot - 6)
+end
+function Rebirths.incomeMult(rebirths)
+local first = math.min(rebirths, 12)
+return 1 + 0.5 * first + 0.25 * math.max(0, rebirths - 12)
+end
+function Rebirths.powerMult(rebirths)
+local first = math.min(rebirths, 12)
+return 1 + 0.4 * first + 0.2 * math.max(0, rebirths - 12)
+end
+Rebirths.Rewards = {
+[1] = { { type = "block", id = "Epic", amount = 2 } },
+[2] = { { type = "block", id = "Legendary", amount = 1 } },
+[3] = { { type = "block", id = "Legendary", amount = 2 }, { type = "boost", kind = "income", mult = 2, seconds = 900 } },
+[4] = { { type = "block", id = "Mythic", amount = 1 } },
+[5] = { { type = "block", id = "Mythic", amount = 2 } },
+[6] = { { type = "block", id = "Divine", amount = 1 } },
+[7] = { { type = "block", id = "Divine", amount = 1 }, { type = "boost", kind = "luck", mult = 1.5, seconds = 900 } },
+[8] = { { type = "block", id = "Divine", amount = 2 } },
+[9] = { { type = "block", id = "Secret", amount = 1 } },
+[10] = { { type = "block", id = "Secret", amount = 1 } },
+[11] = { { type = "block", id = "Secret", amount = 2 } },
+[12] = { { type = "block", id = "OG", amount = 1 } },
+}
+Rebirths.DefaultReward = { { type = "block", id = "Secret", amount = 2 } }
+function Rebirths.reward(rebirth)
+return Rebirths.Rewards[rebirth] or Rebirths.DefaultReward
+end
+return Rebirths
+
+end)
+
+-- ==================== Config/Sounds ====================
+define("Config/Sounds", function(script)
+return {
+Music = "",
+Click = { id = "rbxasset://sounds/clickfast.wav", volume = 0.35 },
+Notify = { id = "rbxasset://sounds/electronicpingshort.wav", volume = 0.35 },
+Coin = { id = "rbxasset://sounds/electronicpingshort.wav", volume = 0.25, speed = 1.6 },
+Reveal = { id = "rbxasset://sounds/victory.wav", volume = 0.5 },
+Whoosh = { id = "rbxasset://sounds/swoosh.wav", volume = 0.4 },
+Hit = { id = "rbxasset://sounds/swordslash.wav", volume = 0.4 },
+Boom = { id = "rbxasset://sounds/bass.wav", volume = 0.7 },
+}
+
+end)
+
+-- ==================== Config/Variants ====================
+define("Config/Variants", function(script)
+local Variants = {}
+Variants.List = {
+{ id = "Normal", name = "Normal", mult = 1, chance = 0, color = Color3.fromRGB(255, 255, 255) },
+{ id = "Golden", name = "Golden", mult = 2, chance = 6, color = Color3.fromRGB(255, 200, 44) },
+{ id = "Diamond", name = "Diamond", mult = 3.5, chance = 2.5, color = Color3.fromRGB(128, 236, 255) },
+{ id = "Rainbow", name = "Rainbow", mult = 6, chance = 1, color = Color3.fromRGB(255, 104, 180) },
+{ id = "Shadow", name = "Shadow", mult = 10, chance = 0.4, color = Color3.fromRGB(98, 66, 160) },
+{ id = "Cosmic", name = "Cosmic", mult = 18, chance = 0.1, color = Color3.fromRGB(92, 92, 255) },
+{ id = "Glitched", name = "Glitched", mult = 30, chance = 0.02, color = Color3.fromRGB(74, 255, 128) },
+{ id = "Boss", name = "Boss", mult = 12, chance = 0, color = Color3.fromRGB(235, 30, 50) },
+}
+local rest = 100
+for i, variant in ipairs(Variants.List) do
+variant.order = i
+rest -= variant.chance
+end
+Variants.List[1].chance = rest
+Variants.LastFusion = 7 -- une fusion ne peut pas dépasser Glitched
+Variants.ById = {}
+for _, variant in ipairs(Variants.List) do
+Variants.ById[variant.id] = variant
+end
+return Variants
+
+end)
+
+-- ==================== Config/Zones ====================
+define("Config/Zones", function(script)
+local Zones = {}
+Zones.Islands = {
+{ id = "hub", name = "Place centrale", power = 0, position = Vector3.new(0, 0, 0) },
+{ id = "volcan", name = "Île Braise", power = 2_500, position = Vector3.new(620, 40, -420), crystalMult = 2, chestSeconds = 1200, chestReward = { { type = "income", seconds = 300, min = 5_000 }, { type = "block", id = "Rare", amount = 1 } } },
+{ id = "glacier", name = "Île Givre", power = 75_000, position = Vector3.new(-620, 70, -420), crystalMult = 4, chestSeconds = 1800, chestReward = { { type = "income", seconds = 600, min = 100_000 }, { type = "block", id = "Epic", amount = 1 } } },
+{ id = "nebula", name = "Île Nébuleuse", power = 4_000_000, position = Vector3.new(-620, 110, 460), crystalMult = 8, chestSeconds = 2700, chestReward = { { type = "income", seconds = 900, min = 5_000_000 }, { type = "block", id = "Legendary", amount = 1 } } },
+{ id = "citadel", name = "Citadelle OG", power = 400_000_000, position = Vector3.new(620, 150, 460), crystalMult = 16, chestSeconds = 3600, chestReward = { { type = "income", seconds = 1800, min = 500_000_000 }, { type = "block", id = "Divine", amount = 1 } } },
+}
+Zones.Machines = {
+{ id = "anneau", name = "Anneau d'énergie", island = "hub", power = 0, gain = 1 },
+{ id = "gravite", name = "Presse à gravité", island = "hub", power = 500, gain = 8 },
+{ id = "magma", name = "Forge de magma", island = "volcan", power = 5_000, gain = 60 },
+{ id = "cryo", name = "Chambre cryogénique", island = "glacier", power = 100_000, gain = 900 },
+{ id = "orbite", name = "Accélérateur orbital", island = "nebula", power = 5_000_000, gain = 30_000 },
+{ id = "origine", name = "Autel de l'Origine", island = "citadel", power = 500_000_000, gain = 2_000_000 },
+}
+Zones.MachineRadius = 9
+Zones.Crystal = { cooldown = 60, incomeSeconds = 10, min = 40, distance = 16 }
+Zones.ById = {}
+for _, island in ipairs(Zones.Islands) do
+Zones.ById[island.id] = island
+end
+Zones.MachineById = {}
+for _, machine in ipairs(Zones.Machines) do
+Zones.MachineById[machine.id] = machine
+end
+return Zones
+
+end)
+
+-- ==================== CreatureFactory ====================
+define("CreatureFactory", function(script)
+local Config = script.Parent.Config
+local Creatures = require(Config.Creatures)
+local Variants = require(Config.Variants)
+local Rarities = require(Config.Rarities)
+local CreatureFactory = {}
+local V3 = Vector3.new
+local CF = CFrame.new
+local ANG = CFrame.Angles
+local rad = math.rad
+local WHITE = Color3.new(1, 1, 1)
+local BLACK = Color3.new(0, 0, 0)
+local UP = ANG(0, 0, rad(90)) -- met un cylindre à la verticale
+local function paletteFor(def, variantId)
+local p, s, a = def.primary, def.secondary, def.accent
+local palette = { variant = variantId, p = p, s = s, a = a, material = Enum.Material.SmoothPlastic, reflectance = 0, transparency = 0 }
+if variantId == "Golden" then
+palette.p = Color3.fromRGB(255, 190, 38)
+palette.s = Color3.fromRGB(255, 232, 140)
+palette.a = a:Lerp(Color3.fromRGB(255, 140, 0), 0.5)
+palette.reflectance = 0.22
+elseif variantId == "Diamond" then
+palette.p = Color3.fromRGB(140, 236, 255)
+palette.s = Color3.fromRGB(232, 252, 255)
+palette.a = Color3.fromRGB(60, 170, 255)
+palette.reflectance = 0.3
+palette.transparency = 0.12
+elseif variantId == "Rainbow" then
+palette.rainbow = true
+elseif variantId == "Shadow" then
+palette.p = Color3.fromRGB(30, 22, 48)
+palette.s = Color3.fromRGB(70, 50, 112)
+palette.a = Color3.fromRGB(190, 90, 255)
+elseif variantId == "Cosmic" then
+palette.p = Color3.fromRGB(26, 24, 84)
+palette.s = Color3.fromRGB(122, 92, 255)
+palette.a = Color3.fromRGB(255, 150, 240)
+elseif variantId == "Glitched" then
+palette.p = Color3.fromRGB(18, 20, 26)
+palette.s = Color3.fromRGB(74, 255, 128)
+palette.a = Color3.fromRGB(255, 0, 110)
+elseif variantId == "Boss" then
+palette.p = Color3.fromRGB(205, 14, 40)
+palette.s = Color3.fromRGB(28, 20, 32)
+palette.a = Color3.fromRGB(255, 196, 40)
+end
+return palette
+end
+local function newBuilder(def, variantId, scale)
+local palette = paletteFor(def, variantId)
+local model = Instance.new("Model")
+model.Name = def.id
+model.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
+local root = Instance.new("Part")
+root.Name = "Root"
+root.Size = V3(1, 1, 1)
+root.Transparency = 1
+root.Anchored = true
+root.CanCollide = false
+root.CanQuery = false
+root.CanTouch = false
+root.CFrame = CF(0, 0, 0)
+root.Parent = model
+model.PrimaryPart = root
+local builder = { model = model, root = root, palette = palette, scale = scale, count = 0 }
+function builder.add(shape, size, cframe, colorKey, extra)
+extra = extra or {}
+local part = Instance.new("Part")
+local key = if type(colorKey) == "string" then colorKey else "fixed"
+local color
+if key == "fixed" then
+color = colorKey
+elseif key == "pd" then
+color = palette.p:Lerp(BLACK, 0.28)
+else
+color = palette[key]
+end
+part.Name = extra.name or "Piece"
+part.Size = size * scale
+part.CFrame = CF(cframe.Position * scale) * (cframe - cframe.Position)
+part.Color = color
+part.Material = if extra.neon then Enum.Material.Neon else (extra.material or palette.material)
+part.Transparency = extra.alpha or (if key == "p" then palette.transparency else 0)
+part.Reflectance = if key == "p" or key == "s" or key == "pd" then palette.reflectance else 0
+part.Anchored = false
+part.CanCollide = false
+part.CanQuery = false
+part.CanTouch = false
+part.Massless = true
+part.CastShadow = not extra.neon and size.X * size.Y * size.Z > 1
+part.TopSurface = Enum.SurfaceType.Smooth
+part.BottomSurface = Enum.SurfaceType.Smooth
+if shape == "Ball" then
+part.Shape = Enum.PartType.Ball
+elseif shape == "Cylinder" then
+part.Shape = Enum.PartType.Cylinder
+elseif shape == "Wedge" then
+part.Shape = Enum.PartType.Wedge
+elseif shape == "Egg" then
+local mesh = Instance.new("SpecialMesh")
+mesh.MeshType = Enum.MeshType.Sphere
+mesh.Parent = part
+end
+builder.count += 1
+if extra.anim then
+part:SetAttribute("Anim", extra.anim)
+part:SetAttribute("Phase", extra.phase or 0)
+part:SetAttribute("Pivot", (extra.pivot or cframe.Position) * scale)
+end
+if palette.rainbow and (key == "p" or key == "pd" or key == "s") then
+part:SetAttribute("Rainbow", (builder.count * 0.07) % 1)
+part.Color = Color3.fromHSV((builder.count * 0.07) % 1, if key == "s" then 0.35 else 0.75, 1)
+end
+part.Parent = model
+local weld = Instance.new("Weld")
+weld.Name = "Joint"
+weld.Part0 = root
+weld.Part1 = part
+weld.C0 = part.CFrame
+weld.Parent = part
+return part
+end
+return builder
+end
+local function face(b, at, size, options)
+options = options or {}
+local add = b.add
+local gap = (options.gap or 0.52) * size
+if options.mask then
+add("Egg", V3(1.9, 1.05, 0.5) * size, at * CF(0, 0, 0.08 * size), Color3.fromRGB(14, 12, 26))
+add("Block", V3(0.52, 0.16, 0.16) * size, at * CF(-gap * 0.85, 0.05 * size, -0.18 * size) * ANG(0, 0, rad(-14)), "a", { neon = true, name = "Eye" })
+add("Block", V3(0.52, 0.16, 0.16) * size, at * CF(gap * 0.85, 0.05 * size, -0.18 * size) * ANG(0, 0, rad(14)), "a", { neon = true, name = "Eye" })
+return
+end
+for _, side in ipairs({ -1, 1 }) do
+add("Egg", V3(0.56, 0.72, 0.28) * size, at * CF(side * gap, 0, 0), Color3.fromRGB(28, 26, 48), { name = "Eye" })
+add("Ball", V3(0.22, 0.22, 0.22) * size, at * CF(side * gap - 0.08 * size, 0.16 * size, -0.1 * size), WHITE, { neon = true })
+if not options.noCheeks then
+add("Egg", V3(0.36, 0.2, 0.14) * size, at * CF(side * gap * 1.75, -0.4 * size, 0.14 * size), Color3.fromRGB(255, 138, 160))
+end
+end
+if not options.noMouth then
+add("Egg", V3(0.3, 0.16, 0.16) * size, at * CF(0, -0.36 * size, -0.02 * size), Color3.fromRGB(92, 30, 52))
+end
+end
+local function legs(b, positions, radius, height, color)
+for i, pos in ipairs(positions) do
+local phase = if i % 2 == 0 then 0 else math.pi
+local pivot = V3(pos.X, height, pos.Z)
+b.add("Cylinder", V3(height, radius * 2, radius * 2), CF(pos.X, height / 2, pos.Z) * UP, color or "p", { anim = "Leg", phase = phase, pivot = pivot })
+b.add("Egg", V3(radius * 2.3, radius * 1.1, radius * 2.7), CF(pos.X, radius * 0.5, pos.Z - radius * 0.3), "s", { anim = "Leg", phase = phase, pivot = pivot })
+end
+end
+local function wingPair(b, origin, span, height, color, feathers)
+for _, side in ipairs({ -1, 1 }) do
+local pivot = V3(side * origin.X, origin.Y, origin.Z)
+local anim = if side < 0 then "WingL" else "WingR"
+for i = 1, feathers do
+local t = (i - 1) / math.max(1, feathers - 1)
+local length = span * (1 - 0.28 * t)
+local tilt = rad(38 - 50 * t)
+local cframe = CF(pivot) * ANG(0, side * rad(-16), side * tilt) * CF(side * length / 2, 0, 0.12 * i)
+b.add("Egg", V3(length, height * (0.52 - 0.08 * t), 0.24), cframe, if i % 2 == 0 then "s" else color, { anim = anim, pivot = pivot })
+end
+end
+end
+local Archetypes = {}
+function Archetypes.blob(b, mask)
+b.add("Egg", V3(3.8, 3.3, 3.5), CF(0, 1.75, 0), "p")
+b.add("Egg", V3(2.9, 2.1, 1.2), CF(0, 1.3, -1.25), "s")
+for _, side in ipairs({ -1, 1 }) do
+b.add("Egg", V3(1.1, 0.6, 1.3), CF(side * 0.9, 0.3, -0.4), "pd")
+b.add("Egg", V3(0.7, 1, 0.8), CF(side * 1.85, 1.4, -0.3) * ANG(0, 0, side * rad(28)), "p", { anim = if side < 0 then "ArmL" else "ArmR", pivot = V3(side * 1.6, 1.8, -0.2) })
+end
+face(b, CF(0, 2.2, -1.72), 1, { mask = mask })
+return { head = V3(0, 1.9, 0), headR = 1.75, body = V3(0, 1.7, 0), bodyR = 2, top = 3.4, back = 1.7 }
+end
+function Archetypes.quad(b, mask)
+legs(b, { V3(-0.8, 0, -1), V3(0.8, 0, -1), V3(0.8, 0, 1.1), V3(-0.8, 0, 1.1) }, 0.42, 1.5)
+b.add("Egg", V3(2.6, 2.3, 3.7), CF(0, 2, 0.1), "p")
+b.add("Egg", V3(1.9, 1.3, 2.9), CF(0, 1.5, 0), "s")
+b.add("Ball", V3(2.5, 2.5, 2.5), CF(0, 3.3, -1.7), "p")
+b.add("Egg", V3(1.3, 0.9, 1), CF(0, 2.85, -2.75), "s")
+b.add("Egg", V3(0.42, 0.28, 0.3), CF(0, 3.1, -3.2), Color3.fromRGB(40, 30, 50))
+face(b, CF(0, 3.55, -2.82), 0.95, { mask = mask, noMouth = true, gap = 0.62 })
+return { head = V3(0, 3.3, -1.7), headR = 1.25, body = V3(0, 2, 0.1), bodyR = 1.9, top = 4.5, back = 1.9 }
+end
+function Archetypes.bird(b, mask)
+b.add("Egg", V3(2.9, 3.2, 2.8), CF(0, 2.1, 0), "p")
+b.add("Egg", V3(2.1, 2.2, 1), CF(0, 1.7, -1), "s")
+b.add("Egg", V3(0.66, 0.5, 0.9), CF(0, 2.2, -1.65), "a")
+b.add("Egg", V3(0.5, 0.24, 0.6), CF(0, 1.95, -1.55), "a")
+for _, side in ipairs({ -1, 1 }) do
+b.add("Egg", V3(0.7, 0.28, 1), CF(side * 0.6, 0.15, -0.35), "a")
+b.add("Cylinder", V3(0.7, 0.24, 0.24), CF(side * 0.6, 0.45, -0.1) * UP, "a")
+end
+wingPair(b, V3(1.25, 2.5, 0.2), 2, 1.9, "p", 3)
+face(b, CF(0, 2.65, -1.33), 0.9, { mask = mask, noMouth = true, gap = 0.66 })
+return { head = V3(0, 2.5, 0), headR = 1.4, body = V3(0, 2, 0), bodyR = 1.6, top = 3.7, back = 1.3 }
+end
+function Archetypes.golem(b, mask)
+for _, side in ipairs({ -1, 1 }) do
+b.add("Block", V3(1, 1.3, 1.2), CF(side * 0.75, 0.65, 0), "pd")
+b.add("Ball", V3(1.5, 1.5, 1.5), CF(side * 1.75, 3.3, 0), "s")
+local pivot = V3(side * 1.75, 3.3, 0)
+local anim = if side < 0 then "ArmL" else "ArmR"
+b.add("Block", V3(0.9, 1.6, 0.95), CF(side * 2, 2.3, -0.1), "p", { anim = anim, pivot = pivot })
+b.add("Block", V3(1.2, 1, 1.25), CF(side * 2.05, 1.3, -0.15), "pd", { anim = anim, pivot = pivot })
+end
+b.add("Block", V3(2.9, 2.2, 1.9), CF(0, 2.4, 0), "p")
+b.add("Block", V3(2.1, 1.2, 0.3), CF(0, 2.5, -0.95), "s")
+b.add("Block", V3(2, 1.7, 1.7), CF(0, 4.3, -0.1), "p")
+b.add("Block", V3(2.2, 0.4, 1.9), CF(0, 5, -0.1), "pd")
+face(b, CF(0, 4.3, -0.98), 0.85, { mask = mask, noCheeks = true })
+return { head = V3(0, 4.3, -0.1), headR = 1.05, body = V3(0, 2.4, 0), bodyR = 1.7, top = 5.2, back = 0.95 }
+end
+function Archetypes.fish(b, mask)
+b.add("Egg", V3(2.6, 2.7, 3.9), CF(0, 2.7, 0), "p")
+b.add("Egg", V3(2, 1.5, 3), CF(0, 2.1, -0.2), "s")
+for _, side in ipairs({ -1, 1 }) do
+b.add("Egg", V3(1.7, 0.24, 1.1), CF(side * 1.8, 2.3, -0.1) * ANG(0, side * rad(-24), side * rad(-20)), "a", { anim = if side < 0 then "WingL" else "WingR", pivot = V3(side * 1.1, 2.4, -0.1) })
+b.add("Egg", V3(0.26, 1.7, 1), CF(0, 2.7 + side * 0.65, 2.5) * ANG(side * rad(38), 0, 0), "a", { anim = "Tail", pivot = V3(0, 2.7, 1.8) })
+end
+b.add("Egg", V3(0.28, 1.3, 1.8), CF(0, 4, 0.3) * ANG(rad(-14), 0, 0), "a")
+face(b, CF(0, 3, -1.78), 0.95, { mask = mask, gap = 0.72 })
+return { head = V3(0, 2.8, -0.7), headR = 1.3, body = V3(0, 2.7, 0), bodyR = 1.9, top = 4.2, back = 1.9, floating = true }
+end
+function Archetypes.serpent(b, mask)
+local points = { V3(0, 0.6, 2.6), V3(1.3, 0.6, 1.8), V3(1.7, 0.7, 0.5), V3(0.8, 0.8, -0.7), V3(-0.6, 0.9, -0.5), V3(-1, 1.5, 0.5), V3(-0.5, 2.3, 0.9), V3(0, 3.1, 0.4) }
+for i, point in ipairs(points) do
+local size = 0.7 + i * 0.13
+b.add("Ball", V3(size, size, size) * 1.15, CF(point), if i % 2 == 0 then "s" else "p", { anim = "Seg", phase = i * 0.7, pivot = point })
+end
+b.add("Egg", V3(2.4, 2, 2.6), CF(0, 3.9, -0.5), "p")
+b.add("Egg", V3(1.6, 0.9, 1.3), CF(0, 3.45, -1.25), "s")
+face(b, CF(0, 4.15, -1.68), 0.9, { mask = mask, gap = 0.62 })
+return { head = V3(0, 3.9, -0.5), headR = 1.1, body = V3(0, 1.6, 0.5), bodyR = 1.9, top = 4.9, back = 0.8 }
+end
+function Archetypes.bug(b, mask)
+for i = -1, 1 do
+for _, side in ipairs({ -1, 1 }) do
+b.add("Cylinder", V3(1.6, 0.24, 0.24), CF(side * 1.45, 0.75, i * 0.9 + 0.2) * ANG(0, 0, side * rad(-48)), "pd", { anim = "Leg", phase = (i + side) * 1.5, pivot = V3(side * 0.9, 1.3, i * 0.9 + 0.2) })
+end
+end
+b.add("Egg", V3(2.7, 2, 3.3), CF(0, 1.7, 0.4), "s")
+for _, side in ipairs({ -1, 1 }) do
+b.add("Egg", V3(1.6, 1.8, 3.2), CF(side * 0.65, 2.15, 0.55) * ANG(0, 0, side * rad(-12)), "p")
+b.add("Ball", V3(0.5, 0.5, 0.5), CF(side * 0.95, 2.95, 0.2), "a", { neon = true })
+b.add("Egg", V3(2.4, 0.1, 1.1), CF(side * 1.5, 3.1, 0.9) * ANG(0, side * rad(-22), side * rad(24)), WHITE, { alpha = 0.45, anim = if side < 0 then "BuzzL" else "BuzzR", pivot = V3(side * 0.4, 2.9, 0.6) })
+end
+b.add("Ball", V3(1.9, 1.9, 1.9), CF(0, 2, -1.5), "p")
+face(b, CF(0, 2.15, -2.35), 0.78, { mask = mask })
+return { head = V3(0, 2, -1.5), headR = 0.95, body = V3(0, 1.9, 0.4), bodyR = 1.6, top = 2.95, back = 2 }
+end
+function Archetypes.wisp(b, mask)
+b.add("Ball", V3(2.5, 2.5, 2.5), CF(0, 3.2, 0), "p")
+b.add("Ball", V3(3.5, 3.5, 3.5), CF(0, 3.2, 0), "s", { alpha = 0.72 })
+for i = 1, 4 do
+local size = 1.7 - i * 0.32
+b.add("Ball", V3(size, size, size), CF(math.sin(i) * 0.3, 2.3 - i * 0.5, 0.35 + i * 0.22), if i % 2 == 0 then "a" else "p", { alpha = 0.1 + i * 0.12, anim = "Seg", phase = i * 0.9 })
+end
+for _, side in ipairs({ -1, 1 }) do
+b.add("Ball", V3(0.75, 0.75, 0.75), CF(side * 2.1, 2.7, -0.3), "a", { neon = true, anim = if side < 0 then "ArmL" else "ArmR", pivot = V3(side * 1.2, 3.2, 0) })
+end
+face(b, CF(0, 3.35, -1.2), 0.95, { mask = mask })
+return { head = V3(0, 3.2, 0), headR = 1.45, body = V3(0, 3, 0), bodyR = 1.9, top = 4.7, back = 1.3, floating = true }
+end
+function Archetypes.dragon(b, mask)
+legs(b, { V3(-0.95, 0, -0.9), V3(0.95, 0, -0.9), V3(1, 0, 1.2), V3(-1, 0, 1.2) }, 0.5, 1.6)
+b.add("Egg", V3(3, 2.7, 3.8), CF(0, 2.3, 0.2), "p")
+b.add("Egg", V3(2, 1.9, 1.6), CF(0, 2.1, -1.1), "s")
+b.add("Ball", V3(1.7, 1.7, 1.7), CF(0, 3.5, -1.2), "p")
+b.add("Egg", V3(2.5, 2.2, 2.4), CF(0, 4.6, -1.7), "p")
+b.add("Egg", V3(1.6, 1, 1.5), CF(0, 4.2, -2.7), "s")
+for _, side in ipairs({ -1, 1 }) do
+b.add("Ball", V3(0.24, 0.24, 0.24), CF(side * 0.35, 4.45, -3.35), "pd")
+end
+for i = 1, 4 do
+local size = 1.6 - i * 0.26
+b.add("Ball", V3(size, size, size), CF(0, 1.9 - i * 0.12, 1.9 + i * 0.72), if i == 4 then "a" else "p", { anim = "Tail", phase = i * 0.5, pivot = V3(0, 2, 1.6) })
+end
+wingPair(b, V3(1, 3.3, 0.5), 3.5, 2.6, "a", 4)
+face(b, CF(0, 4.9, -2.68), 0.9, { mask = mask, noMouth = true, gap = 0.72 })
+return { head = V3(0, 4.6, -1.7), headR = 1.15, body = V3(0, 2.4, 0.2), bodyR = 2, top = 5.7, back = 1.8 }
+end
+function Archetypes.drone(b, mask)
+b.add("Cylinder", V3(1.5, 3.2, 3.2), CF(0, 3, 0) * UP, "p")
+b.add("Cylinder", V3(0.5, 3.6, 3.6), CF(0, 2.7, 0) * UP, "s")
+b.add("Ball", V3(2.5, 2.5, 2.5), CF(0, 3.7, 0), "s")
+b.add("Cylinder", V3(0.3, 2.1, 2.1), CF(0, 2.1, 0) * UP, "a", { neon = true })
+b.add("Block", V3(2.3, 1.1, 0.5), CF(0, 3.45, -1.45), Color3.fromRGB(18, 22, 40))
+for _, side in ipairs({ -1, 1 }) do
+b.add("Ball", V3(0.5, 0.5, 0.5), CF(side * 0.55, 3.5, -1.7), "a", { neon = true, name = "Eye" })
+b.add("Cylinder", V3(1.8, 1, 1), CF(side * 2.1, 2.7, 0) * UP, "pd", { anim = if side < 0 then "ArmL" else "ArmR", pivot = V3(side * 1.6, 2.7, 0) })
+b.add("Ball", V3(0.8, 0.8, 0.8), CF(side * 2.1, 1.75, 0), "a", { neon = true, anim = if side < 0 then "ArmL" else "ArmR", pivot = V3(side * 1.6, 2.7, 0) })
+end
+if mask then
+b.add("Block", V3(2.6, 0.24, 0.3), CF(0, 3.9, -1.55), "a", { neon = true })
+end
+return { head = V3(0, 3.7, 0), headR = 1.25, body = V3(0, 3, 0), bodyR = 1.9, top = 4.9, back = 1.6, floating = true }
+end
+function Archetypes.shroom(b, mask)
+b.add("Egg", V3(2.4, 3, 2.3), CF(0, 1.5, 0), "s")
+for _, side in ipairs({ -1, 1 }) do
+b.add("Egg", V3(0.9, 0.5, 1.1), CF(side * 0.6, 0.25, -0.4), "pd")
+b.add("Egg", V3(0.5, 0.9, 0.5), CF(side * 1.25, 1.4, -0.2) * ANG(0, 0, side * rad(34)), "s", { anim = if side < 0 then "ArmL" else "ArmR", pivot = V3(side * 1, 1.7, -0.1) })
+end
+b.add("Egg", V3(4.6, 2.5, 4.6), CF(0, 3.2, 0), "p")
+b.add("Cylinder", V3(0.3, 3.6, 3.6), CF(0, 2.55, 0) * UP, "s")
+local spots = { V3(0, 4.35, 0), V3(1.3, 3.95, -0.8), V3(-1.4, 3.9, -0.5), V3(0.2, 3.8, -1.7), V3(0.9, 3.9, 1.3), V3(-0.9, 3.9, 1.3) }
+for i, spot in ipairs(spots) do
+local size = if i % 2 == 0 then 0.8 else 1
+b.add("Egg", V3(size, size * 0.6, size), CF(spot), "a")
+end
+face(b, CF(0, 1.65, -1.1), 0.85, { mask = mask })
+return { head = V3(0, 3.2, 0), headR = 1.5, body = V3(0, 1.7, 0), bodyR = 1.8, top = 4.5, back = 1.1 }
+end
+function Archetypes.jelly(b, mask)
+b.add("Egg", V3(3.7, 3, 3.7), CF(0, 3.9, 0), "p", { alpha = 0.12 })
+b.add("Cylinder", V3(0.45, 3.5, 3.5), CF(0, 2.95, 0) * UP, "s")
+b.add("Ball", V3(1.4, 1.4, 1.4), CF(0, 4, 0.2), "a", { neon = true })
+for i = 1, 6 do
+local angle = i / 6 * math.pi * 2
+local x, z = math.cos(angle) * 1.1, math.sin(angle) * 1.1
+for j = 1, 3 do
+local size = 0.68 - j * 0.12
+b.add("Egg", V3(size, 0.95, size), CF(x * (1 + j * 0.05), 2.85 - j * 0.75, z * (1 + j * 0.05)), if j % 2 == 0 then "s" else "p", { anim = "Tent", phase = i + j * 0.6, pivot = V3(x, 2.9, z) })
+end
+end
+face(b, CF(0, 3.95, -1.75), 0.95, { mask = mask, gap = 0.62 })
+return { head = V3(0, 4, 0), headR = 1.6, body = V3(0, 3.6, 0), bodyR = 1.9, top = 5.4, back = 1.5, floating = true }
+end
+function Archetypes.titan(b, mask)
+b.add("Egg", V3(3, 1.6, 2.4), CF(0, 2.1, 0), "pd")
+b.add("Ball", V3(1.5, 1.5, 1.5), CF(0, 1.2, 0), "a", { neon = true, anim = "Seg", phase = 0 })
+b.add("Ball", V3(0.8, 0.8, 0.8), CF(0, 0.5, 0), "a", { neon = true, anim = "Seg", phase = 1 })
+b.add("Egg", V3(4.4, 3.2, 2.9), CF(0, 3.5, 0), "p")
+b.add("Egg", V3(3, 2, 1), CF(0, 3.5, -1.1), "s")
+b.add("Block", V3(0.95, 0.95, 0.5), CF(0, 3.6, -1.6) * ANG(0, 0, rad(45)), "a", { neon = true, name = "Core" })
+for _, side in ipairs({ -1, 1 }) do
+b.add("Ball", V3(2, 2, 2), CF(side * 2.4, 4.3, 0), "s")
+b.add("Wedge", V3(0.6, 1.3, 1.2), CF(side * 2.7, 5.5, 0), "a")
+local pivot = V3(side * 2.4, 4.3, 0)
+local anim = if side < 0 then "ArmL" else "ArmR"
+b.add("Ball", V3(1.6, 1.6, 1.6), CF(side * 3.2, 2.2, -0.7), "p", { anim = anim, pivot = pivot })
+b.add("Cylinder", V3(0.5, 1.8, 1.8), CF(side * 3.15, 2.95, -0.5) * UP, "a", { anim = anim, pivot = pivot })
+end
+b.add("Ball", V3(2.6, 2.6, 2.6), CF(0, 5.9, -0.3), "p")
+b.add("Cylinder", V3(0.45, 2.8, 2.8), CF(0, 6.5, -0.3) * UP, "s")
+face(b, CF(0, 5.85, -1.52), 0.95, { mask = mask, noCheeks = true })
+return { head = V3(0, 5.9, -0.3), headR = 1.3, body = V3(0, 3.5, 0), bodyR = 2.6, top = 7.2, back = 1.4, floating = true }
+end
+function Archetypes.cloudcat(b, mask)
+local pink = Color3.fromRGB(255, 138, 160)
+b.add("Egg", V3(3.5, 3, 3), CF(0, 1.75, 0.5), "p")
+for _, side in ipairs({ -1, 1 }) do
+b.add("Ball", V3(1.9, 1.9, 1.9), CF(side * 1.45, 1, 0.9), "p")
+b.add("Ball", V3(1.5, 1.5, 1.5), CF(side * 0.75, 2.35, -0.75), "s")
+b.add("Egg", V3(1.35, 1.15, 1.7), CF(side * 1.15, 0.58, -1.35), "s", { anim = if side < 0 then "ArmL" else "ArmR", pivot = V3(side * 1.1, 1.3, -0.5) })
+end
+b.add("Ball", V3(1.7, 1.7, 1.7), CF(0, 1.55, -0.85), "s")
+b.add("Egg", V3(3.7, 3.1, 3), CF(0, 4.3, -0.6), "p")
+b.add("Egg", V3(1.3, 0.8, 0.8), CF(0, 3.85, -1.85), "s")
+b.add("Egg", V3(0.42, 0.28, 0.3), CF(0, 4.12, -2.24), "a")
+b.add("Egg", V3(0.78, 0.72, 0.4), CF(0, 3.42, -1.96), Color3.fromRGB(150, 34, 58))
+b.add("Egg", V3(0.5, 0.34, 0.3), CF(0, 3.28, -2.08), pink)
+if not mask then
+for _, side in ipairs({ -1, 1 }) do
+b.add("Egg", V3(0.72, 0.42, 0.3), CF(side * 1.22, 3.95, -1.68) * ANG(0, side * rad(-32), 0), pink)
+end
+end
+face(b, CF(0, 4.5, -1.96), 1, { mask = mask, noMouth = true, noCheeks = true, gap = 0.82 })
+return { head = V3(0, 4.3, -0.6), headR = 1.6, body = V3(0, 1.9, 0.4), bodyR = 2, top = 6, back = 1.5 }
+end
+local function sneakers(b, gap, height)
+for _, side in ipairs({ -1, 1 }) do
+local phase = if side < 0 then 0 else math.pi
+local pivot = V3(side * gap, height, 0)
+local moving = { anim = "Leg", phase = phase, pivot = pivot }
+b.add("Cylinder", V3(height, 0.34, 0.34), CF(side * gap, height / 2, 0) * UP, Color3.fromRGB(238, 178, 140), moving)
+b.add("Cylinder", V3(0.55, 0.52, 0.52), CF(side * gap, 0.95, 0) * UP, WHITE, moving)
+b.add("Egg", V3(0.95, 0.85, 1.7), CF(side * gap, 0.48, -0.32), "a", moving)
+b.add("Block", V3(0.9, 0.24, 1.6), CF(side * gap, 0.14, -0.32), WHITE, moving)
+b.add("Block", V3(0.98, 0.14, 0.5), CF(side * gap, 0.5, -0.1) * ANG(0, 0, rad(18)), WHITE, moving)
+end
+return height
+end
+local function gloves(b, x, y)
+for _, side in ipairs({ -1, 1 }) do
+local pivot = V3(side * x, y, 0)
+local moving = { anim = if side < 0 then "ArmL" else "ArmR", pivot = pivot }
+b.add("Cylinder", V3(1.3, 0.28, 0.28), CF(pivot + V3(side * 0.45, -0.5, -0.1)) * ANG(0, 0, side * rad(-52)), Color3.fromRGB(238, 178, 140), moving)
+b.add("Ball", V3(0.72, 0.72, 0.72), CF(pivot + V3(side * 0.9, -1.05, -0.2)), WHITE, moving)
+end
+end
+function Archetypes.toast(b, mask)
+local y = sneakers(b, 0.75, 2.2)
+b.add("Block", V3(3, 2.3, 0.9), CF(0, y + 1.1, 0), "p")
+b.add("Egg", V3(1.9, 1.5, 0.92), CF(-0.68, y + 2.35, 0), "p")
+b.add("Egg", V3(1.9, 1.5, 0.92), CF(0.68, y + 2.35, 0), "p")
+b.add("Block", V3(2.5, 2.3, 0.2), CF(0, y + 1.3, -0.42), "s")
+b.add("Block", V3(0.85, 0.85, 0.3), CF(0.55, y + 2.35, -0.55) * ANG(0, 0, rad(14)), Color3.fromRGB(255, 226, 92))
+gloves(b, 1.5, y + 1.5)
+face(b, CF(0, y + 1.35, -0.58), 1, { mask = mask })
+return { head = V3(0, y + 1.6, 0), headR = 1.45, body = V3(0, y + 1.2, 0), bodyR = 1.7, top = y + 3.2, back = 0.5 }
+end
+function Archetypes.pianocactus(b, mask)
+local y = sneakers(b, 0.7, 1.9)
+b.add("Cylinder", V3(3, 2.3, 2.3), CF(0, y + 1.5, 0) * UP, "p")
+b.add("Ball", V3(2.3, 2.3, 2.3), CF(0, y + 3, 0), "p")
+for i = 0, 7 do
+local angle = i / 8 * math.pi * 2
+b.add("Cylinder", V3(2.9, 0.3, 0.3), CF(math.cos(angle) * 1.1, y + 1.5, math.sin(angle) * 1.1) * UP, "pd")
+end
+for _, side in ipairs({ -1, 1 }) do
+b.add("Cylinder", V3(1.2, 0.8, 0.8), CF(side * 1.5, y + 1.7, 0), "p")
+b.add("Cylinder", V3(1.2, 0.8, 0.8), CF(side * 2, y + 2.2, 0) * UP, "p")
+b.add("Ball", V3(0.8, 0.8, 0.8), CF(side * 2, y + 2.8, 0), "p")
+end
+b.add("Block", V3(2.9, 0.3, 0.9), CF(0, y + 0.5, -1.35), "a")
+for i = 1, 7 do
+b.add("Block", V3(0.36, 0.2, 0.8), CF(-1.64 + i * 0.41, y + 0.72, -1.4), WHITE)
+if i < 7 then
+b.add("Block", V3(0.18, 0.2, 0.46), CF(-1.43 + i * 0.41, y + 0.86, -1.2), Color3.fromRGB(28, 26, 40))
+end
+end
+b.add("Egg", V3(0.9, 0.6, 0.9), CF(0.3, y + 4.2, 0), "a")
+face(b, CF(0, y + 2.6, -1.18), 0.95, { mask = mask })
+return { head = V3(0, y + 2.9, 0), headR = 1.2, body = V3(0, y + 1.5, 0), bodyR = 1.7, top = y + 4.4, back = 1.2 }
+end
+function Archetypes.cheese(b, mask)
+local y = sneakers(b, 0.8, 2)
+b.add("Block", V3(3.2, 1.7, 2.4), CF(0, y + 0.85, 0), "p")
+b.add("Wedge", V3(2.4, 1.3, 3.2), CF(0, y + 2.35, 0) * ANG(0, rad(90), 0), "p")
+for i, hole in ipairs({ { -1.05, 0.5, 0.55 }, { 1.1, 1.35, 0.7 }, { 0.95, 0.3, 0.42 }, { -0.3, 2.2, 0.5 } }) do
+b.add("Ball", V3(1, 1, 1) * hole[3], CF(hole[1], y + hole[2], -1.1), if i % 2 == 0 then "s" else "pd")
+end
+local hub = V3(-0.9, y + 3.5, 0)
+b.add("Cylinder", V3(1.4, 0.3, 0.3), CF(hub - V3(0, 0.6, 0)) * UP, Color3.fromRGB(70, 76, 96))
+for i = 0, 2 do
+b.add("Block", V3(3, 0.12, 0.5), CF(hub) * ANG(0, i * math.pi / 3, 0) * ANG(rad(12), 0, 0), "a", { anim = "SpinY", phase = 0, pivot = hub })
+end
+gloves(b, 1.6, y + 1.1)
+face(b, CF(0, y + 1.1, -1.28), 1, { mask = mask, noCheeks = true })
+return { head = V3(0, y + 1.8, 0), headR = 1.3, body = V3(0, y + 1, 0), bodyR = 1.9, top = y + 3.8, back = 1.2 }
+end
+function Archetypes.croissant(b, mask)
+local y = sneakers(b, 0.75, 1.9)
+for i = -4, 4 do
+local angle = rad(i * 24)
+local size = 2.3 - math.abs(i) * 0.33
+b.add("Ball", V3(size, size, size), CF(math.sin(angle) * 2.2, y + 3.1 - math.cos(angle) * 2, 0), if i % 2 == 0 then "p" else "s")
+end
+gloves(b, 1.5, y + 1.5)
+face(b, CF(0, y + 1.25, -1.1), 1, { mask = mask })
+for _, side in ipairs({ -1, 1 }) do -- pots d'échappement
+b.add("Cylinder", V3(2.2, 0.5, 0.5), CF(side * 0.75, y + 1.3, 1.5) * ANG(0, rad(90), 0) * ANG(0, 0, rad(-20)), Color3.fromRGB(130, 138, 160))
+b.add("Ball", V3(0.6, 0.6, 0.6), CF(side * 0.75, y + 1.7, 2.6), Color3.fromRGB(255, 140, 40), { neon = true, anim = "Flame", phase = side })
+end
+return { head = V3(0, y + 1.5, 0), headR = 1.2, body = V3(0, y + 1.4, 0), bodyR = 1.9, top = y + 3.4, back = 1.2 }
+end
+function Archetypes.melon(b, mask)
+local y = sneakers(b, 0.85, 1.9)
+b.add("Ball", V3(3.9, 3.9, 3.9), CF(0, y + 1.8, 0), "p")
+for i = 0, 5 do
+b.add("Cylinder", V3(0.36, 3.98, 3.98), CF(0, y + 1.8, 0) * ANG(0, rad(i * 30 + 15), 0), "pd")
+end
+b.add("Egg", V3(3, 2.2, 0.9), CF(0, y + 1.9, -1.7), Color3.fromRGB(40, 46, 66))
+b.add("Egg", V3(2.7, 1.9, 0.9), CF(0, y + 1.9, -1.78), "s")
+b.add("Cylinder", V3(0.8, 0.22, 0.22), CF(0, y + 4, 0) * UP, Color3.fromRGB(130, 138, 160))
+b.add("Ball", V3(0.6, 0.6, 0.6), CF(0, y + 4.5, 0), "a", { neon = true })
+gloves(b, 1.9, y + 2)
+face(b, CF(0, y + 1.95, -2.2), 0.95, { mask = mask, noCheeks = true })
+return { head = V3(0, y + 2, 0), headR = 1.9, body = V3(0, y + 1.7, 0), bodyR = 2.1, top = y + 4.7, back = 1.9 }
+end
+function Archetypes.volcanosnail(b, mask)
+local y = sneakers(b, 0.8, 1.7)
+b.add("Egg", V3(2.2, 1.3, 4.2), CF(0, y + 0.5, -0.2), "s")
+b.add("Egg", V3(1.6, 2.6, 1.5), CF(0, y + 1.6, -1.7), "s")
+for _, side in ipairs({ -1, 1 }) do
+b.add("Cylinder", V3(1, 0.24, 0.24), CF(side * 0.45, y + 3.2, -1.7) * ANG(0, 0, side * rad(-14)) * UP, "s", { anim = "Ear", phase = side, pivot = V3(side * 0.4, y + 2.7, -1.7) })
+b.add("Ball", V3(0.55, 0.55, 0.55), CF(side * 0.58, y + 3.75, -1.7), "a", { anim = "Ear", phase = side, pivot = V3(side * 0.4, y + 2.7, -1.7) })
+end
+for i = 0, 3 do -- volcan-coquille
+local width = 3.1 - i * 0.62
+b.add("Cylinder", V3(0.75, width, width), CF(0, y + 1.15 + i * 0.68, 0.7) * UP, if i % 2 == 0 then "p" else "pd")
+end
+b.add("Cylinder", V3(0.3, 1.05, 1.05), CF(0, y + 3.6, 0.7) * UP, Color3.fromRGB(255, 120, 30), { neon = true })
+for i = 1, 3 do
+b.add("Ball", V3(0.5, 0.5, 0.5), CF(math.sin(i * 2.2) * 0.5, y + 3.8 + i * 0.35, 0.7), Color3.fromRGB(255, 190, 60), { neon = true, anim = "Flame", phase = i })
+end
+face(b, CF(0, y + 1.95, -2.38), 0.8, { mask = mask })
+return { head = V3(0, y + 1.9, -1.7), headR = 1, body = V3(0, y + 1, 0), bodyR = 1.9, top = y + 4.8, back = 1.8 }
+end
+function Archetypes.burger(b, mask)
+local y = sneakers(b, 0.9, 1.9)
+b.add("Cylinder", V3(0.8, 3.6, 3.6), CF(0, y + 0.4, 0) * UP, "p")
+b.add("Cylinder", V3(0.55, 3.9, 3.9), CF(0, y + 1.05, 0) * UP, Color3.fromRGB(104, 58, 40))
+b.add("Block", V3(3.1, 0.16, 3.1), CF(0, y + 1.4, 0) * ANG(0, rad(45), 0), Color3.fromRGB(255, 206, 60))
+b.add("Cylinder", V3(0.3, 4.2, 4.2), CF(0, y + 1.6, 0) * UP, Color3.fromRGB(110, 205, 84))
+b.add("Egg", V3(3.9, 3, 3.9), CF(0, y + 2.1, 0), "p")
+for i = 1, 8 do
+local angle = i * 2.4
+b.add("Egg", V3(0.2, 0.14, 0.34), CF(math.cos(angle) * 0.25 * math.sqrt(i) * 1.4, y + 3.5 - 0.055 * i, math.sin(angle) * 0.25 * math.sqrt(i) * 1.4), "s")
+end
+for i = 0, 7 do -- lumières de soucoupe
+local angle = i / 8 * math.pi * 2
+b.add("Ball", V3(0.42, 0.42, 0.42), CF(math.cos(angle) * 2.05, y + 1.05, math.sin(angle) * 2.05), "a", { neon = true, anim = "Ring", pivot = V3(0, y + 1.05, 0) })
+end
+face(b, CF(0, y + 2.45, -1.83), 0.95, { mask = mask })
+return { head = V3(0, y + 2.2, 0), headR = 1.5, body = V3(0, y + 1.3, 0), bodyR = 2, top = y + 3.7, back = 1.9 }
+end
+function Archetypes.pizza(b, mask)
+local y = sneakers(b, 0.45, 2)
+for i = 0, 5 do -- part de pizza, pointe en bas
+local width = 0.7 + i * 0.62
+b.add("Block", V3(width, 0.66, 0.6), CF(0, y + 0.3 + i * 0.62, 0), "p")
+end
+b.add("Cylinder", V3(4.5, 0.95, 0.95), CF(0, y + 4, 0), "s")
+for _, spot in ipairs({ { -0.95, 3.15 }, { 1.05, 3.25 }, { 0.5, 1.35 }, { -0.3, 0.9 } }) do
+b.add("Cylinder", V3(0.2, 0.72, 0.72), CF(spot[1], y + spot[2], -0.34) * ANG(0, rad(90), 0), "a")
+end
+gloves(b, 1.3, y + 2.6)
+face(b, CF(0, y + 2.3, -0.4), 0.95, { mask = mask })
+return { head = V3(0, y + 3.2, 0), headR = 1.5, body = V3(0, y + 2, 0), bodyR = 1.6, top = y + 4.6, back = 0.4 }
+end
+function Archetypes.washer(b, mask)
+local y = sneakers(b, 0.9, 1.7)
+b.add("Block", V3(3.6, 3.9, 2.8), CF(0, y + 1.95, 0), "p")
+b.add("Block", V3(3.4, 0.7, 0.2), CF(0, y + 3.4, -1.42), "s")
+b.add("Cylinder", V3(0.3, 2.5, 2.5), CF(0, y + 1.6, -1.4) * ANG(0, rad(90), 0), Color3.fromRGB(150, 158, 180))
+b.add("Cylinder", V3(0.34, 2, 2), CF(0, y + 1.6, -1.44) * ANG(0, rad(90), 0), Color3.fromRGB(40, 60, 140))
+local center = V3(0, y + 1.6, -1.62)
+for i = 0, 4 do -- tornade dans le hublot
+local angle = i / 5 * math.pi * 2
+b.add("Egg", V3(0.9, 0.3, 0.16), CF(center) * ANG(0, 0, angle) * CF(0.45, 0.2, 0), "a", { neon = true })
+end
+b.add("Ball", V3(0.34, 0.34, 0.34), CF(1.2, y + 3.4, -1.55), "a", { neon = true })
+for i = 1, 4 do -- tornade au sommet
+local width = 0.5 + i * 0.5
+local pivot = V3(0, y + 3.9 + i * 0.42, 0)
+b.add("Egg", V3(width, 0.34, width * 0.72), CF(pivot + V3(0.12 * i, 0, 0)), if i % 2 == 0 then "s" else "a", { anim = "SpinY", phase = i, pivot = pivot, alpha = 0.15 })
+end
+gloves(b, 1.8, y + 2.2)
+face(b, CF(-0.35, y + 3.42, -1.54), 0.62, { mask = mask, noMouth = true, noCheeks = true })
+return { head = V3(0, y + 2.8, 0), headR = 1.6, body = V3(0, y + 1.9, 0), bodyR = 2.1, top = y + 6, back = 1.5 }
+end
+function Archetypes.pineapple(b, mask)
+local y = sneakers(b, 0.8, 1.9)
+b.add("Egg", V3(3.3, 4.2, 3.3), CF(0, y + 1.9, 0), "p")
+for row = 0, 3 do
+for i = 0, 7 do
+local angle = (i + (row % 2) * 0.5) / 8 * math.pi * 2
+local height = (row - 1.5) * 0.85
+local radius = 1.62 * math.sqrt(math.max(0, 1 - (height / 2.15) ^ 2))
+b.add("Block", V3(0.42, 0.42, 0.42), CF(0, y + 1.9 + height, 0) * ANG(0, angle, 0) * CF(0, 0, radius) * ANG(0, 0, rad(45)), "pd")
+end
+end
+for i = 0, 8 do
+local angle = i * 2.4
+local lean = 0.25 + (i % 3) * 0.28
+local pivot = V3(0, y + 3.8, 0)
+b.add("Egg", V3(0.6, 2.3 - lean, 0.3), CF(pivot) * ANG(0, angle, 0) * ANG(lean, 0, 0) * CF(0, 1, 0), if i % 2 == 0 then "s" else Color3.fromRGB(40, 160, 90), { anim = "Ear", phase = i, pivot = pivot })
+end
+gloves(b, 1.6, y + 2)
+for _, side in ipairs({ -1, 1 }) do
+b.add("Block", V3(1.15, 0.7, 0.24), CF(side * 0.66, y + 2.45, -1.68) * ANG(0, side * rad(-14), 0), Color3.fromRGB(22, 20, 36))
+b.add("Block", V3(0.34, 0.12, 0.1), CF(side * 0.66 - 0.2, y + 2.62, -1.84) * ANG(0, 0, rad(35)), "a", { neon = true })
+end
+b.add("Block", V3(0.5, 0.16, 0.2), CF(0, y + 2.55, -1.72), Color3.fromRGB(22, 20, 36))
+b.add("Egg", V3(0.9, 0.34, 0.2), CF(0, y + 1.5, -1.68), WHITE)
+return { head = V3(0, y + 2.7, 0), headR = 1.5, body = V3(0, y + 1.8, 0), bodyR = 1.9, top = y + 5.9, back = 1.5 }
+end
+function Archetypes.thief(b, _mask)
+local boss = b.palette.variant == "Boss"
+legs(b, { V3(-0.85, 0, 0), V3(0.85, 0, 0) }, 0.52, 1.5, Color3.fromRGB(34, 32, 54))
+for i = 0, 4 do -- pull rayé
+local width = 3 + math.sin((i + 0.6) / 5 * math.pi) * 1.1
+b.add("Cylinder", V3(0.62, width, width * 0.82), CF(0, 1.6 + i * 0.6, 0) * UP, if i % 2 == 0 then "p" else "s")
+end
+b.add("Ball", V3(3.1, 3.1, 3.1), CF(0, 5.2, -0.2), Color3.fromRGB(255, 205, 168))
+b.add("Egg", V3(3.24, 1.15, 3.24), CF(0, 5.45, -0.24), Color3.fromRGB(24, 20, 38))
+for _, side in ipairs({ -1, 1 }) do
+b.add("Egg", V3(0.95, 0.7, 0.4), CF(side * 0.62, 5.45, -1.72) * ANG(0, 0, side * rad(14)), if boss then "a" else WHITE, { neon = boss, name = "Eye" })
+b.add("Ball", V3(0.34, 0.34, 0.34), CF(side * 0.55, 5.42, -1.92), Color3.fromRGB(24, 20, 38))
+b.add("Block", V3(1.1, 0.22, 0.24), CF(side * 0.68, 5.95, -1.66) * ANG(0, 0, side * rad(22)), Color3.fromRGB(70, 36, 30))
+end
+b.add("Egg", V3(0.66, 0.56, 0.7), CF(0, 4.95, -1.8), Color3.fromRGB(255, 160, 130))
+b.add("Egg", V3(1.5, 0.4, 0.3), CF(0.1, 4.4, -1.52) * ANG(0, 0, rad(8)), Color3.fromRGB(120, 30, 50))
+b.add("Block", V3(0.9, 0.16, 0.2), CF(0.1, 4.48, -1.62) * ANG(0, 0, rad(8)), WHITE)
+b.add("Egg", V3(3.3, 1.5, 3.3), CF(0, 6.45, -0.1), "p") -- bonnet
+b.add("Cylinder", V3(0.5, 3.2, 3.2), CF(0, 6.05, -0.12) * UP, "s")
+b.add("Ball", V3(0.8, 0.8, 0.8), CF(0, 7.35, 0), "a")
+local left, right = V3(-1.9, 3.8, 0), V3(1.9, 3.8, 0)
+b.add("Egg", V3(1, 2.2, 1), CF(-2.05, 3.15, -0.35) * ANG(rad(-20), 0, rad(-24)), "p", { anim = "ArmL", pivot = left })
+b.add("Ball", V3(1.1, 1.1, 1.1), CF(-2.4, 2.25, -0.75), Color3.fromRGB(34, 32, 54), { anim = "ArmL", pivot = left })
+b.add("Egg", V3(1, 2, 1), CF(2.2, 4.1, 0.3) * ANG(rad(40), 0, rad(30)), "p")
+b.add("Ball", V3(1.1, 1.1, 1.1), CF(2.3, 4.9, 0.7), Color3.fromRGB(34, 32, 54))
+b.add("Ball", V3(4, 4, 4), CF(1.5, 3.9, 2.5), Color3.fromRGB(176, 128, 78), { material = Enum.Material.Fabric }) -- sac
+b.add("Egg", V3(1.6, 1.1, 1.6), CF(1.9, 5.7, 1.7), Color3.fromRGB(150, 104, 60), { material = Enum.Material.Fabric })
+b.add("Block", V3(1, 1, 1), CF(2, 6.6, 1.7) * ANG(rad(45), rad(20), rad(45)), Color3.fromRGB(43, 200, 255), { neon = true, anim = "Seg", phase = 0 })
+for i = 0, 2 do
+b.add("Block", V3(0.4, 0.4, 0.4), CF(1.3 + i * 0.7, 6.2 + (i % 2) * 1.1, 1.3) * ANG(rad(45), 0, rad(45)), Color3.fromRGB(255, 79, 139), { neon = true, anim = "Seg", phase = i + 1 })
+end
+local keys = { head = V3(0, 5.2, -0.2), headR = 1.85, body = V3(0, 3, 0), bodyR = 2.3, top = 7.8, back = 1.6 }
+if boss then
+for i = 1, 7 do -- couronne du boss
+local angle = i / 7 * math.pi * 2
+b.add("Block", V3(0.66, 1, 0.34), CF(math.cos(angle) * 1.5, 6.65, math.sin(angle) * 1.5 - 0.1) * ANG(0, -angle + math.pi / 2, 0), Color3.fromRGB(255, 196, 40), { material = Enum.Material.Foil })
+b.add("Ball", V3(0.4, 0.4, 0.4), CF(math.cos(angle) * 1.5, 7.25, math.sin(angle) * 1.5 - 0.1), "a", { neon = true })
+end
+for i = 1, 3 do
+b.add("Block", V3(3.4 + i * 0.5, 1.5, 0.2), CF(0, 4.7 - i * 1.15, 1.5 + i * 0.22) * ANG(rad(-12), 0, 0), if i == 3 then Color3.fromRGB(255, 196, 40) else Color3.fromRGB(150, 8, 28), { anim = "Cape", phase = i * 0.5, pivot = V3(0, 4.4, 1.5) })
+end
+end
+return keys
+end
+local Features = {}
+function Features.bunnyEars(b, k)
+for _, side in ipairs({ -1, 1 }) do
+local pivot = k.head + V3(side * k.headR * 0.5, k.headR * 0.75, 0)
+local base = CF(pivot) * ANG(0, 0, side * rad(-24)) * CF(0, 1.15, 0)
+b.add("Egg", V3(1.05, 2.7, 0.7), base, "p", { anim = "Ear", phase = side, pivot = pivot })
+b.add("Egg", V3(0.55, 1.8, 0.3), base * CF(0, -0.05, -0.28), Color3.fromRGB(255, 138, 172), { anim = "Ear", phase = side, pivot = pivot })
+end
+end
+function Features.rainbowMane(b, k)
+local variant = b.palette.variant
+for row = 1, 2 do
+local count = if row == 1 then 14 else 13
+for i = 1, count do
+local t = (i - 1) / (count - 1)
+local angle = rad(-42 + 264 * t)
+local color = Color3.fromHSV((if t < 0.5 then 0.9 + 0.5 * t else 0.15 + 1.24 * (t - 0.5)) % 1, if row == 1 then 0.72 else 0.5, 1)
+if variant ~= "Normal" and variant ~= "Rainbow" then
+color = color:Lerp(b.palette.p, 0.6)
+end
+local length = if row == 1 then 2.5 else 1.8
+local center = k.head + V3(0, 0, if row == 1 then 0.75 else 0.35)
+local tuft = CF(center) * ANG(0, 0, angle) * CF(k.headR * 0.85 + length * 0.4, 0, 0)
+b.add("Egg", V3(length, 1, 0.7), tuft, color, { anim = "Ear", phase = i * 0.6, pivot = center })
+end
+end
+end
+function Features.ears(b, k)
+for _, side in ipairs({ -1, 1 }) do
+local base = CF(k.head + V3(side * k.headR * 0.62, k.headR * 0.95, 0)) * ANG(0, 0, side * rad(-16))
+b.add("Egg", V3(0.7, 1.3, 0.5) * (k.headR / 1.3), base, "p", { anim = "Ear", phase = side, pivot = k.head + V3(side * k.headR * 0.5, k.headR * 0.6, 0) })
+b.add("Egg", V3(0.4, 0.9, 0.3) * (k.headR / 1.3), base * CF(0, -0.05, -0.18), "s", { anim = "Ear", phase = side, pivot = k.head + V3(side * k.headR * 0.5, k.headR * 0.6, 0) })
+end
+end
+function Features.horns(b, k)
+for _, side in ipairs({ -1, 1 }) do
+for i = 0, 2 do
+local size = 0.62 - i * 0.16
+b.add("Ball", V3(size, size, size) * 1.1, CF(k.head + V3(side * (k.headR * 0.55 + i * 0.26), k.headR * 0.85 + i * 0.36, i * 0.1)), if i == 2 then "a" else "s", { neon = i == 2 })
+end
+end
+end
+function Features.tuft(b, k)
+for i = -1, 1 do
+b.add("Egg", V3(0.42, 1.1 - math.abs(i) * 0.25, 0.42), CF(k.head + V3(i * 0.32, k.headR + 0.32, 0)) * ANG(0, 0, rad(-i * 26)), "a", { anim = "Ear", phase = i, pivot = k.head + V3(0, k.headR * 0.8, 0) })
+end
+end
+function Features.tail(b, k)
+local pivot = k.body + V3(0, 0, k.back)
+for i = 1, 3 do
+local size = 0.55 + i * 0.2
+b.add("Ball", V3(size, size, size), CF(pivot + V3(0, 0.05 + i * 0.3, i * 0.45)), if i == 3 then "s" else "p", { anim = "Tail", phase = i * 0.4, pivot = pivot })
+end
+end
+function Features.antenna(b, k)
+for _, side in ipairs({ -1, 1 }) do
+local base = k.head + V3(side * k.headR * 0.4, k.headR * 0.85, -0.1)
+local pivot = base
+b.add("Cylinder", V3(1.1, 0.14, 0.14), CF(base + V3(side * 0.2, 0.5, 0)) * ANG(0, 0, rad(90 - side * 20)), "pd", { anim = "Ear", phase = side, pivot = pivot })
+b.add("Ball", V3(0.42, 0.42, 0.42), CF(base + V3(side * 0.4, 1.05, 0)), "a", { neon = true, anim = "Ear", phase = side, pivot = pivot })
+end
+end
+function Features.leaf(b, k)
+for i = -1, 1, 2 do
+b.add("Egg", V3(1.15, 0.2, 0.6), CF(k.head + V3(i * 0.52, k.headR + 0.3, 0)) * ANG(0, 0, rad(i * 28)), if b.palette.p == b.palette.a then "s" else Color3.fromRGB(110, 200, 80), { anim = "Ear", phase = i, pivot = k.head + V3(0, k.headR, 0) })
+end
+b.add("Cylinder", V3(0.5, 0.16, 0.16), CF(k.head + V3(0, k.headR + 0.1, 0)) * UP, Color3.fromRGB(90, 130, 60))
+end
+function Features.spikes(b, k)
+for i = 0, 3 do
+local t = i / 3
+local position = k.head:Lerp(k.body + V3(0, k.bodyR * 0.3, k.back), t) + V3(0, k.headR * (1 - t * 0.35), 0.25)
+b.add("Block", V3(0.3, 0.8 - t * 0.15, 0.8 - t * 0.15), CF(position) * ANG(rad(45), 0, 0), "a")
+end
+end
+function Features.crown(b, k)
+local y = k.head.Y + k.headR * 0.98
+local radius = k.headR * 0.62
+b.add("Cylinder", V3(0.36, radius * 2, radius * 2), CF(k.head.X, y, k.head.Z) * UP, Color3.fromRGB(255, 200, 52), { material = Enum.Material.Foil, name = "Crown" })
+for i = 1, 5 do
+local angle = i / 5 * math.pi * 2 - math.pi / 2
+local position = V3(k.head.X + math.cos(angle) * radius * 0.86, y + 0.42, k.head.Z + math.sin(angle) * radius * 0.86)
+b.add("Block", V3(0.3, 0.62, 0.3), CF(position), Color3.fromRGB(255, 200, 52), { material = Enum.Material.Foil })
+b.add("Ball", V3(0.28, 0.28, 0.28), CF(position + V3(0, 0.42, 0)), "a", { neon = true })
+end
+end
+function Features.halo(b, k)
+local y = k.head.Y + k.headR + 1.05
+local center = V3(k.head.X, y, k.head.Z)
+for i = 1, 12 do
+local angle = i / 12 * math.pi * 2
+b.add("Block", V3(0.62, 0.2, 0.2), CF(center) * ANG(0, angle, 0) * CF(0, 0, 1.15), Color3.fromRGB(255, 236, 150), { neon = true, anim = "SpinY", pivot = center })
+end
+end
+function Features.ring(b, k)
+local radius = k.bodyR + 1.1
+local tilt = CF(k.body) * ANG(rad(18), 0, rad(12))
+for i = 1, 14 do
+local angle = i / 14 * math.pi * 2
+b.add("Block", V3(radius * 0.38, 0.16, 0.34), tilt * ANG(0, angle, 0) * CF(0, 0, radius), "a", { neon = i % 2 == 0, anim = "Ring", pivot = k.body })
+end
+end
+function Features.shards(b, k)
+for i = 1, 4 do
+local angle = i / 4 * math.pi * 2
+local radius = k.bodyR + 1.3
+local position = k.body + V3(math.cos(angle) * radius, 0.7 + (i % 2) * 0.9, math.sin(angle) * radius)
+b.add("Block", V3(0.38, 0.85, 0.38), CF(position) * ANG(rad(20), angle, rad(35)), "a", { neon = true, anim = "Orbit", phase = i, pivot = k.body })
+end
+end
+function Features.gem(b, k)
+b.add("Block", V3(0.6, 0.6, 0.6), CF(k.head + V3(0, k.headR * 0.62, -k.headR * 0.78)) * ANG(rad(45), rad(0), rad(45)), "a", { neon = true })
+end
+function Features.flame(b, k)
+local base = k.head + V3(0, k.headR, 0.2)
+local colors = { "a", Color3.fromRGB(255, 140, 40), Color3.fromRGB(255, 220, 90) }
+for i = 1, 3 do
+local size = 1.15 - i * 0.25
+b.add("Ball", V3(size, size, size), CF(base + V3(0, 0.05 + i * 0.4, 0.05 * i)), colors[i], { neon = true, alpha = 0.1, anim = "Flame", phase = i })
+end
+end
+function Features.mane(b, k)
+for i = 1, 9 do
+local angle = rad(-30 + (i - 1) * 30)
+local position = k.head + V3(math.cos(angle) * k.headR * 1.12, math.sin(angle) * k.headR * 1.12, 0.35)
+b.add("Ball", V3(0.95, 0.95, 0.95), CF(position), if i % 2 == 0 then "s" else "a")
+end
+end
+function Features.crystal(b, k)
+local layout = { { 0, 1.9, 0 }, { -0.7, 1.35, 24 }, { 0.7, 1.35, -24 }, { 0, 1.1, 0 } }
+for i, item in ipairs(layout) do
+local origin = CF(k.body + V3(item[1], k.bodyR * 0.55, if i == 4 then 1.2 else 0.45)) * ANG(rad(16), 0, rad(item[3]))
+b.add("Block", V3(0.55, item[2], 0.55), origin * CF(0, item[2] / 2, 0) * ANG(0, rad(45), 0), if i % 2 == 0 then "s" else "a", { neon = i == 1, alpha = 0.08 })
+end
+end
+function Features.cape(b, k)
+local top = k.body + V3(0, k.bodyR * 0.5, k.back)
+for i = 1, 3 do
+b.add("Block", V3(2.6 + i * 0.45, 1.25, 0.16), CF(top + V3(0, 0.3 - i * 1.1, 0.16 + i * 0.2)) * ANG(rad(-12), 0, 0), if i == 3 then "a" else "s", { anim = "Cape", phase = i * 0.5, pivot = top })
+end
+end
+function Features.wings(b, k)
+wingPair(b, k.body + V3(k.bodyR * 0.45, 0.9, k.back * 0.8), 4, 2.8, "s", 4)
+end
+Features.mask = function() end -- géré par le visage
+local function addEffects(b, def, variantId, keys)
+local order = Rarities.Index[def.rarity]
+local rarity = Rarities.ById[def.rarity]
+local scale = b.scale
+local center = Instance.new("Attachment")
+center.Name = "Center"
+center.Position = keys.body * scale
+center.Parent = b.root
+local function emitter(texture, color, rate, size, lifetime, speed, light)
+local particles = Instance.new("ParticleEmitter")
+particles.Texture = texture
+particles.Color = ColorSequence.new(color)
+particles.Rate = rate
+particles.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, size), NumberSequenceKeypoint.new(1, 0) })
+particles.Lifetime = NumberRange.new(lifetime * 0.6, lifetime)
+particles.Speed = NumberRange.new(speed * 0.5, speed)
+particles.SpreadAngle = Vector2.new(180, 180)
+particles.LightEmission = light or 1
+particles.Rotation = NumberRange.new(0, 360)
+particles.Parent = center
+return particles
+end
+if order >= 2 then
+local light = Instance.new("PointLight")
+light.Color = if order >= 7 then b.palette.a else rarity.color
+light.Range = 6 + order
+light.Brightness = 0.5 + order * 0.12
+light.Parent = center
+end
+local sparkles = "rbxasset://textures/particles/sparkles_main.dds"
+if order >= 3 then
+emitter(sparkles, b.palette.a, 2 + order, 0.35 + order * 0.04, 1.4, 3)
+end
+if order >= 5 then
+b.add("Cylinder", V3(0.12, keys.bodyR * 3.1, keys.bodyR * 3.1), CF(0, 0.08, 0) * UP, if order == 7 then "a" else rarity.color, { neon = true, alpha = 0.55, name = "Aura" })
+end
+if order == 7 then
+emitter("rbxasset://textures/particles/smoke_main.dds", Color3.fromRGB(40, 28, 70), 5, 2.4, 2, 1.5, 0)
+elseif order == 8 then
+b.add("Cylinder", V3(24, keys.bodyR * 2, keys.bodyR * 2), CF(0, 12, 0) * UP, rarity.color, { neon = true, alpha = 0.9, name = "Beam" })
+end
+if variantId ~= "Normal" then
+emitter(sparkles, Variants.ById[variantId].color, 6, 0.5, 1.2, 4)
+end
+end
+function CreatureFactory.build(creatureId, variantId, options)
+options = options or {}
+local def = Creatures.ById[creatureId]
+assert(def, "Créature inconnue : " .. tostring(creatureId))
+variantId = if Variants.ById[variantId] then variantId else "Normal"
+local scale = options.scale or 1
+local builder = newBuilder(def, variantId, scale)
+local mask = table.find(def.features, "mask") ~= nil
+local keys = Archetypes[def.archetype](builder, mask)
+for _, feature in ipairs(def.features) do
+Features[feature](builder, keys)
+end
+if options.effects ~= false then
+addEffects(builder, def, variantId, keys)
+end
+local model = builder.model
+model:SetAttribute("CreatureId", creatureId)
+model:SetAttribute("Variant", variantId)
+model:SetAttribute("Floating", keys.floating == true)
+model:SetAttribute("Height", keys.top * scale)
+return model
+end
+return CreatureFactory
+
+end)
+
+-- ==================== LuckyBlockModel ====================
+define("LuckyBlockModel", function(script)
+return function(cf, size, color, dark)
+local model = Instance.new("Model")
+model.Name = "LuckyBlock"
+local function block(cframe, dimensions, tint, material)
+local part = Instance.new("Part")
+part.Size = dimensions
+part.CFrame = cframe
+part.Color = tint
+part.Material = material or Enum.Material.SmoothPlastic
+part.Anchored = true
+part.CanCollide = false
+part.CanTouch = false
+part.CastShadow = false
+part.Parent = model
+return part
+end
+local core = block(cf, Vector3.new(size, size, size) * 0.94, color)
+core.Name = "Core"
+local edge = size * 0.16
+for _, axis in ipairs({ { Vector3.xAxis, Vector3.yAxis, Vector3.zAxis }, { Vector3.yAxis, Vector3.xAxis, Vector3.zAxis }, { Vector3.zAxis, Vector3.xAxis, Vector3.yAxis } }) do
+for _, a in ipairs({ -1, 1 }) do
+for _, b in ipairs({ -1, 1 }) do
+local offset = (axis[2] * a + axis[3] * b) * (size / 2 - edge / 3)
+block(cf * CFrame.new(offset), axis[1] * size * 1.02 + (axis[2] + axis[3]) * edge, dark)
+end
+end
+end
+for i = 0, 3 do
+local face = cf * CFrame.Angles(0, math.rad(90 * i), 0) * CFrame.new(0, 0, -size * 0.48)
+for s = 0, 1 do
+block(face * CFrame.Angles(0, 0, math.rad(45 * s)), Vector3.new(size * 0.38, size * 0.38, size * 0.08), Color3.fromRGB(255, 250, 225), Enum.Material.Neon)
+end
+end
+model.PrimaryPart = core
+return model
+end
+
+end)
+
+-- ==================== Util/Formulas ====================
+define("Util/Formulas", function(script)
+local Config = script.Parent.Parent.Config
+local GameConfig = require(Config.GameConfig)
+local Creatures = require(Config.Creatures)
+local Variants = require(Config.Variants)
+local Rarities = require(Config.Rarities)
+local LuckyBlocks = require(Config.LuckyBlocks)
+local Formulas = {}
+function Formulas.creatureIncome(item)
+local def = Creatures.ById[item.id]
+local variant = Variants.ById[item.variant] or Variants.List[1]
+return def.income * variant.mult * (1 + GameConfig.LevelIncomeBonus * (item.level - 1))
+end
+function Formulas.creaturePower(item)
+local def = Creatures.ById[item.id]
+local variant = Variants.ById[item.variant] or Variants.List[1]
+return def.power * variant.mult * (1 + GameConfig.LevelPowerBonus * (item.level - 1))
+end
+function Formulas.levelCost(item)
+local def = Creatures.ById[item.id]
+local variant = Variants.ById[item.variant] or Variants.List[1]
+return math.floor(def.income * variant.mult * 12 * 1.22 ^ (item.level - 1))
+end
+function Formulas.sellValue(item)
+return math.floor(Formulas.creatureIncome(item) * Rarities.ById[Creatures.ById[item.id].rarity].sell)
+end
+function Formulas.blockOdds(block, luck)
+luck = math.clamp(luck or 1, 1, LuckyBlocks.MaxLuck)
+local list, total, lowest = {}, 0, nil
+for index, rarity in ipairs(Rarities.List) do
+local base = block.odds[rarity.id]
+if base then
+lowest = lowest or index
+local weight = if index == lowest then base else base * luck
+total += weight
+table.insert(list, { rarity = rarity.id, chance = weight })
+end
+end
+for _, entry in ipairs(list) do
+entry.chance = entry.chance / total * 100
+end
+return list
+end
+function Formulas.variantOdds(luck)
+luck = math.clamp(luck or 1, 1, LuckyBlocks.MaxLuck)
+local list, rest = {}, 100
+for i = 2, #Variants.List do
+local variant = Variants.List[i]
+if variant.chance > 0 then
+local chance = variant.chance * luck
+rest -= chance
+table.insert(list, { variant = variant.id, chance = chance })
+end
+end
+table.insert(list, 1, { variant = "Normal", chance = rest })
+return list
+end
+return Formulas
+
+end)
+
+-- ==================== Util/NumberFormat ====================
+define("Util/NumberFormat", function(script)
+local NumberFormat = {}
+local suffixes = { "", "K", "M", "B", "T", "Qa", "Qi", "Sx", "Sp", "Oc", "No", "Dc", "UDc", "DDc", "TDc", "QaDc", "QiDc", "SxDc", "SpDc", "OcDc", "NoDc" }
+function NumberFormat.short(value)
+if type(value) ~= "number" or value ~= value then
+return "0"
+end
+if value < 0 then
+return "-" .. NumberFormat.short(-value)
+end
+if value < 1000 then
+if value < 10 and value % 1 > 0.049 then
+return string.format("%.1f", value)
+end
+return tostring(math.floor(value))
+end
+local group = math.min(math.floor(math.log10(value) / 3 + 1e-12), #suffixes - 1)
+local scaled = value / 1000 ^ group
+if scaled >= 1000 and group < #suffixes - 1 then
+group += 1
+scaled = value / 1000 ^ group
+end
+if scaled >= 1e6 then
+return string.format("%.2e", value)
+end
+local decimals = if scaled < 10 then 2 elseif scaled < 100 then 1 else 0
+local factor = 10 ^ decimals
+local text = string.format("%." .. decimals .. "f", math.floor(scaled * factor + 1e-6) / factor)
+if decimals > 0 then
+text = text:gsub("0+$", ""):gsub("%.$", "")
+end
+return text .. suffixes[group + 1]
+end
+function NumberFormat.money(value)
+return "$" .. NumberFormat.short(value)
+end
+function NumberFormat.percent(value)
+if value >= 10 then
+return string.format("%.1f %%", value)
+elseif value >= 0.1 then
+return string.format("%.2f %%", value)
+end
+return string.format("%.3f %%", value)
+end
+function NumberFormat.time(seconds)
+seconds = math.max(0, math.ceil(seconds))
+local hours = math.floor(seconds / 3600)
+local minutes = math.floor(seconds % 3600 / 60)
+if hours > 0 then
+return string.format("%d h %02d", hours, minutes)
+elseif minutes > 0 then
+return string.format("%d min %02d", minutes, seconds % 60)
+end
+return string.format("%d s", seconds)
+end
+return NumberFormat
+
+end)
+
+-- ==================== Util/RewardText ====================
+define("Util/RewardText", function(script)
+local Config = script.Parent.Parent.Config
+local Creatures = require(Config.Creatures)
+local LuckyBlocks = require(Config.LuckyBlocks)
+local NumberFormat = require(script.Parent.NumberFormat)
+local RewardText = {}
+local boostNames = { income = "Revenus", power = "Entraînement", luck = "Chance" }
+function RewardText.one(reward, incomePerSecond)
+if reward.type == "money" then
+return NumberFormat.money(reward.amount)
+elseif reward.type == "income" then
+return NumberFormat.money(math.max(reward.min or 0, (incomePerSecond or 0) * reward.seconds))
+elseif reward.type == "block" then
+return string.format("%d x %s", reward.amount, LuckyBlocks.ById[reward.id].name)
+elseif reward.type == "boost" then
+return string.format("%s x%s (%d min)", boostNames[reward.kind], tostring(reward.mult):gsub("%.", ","), reward.seconds / 60)
+elseif reward.type == "creature" then
+local variant = if reward.variant and reward.variant ~= "Normal" then " " .. reward.variant else ""
+return Creatures.ById[reward.id].name .. variant
+end
+return "?"
+end
+function RewardText.list(rewards, incomePerSecond)
+local parts = {}
+for _, reward in ipairs(rewards) do
+table.insert(parts, RewardText.one(reward, incomePerSecond))
+end
+return table.concat(parts, " + ")
+end
+return RewardText
+
+end)
+
+-- ==================== Util/Unlocks ====================
+define("Util/Unlocks", function(script)
+local Creatures = require(script.Parent.Parent.Config.Creatures)
+local Unlocks = {}
+function Unlocks.progress(unlock, rebirths, stats, index)
+if not unlock then
+return 1, 1
+elseif unlock.kind == "rebirth" then
+return rebirths, unlock.goal
+elseif unlock.kind == "stat" then
+return stats[unlock.stat] or 0, unlock.goal
+elseif unlock.kind == "creature" then
+return if index[unlock.creature] then 1 else 0, 1
+elseif unlock.kind == "rarity" then
+for id in pairs(index) do
+local def = Creatures.ById[id]
+if def and def.rarity == unlock.rarity then
+return 1, 1
+end
+end
+end
+return 0, 1
+end
+return Unlocks
+
+end)
+
+return root

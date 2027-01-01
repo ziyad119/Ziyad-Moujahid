@@ -59,6 +59,7 @@ local function newBuilder(def, variantId, scale)
 	local palette = paletteFor(def, variantId)
 	local model = Instance.new("Model")
 	model.Name = def.id
+	model.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
 
 	local root = Instance.new("Part")
 	root.Name = "Root"

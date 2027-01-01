@@ -72,6 +72,7 @@ end
 function Kit.model(parent, name)
 	local model = Instance.new("Model")
 	model.Name = name
+	model.ModelStreamingMode = Enum.ModelStreamingMode.Persistent -- toujours visible, même si StreamingEnabled est coché
 	model.Parent = parent
 	return model
 end

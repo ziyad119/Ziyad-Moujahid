@@ -118,8 +118,11 @@ function client.install(game, player)
 	local playerGui = roblox.Instance.new("PlayerGui")
 	playerGui.Name = "PlayerGui"
 	playerGui.Parent = player
-	local gui = game:GetService("StarterGui"):FindFirstChild("SkyFusionUI"):Clone()
-	gui.Parent = playerGui
+	local original = game:GetService("StarterGui"):FindFirstChild("SkyFusionUI")
+	local gui = original and original:Clone() -- absent dans la version à coller
+	if gui then
+		gui.Parent = playerGui
+	end
 	client.gui, client.playerGui = gui, playerGui
 
 	client.running = true
