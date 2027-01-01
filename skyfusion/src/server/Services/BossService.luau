@@ -113,13 +113,13 @@ function BossService.spawn()
 	model.Parent = Workspace
 	model:AddTag("AnimatedCreature")
 	S.EventService.broadcast()
-	S.StateService.notifyAll(Boss.name .. " a volé une Skyfusion ! Va la lui reprendre sur la place !", "event")
+	S.StateService.notifyAll(Boss.name .. " a volé une Skyfusion ! Va la lui reprendre dans son arène !", "event")
 	return true
 end
 
 function BossService.Init(services)
 	S = services
-	nextAt = os.time() + 300
+	nextAt = os.time() + 1500
 	S.SecurityService.handle("HitBoss", { rate = 5, burst = 8 }, BossService.hit)
 	ProximityPromptService.PromptTriggered:Connect(function(prompt, player)
 		if prompt:GetAttribute("Boss") and S.DataService.get(player) and S.SecurityService.allow(player, "boss", 5, 8) then

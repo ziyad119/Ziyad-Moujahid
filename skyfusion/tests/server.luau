@@ -51,6 +51,7 @@ local LuckyBlocks = env.require(Config.LuckyBlocks)
 local PowerShop = env.require(Config.PowerShop)
 local Rebirths = env.require(Config.Rebirths)
 local Zones = env.require(Config.Zones)
+local Mob = env.require(services.MobService)
 local Quests = env.require(Config.Quests)
 local Decorations = env.require(Config.Decorations)
 local Formulas = env.require(shared.Util.Formulas)
@@ -80,29 +81,21 @@ local baseA = Base.baseOf(a)
 check("nom du propriétaire", baseA.Outside.OwnerSign.Sign.Owner.Text == "Base de Joueur101")
 check("créature visible", baseA:FindFirstChild("Creatures") and baseA.Creatures:FindFirstChild("Slot1") ~= nil)
 check("6 places ouvertes", Rebirths.slots(0) == 6)
-check("pas de 2e étage", baseA:FindFirstChild("Floor2") == nil)
+local function slab()
+	return baseA.Ground.Slab.Size
+end
+local startSlab = slab()
+check("base de départ", baseA:GetAttribute("Rebirths") == 0 and startSlab.X >= 50, startSlab)
+check("aucun collecteur", baseA.Outside:FindFirstChild("Collector") == nil)
+check("base libre : en attente d'un joueur", string.find(Base.baseOf(a).Parent.Base2.Outside.OwnerSign.Sign.Income.Text, "En attente", 1, true) ~= nil)
+check("la créature se promène", typeof(baseA.Creatures.Slot1:GetAttribute("RoamCenter")) == "CFrame" and baseA.Creatures.Slot1:GetAttribute("RoamSize").X > 20)
 check("leaderstats", a:FindFirstChild("leaderstats") ~= nil)
 check("position de départ à la base", (a.Character.HumanoidRootPart.CFrame.Position - Base.spawnCFrame(a).Position).Magnitude < 1)
 local before = da.money
 wait(10)
 check("revenus automatiques", da.money > before + 50, da.money - before)
-check("réserve du collecteur", da.reserve > 10, da.reserve)
+check("argent versé directement dans le compte", da.reserve == 0, da.reserve)
 check("revenu de départ 10/s (hors événement)", math.abs(Formulas.creatureIncome({ id = "nuagin", variant = "Normal", level = 1 }) - 10) < 1)
-env.signalOf(baseA.Outside.Collector, "Touched"):Fire(a.Character.HumanoidRootPart)
-wait(0.5)
-check("collecteur vidé", da.reserve < 10, da.reserve)
-local pad = baseA.Outside.Collector
-check("collecteur bien au-dessus du sol", pad.CFrame.Position.Y + pad.Size.X / 2 > 2, pad.CFrame.Position.Y)
-wait(2)
-da.reserve = 500
-before = da.money
-env.signalOf(pad:FindFirstChildOfClass("ClickDetector"), "MouseClick"):Fire(a)
-wait(0.5)
-check("clic sur le collecteur", da.reserve < 100 and da.money >= before + 500, da.reserve)
-da.reserve = 500
-env.signalOf(baseA.Outside.CollectorCoin:FindFirstChildOfClass("ClickDetector"), "MouseClick"):Fire(b)
-wait(0.5)
-check("un clic de B ne vide pas le collecteur de A", da.reserve >= 500, da.reserve)
 
 section("État envoyé au client")
 local state = ask(a, "GetState")
@@ -203,7 +196,7 @@ for _, item in ipairs(PowerShop.List) do
 end
 check("achat unique", not ask(a, "BuyItem", "turbine").ok)
 check("équipement porté", a.Character:FindFirstChild("SkyFusionGear") ~= nil)
-check("bottes", math.abs(a.Character.Humanoid.WalkSpeed - 28) < 0.01, a.Character.Humanoid.WalkSpeed)
+check("bottes", math.abs(a.Character.Humanoid.WalkSpeed - env.require(Config.GameConfig).BaseWalkSpeed * 1.4) < 0.01, a.Character.Humanoid.WalkSpeed)
 check("retirer un équipement", ask(a, "ToggleEquip", "gloves2").ok and da.equipment.hands == nil)
 check("équipement non possédé", not ask(a, "ToggleEquip", "wings3").ok)
 local market = ask(a, "GetMarket")
@@ -253,7 +246,7 @@ check("Lapilion absent des Lucky Blocks", Creatures.ById.lapilion.source == "fus
 da.fusionReadyAt = 0
 check("fusion avec créature volée impossible", not ask(a, "Fuse", { secret[1], secret[2] }).ok)
 
-section("Rebirths et étages")
+section("Rebirths et taille de la base")
 local requirement = ask(a, "Rebirth", 1)
 check("force insuffisante ou accepté", requirement.ok == (da.rebirths == 1))
 for target = da.rebirths + 1, 13 do
@@ -261,16 +254,22 @@ for target = da.rebirths + 1, 13 do
 	da.trainPower = Rebirths.powerRequired(target) * 2
 	Economy.recalculate(a)
 	local kept = countOf(da.creatures)
+	local previousSlab = slab()
 	local answer = ask(a, "Rebirth", target)
 	check("Rebirth " .. target, answer.ok and da.rebirths == target, answer.message)
 	check("créatures conservées", countOf(da.creatures) >= kept)
-	check("étages au Rebirth " .. target, (baseA:FindFirstChild("Floor2") ~= nil) == (target >= 1) and (baseA:FindFirstChild("Floor3") ~= nil) == (target >= 7))
+	if target <= 12 then
+		check("base agrandie au Rebirth " .. target, slab().X > previousSlab.X and slab().Z > previousSlab.Z, slab())
+	else
+		check("taille maximale", slab() == previousSlab)
+	end
 	if target == 1 then
 		check("10 % de l'argent conservé", da.money < Rebirths.cost(1) * 0.2, da.money)
 		check("même numéro refusé", not ask(a, "Rebirth", 1).ok)
 	end
 end
-check("18 places maximum", Rebirths.slots(13) == 18 and baseA:FindFirstChild("Floor4") == nil)
+check("18 places maximum", Rebirths.slots(13) == 18)
+check("les bases ne se touchent pas", slab().X + 4 < Zones.Bases.spacing, slab().X)
 for _ = 1, 18 do
 	Creature.give(a, "solarion", "Normal", 1)
 end
@@ -331,7 +330,7 @@ for _, list in ipairs({ Quests.Login, Quests.AchievementRewards, { Rebirths.Defa
 	end
 end
 
-section("Monde : machines, cristaux, coffres, portails")
+section("Monde : machines, cristaux, coffres, niveaux")
 local tags = game:GetService("CollectionService")
 local root = a.Character.HumanoidRootPart
 local promptService = game:GetService("ProximityPromptService")
@@ -345,7 +344,7 @@ local function prompts(attribute)
 	return list
 end
 local trainable = tags:GetTagged("TrainMachine")
-check("6 machines", #trainable == 6, #trainable)
+check("une machine par base et par niveau", #trainable == 10, #trainable)
 for _, model in ipairs(trainable) do
 	local machine = Zones.MachineById[model:GetAttribute("MachineId")]
 	da.trainPower = math.max(da.trainPower, machine.power)
@@ -358,7 +357,7 @@ for _, model in ipairs(trainable) do
 	check("entraînement " .. machine.id, da.trainPower > training and da.stats.machineSeconds > seconds)
 end
 local chests = prompts("Chest")
-check("4 coffres", #chests == 4, #chests)
+check("5 coffres", #chests == 5, #chests)
 for _, prompt in ipairs(chests) do
 	local id = prompt:GetAttribute("Chest")
 	root.CFrame = env.globals.CFrame.new(prompt.Parent.CFrame.Position + env.globals.Vector3.new(0, 0, 500))
@@ -380,12 +379,43 @@ env.signalOf(promptService, "PromptTriggered"):Fire(crystals[1], a)
 env.signalOf(promptService, "PromptTriggered"):Fire(crystals[1], a)
 wait(1)
 check("cristal récolté une fois", da.stats.crystals == harvested + 1, da.stats.crystals - harvested)
-local portals = prompts("Portal")
-check("portails", #portals >= 8, #portals)
-for _, island in ipairs(Zones.Islands) do
-	check("voyage " .. island.id, ask(a, "Travel", island.id).ok)
-	check("arrivée " .. island.id, (root.CFrame.Position - island.position).Magnitude < 260, (root.CFrame.Position - island.position).Magnitude)
+check("plus aucun portail", #prompts("Portal") == 0)
+check("créatures dans les niveaux", countOf(Mob.list()) == #Zones.List * Zones.Mob.count, countOf(Mob.list()))
+for number, mob in pairs(Mob.list()) do
+	local allowed = false
+	for _, entry in ipairs(mob.zone.mobs) do
+		allowed = allowed or entry[1] == mob.id
+	end
+	check("créature " .. number .. " à sa place", allowed and Zones.at(mob.home) == mob.zone and Creatures.ById[mob.id] ~= nil)
 end
+local function mobOf(zoneId)
+	for number, mob in pairs(Mob.list()) do
+		if mob.zone.id == zoneId then
+			return number, mob
+		end
+	end
+	return nil
+end
+for _, zone in ipairs(Zones.List) do
+	local number, mob = mobOf(zone.id)
+	root.CFrame = env.globals.CFrame.new(mob.home + env.globals.Vector3.new(0, 500, 0))
+	check("trop loin pour frapper " .. zone.id, not ask(a, "HitMob", number).ok and mob.hp == mob.max)
+	root.CFrame = env.globals.CFrame.new(mob.home + env.globals.Vector3.new(3, 3, 0))
+	wait(2)
+	check("assez fort pour rester " .. zone.id, Zones.at(root.CFrame.Position) == zone)
+	local beaten, money, hits = da.stats.mobs or 0, da.money, 0
+	while Mob.list()[number] and hits < 60 do
+		hits += 1
+		ask(a, "HitMob", number)
+	end
+	check("trois coups au minimum " .. zone.id, hits >= Zones.Mob.minHits and Mob.list()[number] == nil, hits)
+	check("récompense " .. zone.id, da.stats.mobs == beaten + 1 and da.money > money)
+	check("battue une seule fois " .. zone.id, not ask(a, "HitMob", number).ok)
+end
+wait(Zones.Mob.respawn + 2)
+check("les créatures reviennent", countOf(Mob.list()) == #Zones.List * Zones.Mob.count, countOf(Mob.list()))
+check("numéro invalide", not ask(a, "HitMob", -1).ok and not ask(a, "HitMob", "1").ok)
+check("dégâts bornés", Mob.damage(0, 400) == 10 and Mob.damage(1e12, 300) == 100)
 check("retour à la base", ask(a, "GoHome").ok)
 check("tous les panneaux", #prompts("Panel") >= 4, #prompts("Panel"))
 
@@ -397,11 +427,12 @@ check("base 2", select(2, Base.baseOf(b)) == 2)
 local mine = next(da.creatures)
 check("B ne peut pas placer la créature de A", not ask(b, "PlaceCreature", mine, 1).ok)
 check("B ne peut pas vendre la créature de A", not ask(b, "SellCreatures", { mine }).ok)
-check("B ne peut pas voyager sans force", not ask(b, "Travel", "volcan").ok)
-da.reserve = 5000
-env.signalOf(baseA.Outside.Collector, "Touched"):Fire(b.Character.HumanoidRootPart)
-wait(0.5)
-check("B ne peut pas vider le collecteur de A", da.reserve >= 5000)
+local lavaNumber, lava = mobOf("volcan")
+local rootB = b.Character.HumanoidRootPart
+rootB.CFrame = env.globals.CFrame.new(lava.home)
+check("B n'est pas assez fort pour frapper", not mocks.request(b, "HitMob", lavaNumber).ok and lava.hp == lava.max)
+wait(2)
+check("B est ramené devant la porte", Zones.at(rootB.CFrame.Position) == nil, rootB.CFrame.Position)
 check("action inconnue", not mocks.request(b, "GiveMoney", 1e9).ok)
 local refused = 0
 for _ = 1, 80 do
@@ -501,8 +532,8 @@ end
 local rares = dp.blocks.Rare or 0
 check("offrir des blocs", admin("blocks", { target = 104, id = "Rare", amount = 3 }).ok and dp.blocks.Rare == rares + 3)
 check("offrir à tout le monde", admin("blocks", { target = 0, id = "Rare", amount = 1 }).ok and dp.blocks.Rare == rares + 4 and (downer.blocks.Rare or 0) >= 1)
-check("mettre les Rebirths", admin("rebirths", { target = 104, amount = 12 }).ok and dp.rebirths == 12 and Base.baseOf(pal):FindFirstChild("Floor3") ~= nil)
-check("redescendre les Rebirths", admin("rebirths", { target = 104, amount = 0 }).ok and dp.rebirths == 0 and Base.baseOf(pal):FindFirstChild("Floor2") == nil)
+check("mettre les Rebirths", admin("rebirths", { target = 104, amount = 12 }).ok and dp.rebirths == 12 and Base.baseOf(pal):GetAttribute("Rebirths") == 12)
+check("redescendre les Rebirths", admin("rebirths", { target = 104, amount = 0 }).ok and dp.rebirths == 0 and Base.baseOf(pal):GetAttribute("Rebirths") == 0)
 for slot in pairs(dp.slots) do
 	check("aucune créature sur une place fermée", tonumber(slot) <= Rebirths.slots(0), slot)
 end
@@ -600,7 +631,7 @@ section("Sauvegarde et rechargement")
 local snapshotMoney, rebirthsA, creaturesA = da.money, da.rebirths, countOf(da.creatures)
 mocks.leave(a)
 wait(4)
-check("base libérée", baseA:GetAttribute("OwnerId") == nil and baseA:FindFirstChild("Floor2") == nil and baseA:FindFirstChild("Creatures") == nil)
+check("base libérée", baseA:GetAttribute("OwnerId") == nil and baseA:GetAttribute("Rebirths") == 0 and slab() == startSlab and baseA:FindFirstChild("Creatures") == nil)
 local saved = mocks.stores.SkyFusion_Players_v1.player_101
 check("profil écrit et verrou libéré", saved ~= nil and saved.session == nil)
 a = mocks.join(101)
@@ -611,18 +642,19 @@ check("Rebirths retrouvés", da.rebirths == rebirthsA)
 check("créatures retrouvées", countOf(da.creatures) == creaturesA, countOf(da.creatures))
 check("code toujours utilisé", not ask(a, "RedeemCode", "SKYFUSION").ok)
 check("créature de départ non redonnée", countOf(da.creatures) == creaturesA)
-check("étages reconstruits", Base.baseOf(a):FindFirstChild("Floor3") ~= nil)
+check("grande base reconstruite", Base.baseOf(a):GetAttribute("Rebirths") == 12)
 
 section("Gains hors ligne")
-local held = da.reserve + da.money
+da.reserve = 5000 -- ancienne sauvegarde avec un collecteur
+local held = da.money
 mocks.leave(a)
 wait(3)
 mocks.timeOffset += 3600
 a = mocks.join(101)
 wait(4)
 da = Data.get(a)
--- Le robot collecteur peut déjà avoir vidé la réserve dans l'argent : on compte les deux.
-local gained = da.reserve + da.money - held
+check("ancien collecteur vidé dans le compte", da.reserve == 0)
+local gained = da.money - held
 check("gains pendant l'absence", gained > Economy.values(a).income * 600, gained)
 
 section("Verrou de session et pannes")

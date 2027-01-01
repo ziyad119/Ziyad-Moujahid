@@ -8,29 +8,29 @@ local Quests = require(Shared.Config.Quests)
 local Events = require(Shared.Config.Events)
 local AdminEvents = require(Shared.Config.AdminEvents)
 local Boss = require(Shared.Config.Boss)
+local Zones = require(Shared.Config.Zones)
 local NumberFormat = require(Shared.Util.NumberFormat)
 local Ui = require(script.Parent.Ui)
 local State = require(script.Parent.State)
 local Net = require(script.Parent.Net)
 local App = require(script.Parent.App)
+local WorldFx = require(script.Parent.WorldFx)
 local Theme = Ui.Theme
 
 local Hud = {}
 
 -- Les gros boutons, puis les petits (de l'autre côté de l'écran sur ordinateur).
+-- Fusion, codes et classements s'ouvrent à leur place sur l'île.
 local menu = {
-	{ id = "Shop", name = "Shop", icon = "shop", color = Theme.pink },
+	{ id = "Shop", name = "Boutique", icon = "shop", color = Theme.pink },
 	{ id = "Creatures", name = "Créatures", icon = "paw", color = Theme.sky },
-	{ id = "Index", name = "Index", icon = "book", color = Color3.fromHex("18B87A") },
-	{ id = "Fusion", name = "Fusion", icon = "fusion", color = Theme.violet },
-	{ id = "Rebirth", name = "Rebirth", icon = "rebirth", color = Theme.gold },
-	{ id = "Decoration", name = "Déco", icon = "brush", color = Theme.orange },
+	{ id = "Index", name = "Index", icon = "book", color = Theme.mint },
+	{ id = "Rebirth", name = "Rebirth", icon = "rebirth", color = Theme.orange },
 }
 local extras = {
+	{ id = "Decoration", name = "Déco", icon = "brush", color = Theme.orange },
 	{ id = "Rewards", name = "Cadeaux", icon = "gift", color = Theme.pink },
 	{ id = "Missions", name = "Missions", icon = "list", color = Theme.violet },
-	{ id = "Codes", name = "Codes", icon = "ticket", color = Theme.mint },
-	{ id = "Leaderboards", name = "Top 100", icon = "podium", color = Theme.gold },
 	{ id = "Settings", name = "Réglages", icon = "gear", color = Theme.grayDark },
 	{ id = "Admin", name = "Admin", icon = "shield", color = Theme.red },
 }
@@ -52,9 +52,11 @@ local function objective()
 	if placed < wanted then
 		return "Pose tes créatures sur ta base", placed / wanted, placed .. " / " .. wanted, "Creatures"
 	elseif (life.upgrades or 0) < 1 then
-		return "Achète un truc au Power Shop", stats.money / 600, NumberFormat.money(stats.money) .. " / $600", "Shop", { Tab = "Power" }
+		return "Achète une amélioration", stats.money / 600, NumberFormat.money(stats.money) .. " / $600", "Shop", { Tab = "Power" }
 	elseif placed < unlocked and stats.rebirths == 0 then
 		return "Remplis ta base", placed / unlocked, placed .. " / " .. unlocked, "Shop", { Tab = "Blocks" }
+	elseif (life.mobs or 0) < 1 then
+		return "Va battre une créature au niveau 1", 0, "0 / 1", "Missions"
 	elseif (life.fusions or 0) < 1 then
 		return "Fusionne deux créatures", 0, "0 / 1", "Fusion"
 	end
@@ -121,10 +123,10 @@ function Hud.build(gui)
 	local powerScale = Ui.new("UIScale", { Parent = power, Scale = 1 })
 	local details = Ui.title(left, "", 18, { Size = UDim2.fromOffset(320, 24), Position = UDim2.fromOffset(6, 130), TextColor3 = Theme.gold })
 
-	-- ===== Objectif : un post-it =====
+	-- ===== Objectif =====
 	local goalBox = Ui.frame(root, { Name = "Goal", Size = UDim2.fromOffset(268, 130), Position = if touch then UDim2.new(0, 12, 0, 50 + 100) else UDim2.fromOffset(16, 62) })
 	Ui.fit(goalBox, 1180, if touch then 640 else 720, { max = 1.2, min = 0.56 })
-	local goal = Ui.frame(goalBox, { Name = "Objective", Size = UDim2.fromOffset(262, 84), BackgroundColor3 = Color3.fromHex("FFE14A"), Corner = 8, Rotation = -1.6, Stroke = { Theme.ink, 4 } })
+	local goal = Ui.frame(goalBox, { Name = "Objective", Size = UDim2.fromOffset(262, 84), BackgroundColor3 = Theme.card, Corner = 14, Stroke = { Theme.line, 3 } })
 	local goalText = Ui.text(goal, "", 17, { Size = UDim2.new(1, -20, 0, 42), Position = UDim2.fromOffset(10, 5), TextWrapped = true })
 	local goalBar = Ui.bar(goal, { Size = UDim2.new(1, -20, 0, 22), Position = UDim2.fromOffset(10, 52), TextSize = 15 }, Theme.mint)
 	Ui.hit(goal, function()
@@ -139,12 +141,11 @@ function Hud.build(gui)
 	local function menuButton(parent, entry, order, size)
 		local box = Ui.frame(parent, { Name = entry.id, LayoutOrder = order })
 		local pop = Ui.new("UIScale", { Parent = box, Scale = 1 })
-		local tilt = if order % 2 == 0 then 2.5 else -2.5
-		local lip = Ui.frame(box, { Size = UDim2.fromOffset(size, size), Position = UDim2.new(0.5, 0, 0, 2), AnchorPoint = Vector2.new(0.5, 0), BackgroundColor3 = entry.color:Lerp(Theme.ink, 0.45), Corner = 24, Rotation = tilt, Stroke = { Theme.ink, 4 } })
-		Ui.frame(lip, { Size = UDim2.new(1, 0, 1, -6), BackgroundColor3 = entry.color, Corner = 24 })
-		Ui.icon(lip, entry.icon, { Size = UDim2.fromScale(0.86, 0.86), Position = UDim2.fromScale(0.5, 0.42), AnchorPoint = Vector2.new(0.5, 0.5), shade = entry.color:Lerp(Theme.ink, 0.5), accent = if entry.color == Theme.gold then Theme.pink else Theme.gold })
+		local lip = Ui.frame(box, { Size = UDim2.fromOffset(size, size), Position = UDim2.new(0.5, 0, 0, 2), AnchorPoint = Vector2.new(0.5, 0), BackgroundColor3 = Theme.wood, Corner = 28, Stroke = { Theme.ink, 3 } })
+		Ui.frame(lip, { Size = UDim2.new(1, -8, 1, -11), Position = UDim2.fromOffset(4, 4), BackgroundColor3 = Theme.card, Corner = 20 })
+		Ui.icon(lip, entry.icon, { Size = UDim2.fromScale(0.72, 0.72), Position = UDim2.fromScale(0.5, 0.43), AnchorPoint = Vector2.new(0.5, 0.5), main = entry.color, shade = entry.color:Lerp(Theme.ink, 0.5), accent = Theme.gold })
 		-- Le nom mord sur le bouton.
-		Ui.title(box, entry.name, if size > 60 then 21 else 17, { Size = UDim2.new(1, 24, 0, 24), Position = UDim2.new(0.5, 0, 0, size - 13), AnchorPoint = Vector2.new(0.5, 0), ZIndex = 4, TextColor3 = Theme.white, TextXAlignment = Enum.TextXAlignment.Center })
+		Ui.title(box, entry.name, if size > 70 then 20 elseif size > 60 then 16 else 17, { Size = UDim2.new(1, 24, 0, 24), Position = UDim2.new(0.5, 0, 0, size - 13), AnchorPoint = Vector2.new(0.5, 0), ZIndex = 4, TextColor3 = Theme.white, TextXAlignment = Enum.TextXAlignment.Center })
 		badges[entry.id] = Ui.chip(box, "", Theme.red, { Size = UDim2.fromOffset(30, 26), Position = UDim2.new(0.5, size * 0.42, 0, -4), AnchorPoint = Vector2.new(0.5, 0), TextSize = 17, ZIndex = 5, Visible = false })
 		local hit = Ui.hit(box, function()
 			App.toggle(entry.id)
@@ -160,7 +161,7 @@ function Hud.build(gui)
 	local admin
 	if touch then
 		-- Téléphone : tout en haut à droite, le pouce gauche et le saut restent libres.
-		local grid = Ui.frame(root, { Name = "Menu", Size = UDim2.fromOffset(4 * 94, 3 * 90), Position = UDim2.new(1, -10, 0, 12), AnchorPoint = Vector2.new(1, 0) })
+		local grid = Ui.frame(root, { Name = "Menu", Size = UDim2.fromOffset(5 * 94, 2 * 90), Position = UDim2.new(1, -10, 0, 12), AnchorPoint = Vector2.new(1, 0) })
 		Ui.fit(grid, 1180, 600, { max = 1.2, min = 0.62 })
 		Ui.grid(grid, 86, 82, 8).HorizontalAlignment = Enum.HorizontalAlignment.Right
 		for i, entry in ipairs(menu) do
@@ -170,13 +171,13 @@ function Hud.build(gui)
 			admin = menuButton(grid, entry, #menu + i, 66)
 		end
 	else
-		local big = Ui.frame(root, { Name = "Menu", Size = UDim2.fromOffset(208, 318), Position = UDim2.new(0, 12, 0.5, 8), AnchorPoint = Vector2.new(0, 0.5) })
+		local big = Ui.frame(root, { Name = "Menu", Size = UDim2.fromOffset(208, 208), Position = UDim2.new(0, 12, 0.5, 8), AnchorPoint = Vector2.new(0, 0.5) })
 		Ui.fit(big, 1180, 720, { max = 1.2, min = 0.58 })
 		Ui.grid(big, 98, 98, 10)
 		for i, entry in ipairs(menu) do
 			menuButton(big, entry, i, 80)
 		end
-		local small = Ui.frame(root, { Name = "Side", Size = UDim2.fromOffset(84, 6 * 84), Position = UDim2.new(1, -12, 0.5, 0), AnchorPoint = Vector2.new(1, 0.5) })
+		local small = Ui.frame(root, { Name = "Side", Size = UDim2.fromOffset(84, 5 * 84), Position = UDim2.new(1, -12, 0.5, 0), AnchorPoint = Vector2.new(1, 0.5) })
 		Ui.fit(small, 1180, 720, { max = 1.2, min = 0.58 })
 		Ui.grid(small, 82, 74, 10)
 		for i, entry in ipairs(extras) do
@@ -186,14 +187,11 @@ function Hud.build(gui)
 	admin.Visible = State.admin == true
 
 	-- ===== Déplacement rapide =====
-	local bottom = Ui.frame(root, { Name = "Quick", Size = UDim2.fromOffset(312, 56), Position = UDim2.new(0.5, 0, 1, -14), AnchorPoint = Vector2.new(0.5, 1) })
+	local bottom = Ui.frame(root, { Name = "Quick", Size = UDim2.fromOffset(160, 56), Position = UDim2.new(0.5, 0, 1, -14), AnchorPoint = Vector2.new(0.5, 1) })
 	Ui.fit(bottom, 1180, if touch then 600 else 720, { max = 1.2, min = 0.58 })
 	Ui.list(bottom, 12, true, { HorizontalAlignment = Enum.HorizontalAlignment.Center })
 	Ui.button(bottom, { text = "Ma base", style = "mint", size = UDim2.fromOffset(140, 54), textSize = 25, order = 1, onClick = function()
 		Net.call("GoHome")
-	end })
-	Ui.button(bottom, { text = "Îles", style = "sky", size = UDim2.fromOffset(110, 54), textSize = 25, order = 2, onClick = function()
-		App.toggle("Travel")
 	end })
 
 	-- ===== Événement =====
@@ -204,6 +202,10 @@ function Hud.build(gui)
 	local abuse = Ui.frame(banner, { Name = "Abuse", Size = UDim2.new(1, 0, 0, 104), Position = UDim2.fromOffset(0, 60) })
 	Ui.grid(abuse, 204, 28, 8).HorizontalAlignment = Enum.HorizontalAlignment.Center
 	local abuseChips = {}
+
+	local zoneBox = Ui.frame(root, { Name = "Zone", Size = UDim2.fromOffset(330, 42), Position = UDim2.new(0.5, 0, 1, -78), AnchorPoint = Vector2.new(0.5, 1), BackgroundColor3 = Theme.wood, Corner = 16, Stroke = { Theme.ink, 3 }, Visible = false })
+	Ui.fit(zoneBox, 1180, if touch then 600 else 720, { max = 1.2, min = 0.58 })
+	local zoneText = Ui.title(zoneBox, "", 23, { Size = UDim2.fromScale(1, 1), TextColor3 = Theme.card, TextXAlignment = Enum.TextXAlignment.Center })
 
 	-- ===== Boss =====
 	local bossBox = Ui.frame(root, { Name = "Boss", Size = UDim2.fromOffset(460, 76), Position = UDim2.new(0.5, if touch then -60 else 0, 1, if touch then -112 else -176), AnchorPoint = Vector2.new(0.5, 1), Visible = false })
@@ -237,7 +239,15 @@ function Hud.build(gui)
 		bannerTitle.Text = if event then event.desc .. " !" else ""
 		bannerTitle.Visible = event ~= nil
 		bannerTitle.TextColor3 = if event then event.color:Lerp(Theme.white, 0.25) else Theme.white
-		bannerText.Text = if event then NumberFormat.time(remaining) else "Événement dans " .. NumberFormat.time(remaining)
+		bannerText.Text = if event then NumberFormat.time(remaining) elseif remaining <= 300 then "Événement dans " .. NumberFormat.time(remaining) else ""
+		bannerText.Visible = bannerText.Text ~= ""
+		-- Le niveau où se trouve le joueur.
+		local position = WorldFx.characterPosition()
+		local zone = position and Zones.at(position)
+		zoneBox.Visible = zone ~= nil
+		if zone then
+			zoneText.Text = "Niveau " .. zone.level .. " : " .. zone.name
+		end
 		local running = {}
 		for _, entry in ipairs(State.live.events) do
 			if entry.expires > now then

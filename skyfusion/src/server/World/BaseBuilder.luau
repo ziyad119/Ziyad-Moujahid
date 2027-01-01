@@ -1,6 +1,7 @@
 --[[
-	BaseBuilder : construit une base étage par étage et applique son style.
-	Repère local : l'avant de la base est -Z. Trois étages maximum, six plateformes par étage.
+	BaseBuilder : construit une base ouverte (aucun mur, aucune porte) et applique son style.
+	Repère local : l'origine est au milieu de la façade, l'avant est -Z, la base s'étend vers +Z.
+	Elle s'élargit et s'allonge à chaque Rebirth ; les créatures s'y promènent librement.
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("SkyFusion")
@@ -14,106 +15,199 @@ local V3 = Vector3.new
 local CF = CFrame.new
 local ANG = CFrame.Angles
 local rad = math.rad
+local M = Enum.Material
+local hex = Kit.hex
 
-BaseBuilder.Width = 58
-BaseBuilder.Depth = 44
-BaseBuilder.FloorHeight = 17
-local W, D, H = BaseBuilder.Width, BaseBuilder.Depth, BaseBuilder.FloorHeight
+BaseBuilder.FloorY = 1.3
+local Y = BaseBuilder.FloorY
+local LEAF, LEAF_LIGHT, EARTH = hex("4C9A3F"), hex("7CC655"), hex("5B3A26")
 
-local padSpots = { { -18, -8 }, { 0, -8 }, { 18, -8 }, { -18, 11 }, { 0, 11 }, { 18, 11 } }
-
-local function floorY(floor)
-	return 1 + (floor - 1) * H
+-- Zone où les créatures se promènent : centre et taille (repère monde pour le centre).
+function BaseBuilder.roam(origin, rebirths)
+	local width, depth = Rebirths.baseSize(rebirths)
+	local back = if rebirths >= 4 then 16 else 8 -- la fontaine reste libre
+	local length = depth - 6 - back
+	return origin * CF(0, Y, 6 + length / 2), V3(width - 16, 0, length)
 end
 
--- Position (repère monde) où poser la créature d'un emplacement.
-function BaseBuilder.slotCFrame(origin, slot)
-	local floor = math.ceil(slot / 6)
-	local spot = padSpots[(slot - 1) % 6 + 1]
-	return origin * CF(spot[1], floorY(floor) + 1.35, spot[2])
+-- Là où une créature apparaît avant de partir se promener.
+function BaseBuilder.slotCFrame(origin, slot, rebirths)
+	local center, size = BaseBuilder.roam(origin, rebirths)
+	local column, row = (slot - 1) % 3 - 1, math.floor((slot - 1) / 3)
+	local rows = math.ceil(Rebirths.slots(rebirths) / 3)
+	return center * CF(column * size.X * 0.34, 0, ((row + 0.5) / rows - 0.5) * size.Z)
 end
 
-local function buildPad(model, origin, slot)
-	local cf = BaseBuilder.slotCFrame(origin, slot)
-	local pad = Kit.disc(model, cf * CF(0, -0.68, 0), 10, 1.35, Kit.hex("6E6A78"), Enum.Material.Cobblestone, { name = "Pad_" .. slot, deco = "Platform" })
-	pad:SetAttribute("Slot", slot)
-	Kit.tag(pad, "CreaturePad")
-	Kit.disc(model, cf * CF(0, -0.02, 0), 8.6, 0.12, Kit.hex("FF4B3E"), Enum.Material.SmoothPlastic, { name = "PadGlow_" .. slot, deco = "Trim", collide = false, shadow = false })
-	Kit.disc(model, cf * CF(0, 0.03, 0), 7.6, 0.14, Kit.hex("6E6A78"), Enum.Material.Cobblestone, { name = "PadTop_" .. slot, deco = "Platform", collide = false, shadow = false })
-	return pad
+local function bush(parent, cf, scale)
+	Kit.egg(parent, cf, V3(3.4, 2.6, 3) * scale, LEAF, { collide = false })
+	Kit.egg(parent, cf * CF(0.9 * scale, 0.5 * scale, 0.3 * scale), V3(2.2, 1.9, 2.1) * scale, LEAF_LIGHT, { collide = false, shadow = false })
 end
 
-local function buildStairs(model, origin, floor)
-	-- Escalier extérieur : à droite pour le 2e étage, à gauche pour le 3e.
-	local side = if floor == 2 then 1 else -1
-	local bottom, top = floorY(floor - 1), floorY(floor)
-	local x = side * (W / 2 + 4.6)
-	local startZ, endZ = -D / 2, D / 2 - 9
-	local steps = 14
-	local run = (endZ - startZ) / steps
-	for i = 1, steps do
-		local y = bottom + (top - bottom) * i / steps
-		local z = startZ + run * (i - 0.5)
-		Kit.block(model, origin * CF(x, y - 0.35, z), V3(8, 0.7, run + 0.3), Kit.hex("E0AE6C"), Enum.Material.WoodPlanks, { deco = "Stairs", collide = false })
-	end
-	local length = math.sqrt((endZ - startZ) ^ 2 + (top - bottom) ^ 2)
-	local slope = math.atan2(top - bottom, endZ - startZ)
-	Kit.block(model, origin * CF(x, (bottom + top) / 2 - 0.35, (startZ + endZ) / 2) * ANG(-slope, 0, 0), V3(8, 0.7, length + 0.6), Color3.new(1, 1, 1), nil, { name = "Ramp", alpha = 1, shadow = false })
-	Kit.block(model, origin * CF(x, top - 0.5, (endZ + D / 2) / 2), V3(8.4, 1, D / 2 - endZ), Kit.hex("E0AE6C"), Enum.Material.WoodPlanks, { deco = "Stairs" })
-	-- Rampes.
-	for _, offset in ipairs({ -4, 4 }) do
-		Kit.block(model, origin * CF(x + offset, (bottom + top) / 2 + 2.6, (startZ + endZ) / 2) * ANG(-slope, 0, 0), V3(0.4, 0.4, length), Kit.hex("FF4B3E"), Enum.Material.SmoothPlastic, { deco = "Trim", shadow = false, collide = false })
-	end
-	for i = 0, 3 do
-		local t = i / 3
-		for _, offset in ipairs({ -4, 4 }) do
-			Kit.block(model, origin * CF(x + offset, bottom + (top - bottom) * t + 1.4, startZ + (endZ - startZ) * t), V3(0.4, 2.8, 0.4), Kit.hex("9A5B32"), Enum.Material.Wood, { deco = "Wall", collide = false })
+-- Jardinière en pierre avec buissons et fleurs. Longueur suivant X.
+local function planter(parent, cf, length)
+	Kit.block(parent, cf * CF(0, 0.9, 0), V3(length, 1.8, 3.4), hex("8D8698"), M.Brick, { deco = "Platform", shade = 0.12 })
+	Kit.block(parent, cf * CF(0, 1.9, 0), V3(length + 0.5, 0.45, 3.9), hex("6E6A78"), M.Cobblestone, { deco = "Platform" })
+	Kit.block(parent, cf * CF(0, 2.1, 0), V3(length - 0.7, 0.3, 2.7), EARTH, M.Ground, { collide = false, shadow = false })
+	local count = math.max(2, math.floor(length / 3.4))
+	for i = 1, count do
+		local x = (i - 0.5) / count * (length - 1.4) - (length - 1.4) / 2
+		if i % 2 == 1 then
+			bush(parent, cf * CF(x, 2.8, 0) * ANG(0, i, 0), 0.9 + (i % 3) * 0.08)
+		else
+			for j = -1, 1 do
+				local flower = cf * CF(x + j * 0.8, 2.2, (j % 2) * 0.9 - 0.4)
+				Kit.block(parent, flower * CF(0, 0.6, 0), V3(0.18, 1.3, 0.18), LEAF, nil, { collide = false, shadow = false })
+				Kit.ball(parent, flower * CF(0, 1.35, 0), 0.95, hex("FF4B3E"), nil, { deco = "Flower", shade = j * 0.15, collide = false, shadow = false })
+			end
 		end
 	end
-	-- Poteaux sous le palier.
-	Kit.block(model, origin * CF(x, top / 2 - 0.5, D / 2 - 2), V3(2, top - 1, 2), Kit.hex("9A5B32"), Enum.Material.Wood, { deco = "Wall" })
 end
 
-function BaseBuilder.buildFloor(parent, origin, floor)
-	local model = Kit.model(parent, "Floor" .. floor)
-	local y = floorY(floor)
-	Kit.block(model, origin * CF(0, y - 0.6, 0), V3(W, 1.2, D), Kit.hex("D69C5A"), Enum.Material.WoodPlanks, { name = "Slab", deco = "Floor" })
-	-- Liseré autour de la dalle.
-	for _, side in ipairs({ -1, 1 }) do
-		Kit.block(model, origin * CF(0, y - 0.5, side * (D / 2 + 0.2)), V3(W + 0.8, 0.6, 0.4), Kit.hex("FF4B3E"), Enum.Material.SmoothPlastic, { deco = "Trim", collide = false, shadow = false })
-		Kit.block(model, origin * CF(side * (W / 2 + 0.2), y - 0.5, 0), V3(0.4, 0.6, D), Kit.hex("FF4B3E"), Enum.Material.SmoothPlastic, { deco = "Trim", collide = false, shadow = false })
-	end
-	-- Mur du fond avec trois niches.
-	local wall = Kit.hex("9A5B32")
-	Kit.block(model, origin * CF(0, y + (H - 1.2) / 2, D / 2 - 0.7), V3(W, H - 1.2, 1.4), wall, Enum.Material.Wood, { deco = "Wall" })
-	for _, x in ipairs({ -18, 0, 18 }) do
-		Kit.block(model, origin * CF(x, y + 7.2, D / 2 - 1.6), V3(12.5, 11, 0.4), Kit.hex("D69C5A"), Enum.Material.WoodPlanks, { deco = "Floor", collide = false })
-		Kit.block(model, origin * CF(x, y + 13, D / 2 - 1.65), V3(12.5, 0.5, 0.5), Kit.hex("FF4B3E"), Enum.Material.SmoothPlastic, { deco = "Trim", collide = false, shadow = false })
-	end
-	-- Colonnes et garde-corps.
-	for _, side in ipairs({ -1, 1 }) do
-		for _, z in ipairs({ -D / 2 + 1.3, 1, D / 2 - 1.3 }) do
-			Kit.block(model, origin * CF(side * (W / 2 - 1.3), y + (H - 1.2) / 2, z), V3(2, H - 1.2, 2), wall, Enum.Material.Wood, { deco = "Wall" })
+local function lampPost(parent, cf)
+	Kit.block(parent, cf * CF(0, 0.6, 0), V3(2.4, 1.2, 2.4), hex("6E6A78"), M.Cobblestone, { deco = "Platform" })
+	Kit.block(parent, cf * CF(0, 6.4, 0), V3(0.9, 11, 0.9), hex("7A4A2A"), M.Wood, { deco = "Wall" })
+	Kit.block(parent, cf * CF(0, 11.6, 0), V3(2.5, 0.4, 2.5), hex("7A4A2A"), M.Wood, { deco = "Wall", shade = -0.2, collide = false })
+	local lamp = Kit.block(parent, cf * CF(0, 12.8, 0), V3(1.7, 2, 1.7), hex("FFE2A0"), M.Neon, { name = "Lamp", deco = "Light", collide = false, shadow = false })
+	Kit.block(parent, cf * CF(0, 14.1, 0), V3(2.9, 0.6, 2.9), hex("7A4A2A"), M.Wood, { deco = "Wall", shade = -0.2, collide = false })
+	Kit.block(parent, cf * CF(0, 14.6, 0), V3(1.5, 0.6, 1.5), hex("7A4A2A"), M.Wood, { deco = "Wall", collide = false })
+	Kit.light(lamp, hex("FFE2A0"), 24, 0.9)
+end
+
+-- Guirlande de fanions qui pend entre deux points.
+local function garland(parent, from, to)
+	local length = (to - from).Magnitude
+	local count = math.floor(length / 3)
+	local look = CFrame.lookAt(from, to) - from
+	local previous = from
+	for i = 1, count do
+		local t = i / count
+		local point = from:Lerp(to, t) - V3(0, math.sin(t * math.pi) * length * 0.07, 0)
+		Kit.block(parent, CFrame.lookAt(previous:Lerp(point, 0.5), point), V3(0.14, 0.14, (point - previous).Magnitude + 0.1), hex("F4EAD5"), nil, { collide = false, shadow = false })
+		if i < count then
+			Kit.block(parent, CF(point - V3(0, 0.75, 0)) * look * ANG(rad(45), 0, 0), V3(0.12, 1.15, 1.15), hex("FF4B3E"), M.Fabric, { deco = "Flower", shade = (i % 3 - 1) * 0.35, collide = false, shadow = false })
 		end
-		-- Le fond des côtés reste ouvert pour accéder aux escaliers.
-		Kit.block(model, origin * CF(side * (W / 2 - 1), y + 1.5, -4.5), V3(0.7, 3, D - 14), wall, Enum.Material.Wood, { deco = "Wall" })
-		Kit.block(model, origin * CF(side * (W / 2 - 1), y + 3.2, -4.5), V3(1, 0.4, D - 14), Kit.hex("FF4B3E"), Enum.Material.SmoothPlastic, { deco = "Trim", collide = false, shadow = false })
-		-- Poutres hautes.
-		Kit.block(model, origin * CF(side * (W / 2 - 1.3), y + H - 1.9, 0), V3(1.6, 1.4, D), wall, Enum.Material.Wood, { deco = "Wall" })
-		-- Lampes.
-		local lamp = Kit.ball(model, origin * CF(side * 9, y + H - 3.4, D / 2 - 3), 1.8, Kit.hex("FFE2A0"), Enum.Material.Neon, { name = "Lamp", deco = "Light", collide = false, shadow = false })
-		Kit.light(lamp, Kit.hex("FFE2A0"), 26, 1.1)
+		previous = point
 	end
-	Kit.block(model, origin * CF(0, y + H - 1.9, -D / 2 + 1.3), V3(W, 1.4, 1.6), wall, Enum.Material.Wood, { deco = "Wall" })
-	if floor >= 2 then
-		Kit.block(model, origin * CF(0, y + 1.6, -D / 2 + 0.6), V3(W - 4, 3, 0.4), Kit.hex("FFE2A0"), Enum.Material.Glass, { alpha = 0.6 })
-		Kit.block(model, origin * CF(0, y + 3.3, -D / 2 + 0.6), V3(W - 4, 0.4, 0.7), Kit.hex("FF4B3E"), Enum.Material.SmoothPlastic, { deco = "Trim", collide = false, shadow = false })
-		buildStairs(model, origin, floor)
+end
+
+local function bench(parent, cf)
+	for _, x in ipairs({ -2.6, 2.6 }) do
+		Kit.block(parent, cf * CF(x, 0.8, 0), V3(0.6, 1.6, 2), hex("6E6A78"), M.Cobblestone, { deco = "Platform" })
 	end
-	for i = 1, 6 do
-		buildPad(model, origin, (floor - 1) * 6 + i)
+	for i = 0, 2 do
+		Kit.block(parent, cf * CF(0, 1.75, -0.75 + i * 0.75), V3(7, 0.3, 0.62), hex("B9774A"), M.Wood, { deco = "Floor", shade = -0.1 })
+		if i < 2 then
+			Kit.block(parent, cf * CF(0, 2.6 + i * 0.85, 1.25) * ANG(rad(8), 0, 0), V3(7, 0.62, 0.3), hex("B9774A"), M.Wood, { deco = "Floor", shade = -0.1 })
+		end
+	end
+end
+
+local function fountain(parent, cf)
+	local water = hex("4FC3FF")
+	Kit.disc(parent, cf * CF(0, 0.9, 0), 12.5, 1.8, hex("8D8698"), M.Brick, { deco = "Platform", shade = 0.1 })
+	Kit.disc(parent, cf * CF(0, 1.9, 0), 13.2, 0.5, hex("6E6A78"), M.Cobblestone, { deco = "Platform" })
+	Kit.disc(parent, cf * CF(0, 2.2, 0), 11, 0.3, water, M.Glass, { alpha = 0.2, collide = false, shadow = false })
+	Kit.disc(parent, cf * CF(0, 3.8, 0), 2, 4, hex("8D8698"), M.Cobblestone, { deco = "Platform" })
+	Kit.disc(parent, cf * CF(0, 5.7, 0), 6, 0.8, hex("8D8698"), M.Cobblestone, { deco = "Platform", shade = 0.15 })
+	Kit.disc(parent, cf * CF(0, 6.2, 0), 5.2, 0.3, water, M.Glass, { alpha = 0.2, collide = false, shadow = false })
+	local jet = Kit.ball(parent, cf * CF(0, 7, 0), 1.3, hex("DDF5FF"), M.Glass, { alpha = 0.3, collide = false, shadow = false })
+	Kit.particles(jet, { color = hex("C9EEFF"), rate = 26, size = 0.45, speed = 11, life = 1.3, spread = 16, accel = V3(0, -26, 0), light = 0.3 })
+end
+
+-- Construit tout le sol et le décor pour un nombre de Rebirths donné.
+function BaseBuilder.buildGround(base, rebirths)
+	local previous = base:FindFirstChild("Ground")
+	if previous then
+		previous:Destroy()
+	end
+	local origin = base:GetAttribute("Origin")
+	local W, D = Rebirths.baseSize(rebirths)
+	local model = Kit.model(base, "Ground")
+	base:SetAttribute("Rebirths", rebirths)
+	-- Dalle : bordure de pierre puis plancher.
+	Kit.block(model, origin * CF(0, 0.5, D / 2), V3(W + 4, 1, D + 4), hex("6E6A78"), M.Cobblestone, { deco = "Platform" })
+	Kit.block(model, origin * CF(0, Y - 0.4, D / 2), V3(W, 0.8, D), hex("D69C5A"), M.WoodPlanks, { name = "Slab", deco = "Floor" })
+	-- Grandes dalles en damier, posées sur le plancher.
+	local columns, rows = math.floor((W - 6) / 8 / 2) * 2 + 1, math.floor((D - 6) / 8)
+	local sizeX, sizeZ = (W - 6) / columns, (D - 6) / rows
+	for column = 1, columns do
+		for row = 1, rows do
+			local middle = column == (columns + 1) / 2
+			Kit.block(model, origin * CF(-(W - 6) / 2 + (column - 0.5) * sizeX, Y + 0.02, 3 + (row - 0.5) * sizeZ), V3(sizeX - 0.25, 0.16, sizeZ - 0.25), hex("E0AE6C"), M.WoodPlanks, { deco = if middle then "Stairs" else "Floor", shade = if middle then 0 elseif (column + row) % 2 == 0 then 0.1 else -0.07, collide = false, shadow = false })
+		end
+	end
+	-- Deux marches devant.
+	Kit.block(model, origin * CF(0, 0.3, -3.6), V3(24, 0.6, 3.4), hex("E0AE6C"), M.WoodPlanks, { deco = "Stairs" })
+	Kit.block(model, origin * CF(0, 0.55, -2), V3(21, 1.1, 2.4), hex("E0AE6C"), M.WoodPlanks, { deco = "Stairs", shade = 0.08 })
+	-- Jardinières : au fond et sur les côtés, avec des passages entre elles.
+	local backCount = math.floor((W - 12) / 15)
+	for i = 1, backCount do
+		planter(model, origin * CF((i - (backCount + 1) / 2) * 15, Y - 0.2, D - 2.6), 11)
+	end
+	local sideCount = math.floor((D - 12) / 17)
+	for _, side in ipairs({ -1, 1 }) do
+		for i = 1, sideCount do
+			planter(model, origin * CF(side * (W / 2 - 2.6), Y - 0.2, 6 + (i - 0.5) * (D - 12) / sideCount) * ANG(0, rad(90), 0), 10)
+		end
+		lampPost(model, origin * CF(side * (W / 2 - 1.8), Y - 0.2, 1.8))
+		lampPost(model, origin * CF(side * (W / 2 - 1.8), Y - 0.2, D - 1.8))
+		if rebirths >= 2 then
+			bench(model, origin * CF(side * (W / 2 - 9), Y, 4) * ANG(0, rad(180 + side * 18), 0))
+		end
+	end
+	local function top(x, z)
+		return (origin * CF(x, Y + 13, z)).Position
+	end
+	local right = W / 2 - 1.8
+	garland(model, top(-right, D - 1.8), top(right, D - 1.8))
+	if rebirths >= 1 then
+		garland(model, top(-right, 1.8), top(-right, D - 1.8))
+		garland(model, top(right, 1.8), top(right, D - 1.8))
+	end
+	if rebirths >= 4 then
+		fountain(model, origin * CF(0, Y - 0.2, D - 11.5))
+	end
+	if rebirths >= 8 then
+		-- Grands drapeaux au fond.
+		for _, side in ipairs({ -1, 1 }) do
+			local pole = origin * CF(side * W * 0.27, Y, D - 2.6)
+			Kit.disc(model, pole * CF(0, 11, 0), 0.8, 22, hex("7A4A2A"), M.Wood, { deco = "Wall" })
+			Kit.ball(model, pole * CF(0, 22.4, 0), 1.6, hex("FFC93C"), M.Foil, { collide = false })
+			for i = 0, 3 do
+				Kit.block(model, pole * CF(-side * (1.6 + i * 2), 18.6 - i * 0.25, math.sin(i * 1.4) * 0.5) * ANG(0, rad(math.cos(i * 1.4) * 14), 0), V3(2.15, 5.4, 0.25), hex("FF4B3E"), M.Fabric, { deco = "Flower", shade = if i % 2 == 0 then 0 else 0.3, collide = false })
+			end
+		end
 	end
 	return model
+end
+
+-- Petit coin d'entraînement : un sac de frappe sur un tapis.
+local function training(parent, cf)
+	local model = Kit.model(parent, "Machine_anneau")
+	Kit.disc(model, cf * CF(0, 0.3, 0), 13, 0.6, hex("7A4A2A"), M.WoodPlanks)
+	local plate = Kit.disc(model, cf * CF(0, 0.65, 0), 11, 0.3, hex("C8463A"), M.Fabric, { name = "Plate" })
+	Kit.disc(model, cf * CF(0, 0.72, 0), 7, 0.3, hex("F4EAD5"), M.Fabric, { collide = false, shadow = false })
+	Kit.block(model, cf * CF(0, 5, 4.4), V3(0.9, 9.4, 0.9), hex("7A4A2A"), M.Wood)
+	Kit.block(model, cf * CF(0, 9.3, 2.4), V3(0.8, 0.8, 5), hex("7A4A2A"), M.Wood)
+	Kit.block(model, cf * CF(0, 7.7, 3.5) * ANG(rad(-45), 0, 0), V3(0.6, 0.6, 3.2), hex("7A4A2A"), M.Wood, { collide = false })
+	Kit.disc(model, cf * CF(0, 8.3, 0.4), 0.2, 1.6, hex("B8BDC9"), M.Metal, { collide = false })
+	Kit.disc(model, cf * CF(0, 5.4, 0.4), 2.6, 4.4, hex("B5352B"), M.Fabric)
+	for _, y in ipairs({ 3.4, 5.4, 7.4 }) do
+		Kit.disc(model, cf * CF(0, y, 0.4), 2.75, 0.4, hex("3A2317"), nil, { collide = false })
+	end
+	for _, side in ipairs({ -1, 1 }) do -- haltères posés par terre
+		local bar = cf * CF(side * 4, 1.3, -2.4) * ANG(0, rad(side * 25), 0)
+		Kit.part(model, { cf = bar, size = V3(2.4, 0.35, 0.35), shape = Enum.PartType.Cylinder, color = hex("B8BDC9"), material = M.Metal, collide = false })
+		for _, x in ipairs({ -1, 1 }) do
+			Kit.part(model, { cf = bar * CF(x, 0, 0), size = V3(0.6, 1.3, 1.3), shape = Enum.PartType.Cylinder, color = hex("3B3F4C"), material = M.Metal, collide = false })
+		end
+	end
+	model.PrimaryPart = plate
+	model:SetAttribute("MachineId", "anneau")
+	Kit.tag(model, "TrainMachine")
+	local tag = Kit.billboard(plate, 10, 3, 11.5, 70)
+	Kit.label(tag, { text = "ENTRAÎNE-TOI", size = UDim2.fromScale(1, 0.55) })
+	Kit.label(tag, { text = "+1 force/s", size = UDim2.fromScale(1, 0.42), position = UDim2.fromScale(0, 0.56), color = hex("FFD34D") })
 end
 
 function BaseBuilder.build(parent, origin, index)
@@ -123,73 +217,29 @@ function BaseBuilder.build(parent, origin, index)
 	Kit.tag(base, "PlayerBase")
 
 	local outside = Kit.model(base, "Outside")
-	-- Allée, panneau du propriétaire, collecteur, socle de statue.
-	Kit.block(outside, origin * CF(0, 0.2, -D / 2 - 9), V3(16, 0.4, 19), Kit.hex("D69C5A"), Enum.Material.WoodPlanks, { deco = "Floor" })
+	Kit.block(outside, origin * CF(0, 0.12, -14), V3(18, 0.5, 20), hex("E0AE6C"), M.WoodPlanks, { deco = "Stairs", shade = -0.05 })
+	-- Portique d'entrée avec le nom du propriétaire. Rien ne ferme le passage.
 	for _, side in ipairs({ -1, 1 }) do
-		Kit.block(outside, origin * CF(side * 14, 8.5, -D / 2 - 1.4), V3(1.4, 17, 1.4), Kit.hex("9A5B32"), Enum.Material.Wood, { deco = "Wall" })
+		local post = origin * CF(side * 14.5, 0, -1)
+		Kit.block(outside, post * CF(0, 1.4, 0), V3(3.6, 2.8, 3.6), hex("6E6A78"), M.Cobblestone, { deco = "Platform" })
+		Kit.block(outside, post * CF(0, 9.4, 0), V3(1.9, 14, 1.9), hex("9A5B32"), M.Wood, { deco = "Wall" })
+		Kit.block(outside, post * CF(0, 16.8, 0), V3(2.8, 1, 2.8), hex("9A5B32"), M.Wood, { deco = "Wall", shade = -0.2, collide = false })
+		Kit.ball(outside, post * CF(0, 18.1, 0), 2, hex("FFE2A0"), M.Neon, { deco = "Light", collide = false, shadow = false })
+		Kit.block(outside, post * CF(-side * 2, 12.3, 0) * ANG(0, 0, rad(side * 45)), V3(0.8, 4.6, 0.8), hex("9A5B32"), M.Wood, { deco = "Wall", collide = false })
 	end
-	local board = Kit.block(outside, origin * CF(0, 15.2, -D / 2 - 1.6), V3(31, 6.4, 1), Kit.hex("1B2050"), nil, { name = "OwnerSign" })
-	Kit.block(outside, origin * CF(0, 18.7, -D / 2 - 1.6), V3(32, 0.6, 1.4), Kit.hex("FF4B3E"), Enum.Material.SmoothPlastic, { deco = "Trim", collide = false })
-	Kit.block(outside, origin * CF(0, 11.7, -D / 2 - 1.6), V3(32, 0.6, 1.4), Kit.hex("FF4B3E"), Enum.Material.SmoothPlastic, { deco = "Trim", collide = false })
+	local board = Kit.block(outside, origin * CF(0, 16.4, -1.2), V3(28.4, 6, 0.9), hex("2E1C12"), M.Wood, { name = "OwnerSign" })
+	for _, y in ipairs({ 13.3, 19.5 }) do
+		Kit.block(outside, origin * CF(0, y, -1.2), V3(29.6, 0.8, 1.5), hex("FF4B3E"), M.SmoothPlastic, { deco = "Trim", collide = false })
+	end
 	local gui = Kit.sign(board, Enum.NormalId.Front, 30)
 	Kit.label(gui, { name = "Owner", text = "Base libre", size = UDim2.fromScale(0.94, 0.5), position = UDim2.fromScale(0.03, 0.06) })
-	Kit.label(gui, { name = "Income", text = "En attente d'un joueur", size = UDim2.fromScale(0.94, 0.32), position = UDim2.fromScale(0.03, 0.6), color = Color3.fromRGB(255, 211, 77) })
+	Kit.label(gui, { name = "Income", text = "En attente d'un joueur…", size = UDim2.fromScale(0.94, 0.32), position = UDim2.fromScale(0.03, 0.6), color = Color3.fromRGB(255, 211, 77) })
 
-	-- Collecteur : une machine bien visible sur deux marches. On peut marcher dessus ou cliquer dessus.
-	local spot = origin * CF(21, 0, -D / 2 - 12)
-	Kit.disc(outside, spot * CF(0, 0.4, 0), 15, 0.8, Kit.hex("9A5B32"), Enum.Material.WoodPlanks, { name = "CollectorStep", deco = "Stairs" })
-	Kit.disc(outside, spot * CF(0, 0.8, 0), 12, 1.6, Kit.hex("6E6A78"), Enum.Material.Cobblestone, { name = "CollectorBase", deco = "Platform" })
-	local pad = Kit.disc(outside, spot * CF(0, 1.9, 0), 9.4, 0.9, Color3.fromRGB(61, 220, 132), Enum.Material.Neon, { name = "Collector", touch = true })
-	Kit.block(outside, spot * CF(0, 2.6, 6.2), V3(1.4, 5.2, 1.4), Kit.hex("9A5B32"), Enum.Material.Wood, { deco = "Wall" })
-	local coin = spot * CF(0, 7, 6.2) * ANG(0, rad(90), 0)
-	local coinParts = {
-		Kit.part(outside, { name = "CollectorCoin", cf = coin, size = V3(0.9, 5.4, 5.4), shape = Enum.PartType.Cylinder, color = Kit.hex("E89B12"), collide = false }),
-		Kit.part(outside, { name = "CollectorCoin", cf = coin, size = V3(1.1, 4.4, 4.4), shape = Enum.PartType.Cylinder, color = Kit.hex("FFCB2E"), collide = false }),
-	}
-	table.insert(coinParts, pad)
-	for _, part in ipairs(coinParts) do
-		local click = Instance.new("ClickDetector")
-		click.MaxActivationDistance = 40
-		click.Parent = part
-	end
-	Kit.tag(pad, "Collector")
-	local tag = Kit.billboard(pad, 12, 4.8, 11, 110)
-	Kit.label(tag, { name = "Title", text = "COLLECTEUR", size = UDim2.fromScale(1, 0.4) })
-	Kit.label(tag, { name = "Amount", text = "$0", size = UDim2.fromScale(1, 0.58), position = UDim2.fromScale(0, 0.42), color = Color3.fromRGB(125, 255, 170) })
-
-	Kit.disc(outside, origin * CF(-21, 0.9, -D / 2 - 11), 9, 1.8, Kit.hex("6E6A78"), Enum.Material.Cobblestone, { name = "StatueBase", deco = "Platform" })
-	Kit.disc(outside, origin * CF(-21, 1.9, -D / 2 - 11), 7.6, 0.3, Kit.hex("FF4B3E"), Enum.Material.SmoothPlastic, { deco = "Trim", collide = false })
-
-	BaseBuilder.buildFloor(base, origin, 1)
-	BaseBuilder.updateSlots(base, 0)
+	training(outside, origin * CF(26, 0, -14))
+	Kit.disc(outside, origin * CF(-26, 0.9, -13), 10, 1.8, hex("6E6A78"), M.Cobblestone, { name = "StatueBase", deco = "Platform" })
+	Kit.disc(outside, origin * CF(-26, 1.9, -13), 8.6, 0.3, hex("FF4B3E"), nil, { deco = "Trim", collide = false })
+	BaseBuilder.buildGround(base, 0)
 	return base
-end
-
--- Affiche les plateformes verrouillées en gris avec le Rebirth nécessaire.
-function BaseBuilder.updateSlots(base, rebirths)
-	local unlocked = Rebirths.slots(rebirths)
-	local pads = {}
-	for _, item in ipairs(base:GetDescendants()) do
-		if item:IsA("BasePart") and item:GetAttribute("Slot") then
-			table.insert(pads, item)
-		end
-	end
-	for _, pad in ipairs(pads) do
-		local slot = pad:GetAttribute("Slot")
-		local locked = slot > unlocked
-		pad:SetAttribute("Locked", locked)
-		local glow = pad.Parent:FindFirstChild("PadGlow_" .. slot)
-		if glow then
-			glow.Transparency = if locked then 0.85 else 0
-		end
-		local tag = pad:FindFirstChild("Tag")
-		if locked and not tag then
-			tag = Kit.billboard(pad, 7, 3, 3.4, 60)
-			Kit.label(tag, { name = "Lock", text = "Rebirth " .. Rebirths.slotRequirement(slot), color = Color3.fromRGB(255, 211, 77) })
-		elseif not locked and tag then
-			tag:Destroy()
-		end
-	end
 end
 
 local statues = {}
@@ -259,7 +309,7 @@ local particleStyles = {
 	cyber = { color = Color3.fromRGB(0, 240, 255), rate = 14, size = 0.4, speed = 6, life = 2.5, spread = 4 },
 }
 
-local categoryOf = { Floor = "floor", Wall = "wall", Stairs = "stairs", Platform = "platform", Trim = "trim", Light = "light" }
+local categoryOf = { Floor = "floor", Wall = "wall", Stairs = "stairs", Platform = "platform", Trim = "trim", Light = "light", Flower = "trim" }
 
 -- Applique un style (voir Decorations.resolve) à toute la base.
 function BaseBuilder.applyStyle(base, style)
@@ -267,11 +317,12 @@ function BaseBuilder.applyStyle(base, style)
 		local deco = part:GetAttribute("Deco")
 		if deco and part:IsA("BasePart") then
 			local value = style[categoryOf[deco]]
-			part.Color = value[1]
-			if value[2] then
+			local shade = part:GetAttribute("Shade") or 0
+			part.Color = value[1]:Lerp(if shade > 0 then Color3.new(1, 1, 1) else Color3.new(0, 0, 0), math.abs(shade))
+			if value[2] and deco ~= "Flower" then
 				part.Material = value[2]
 			end
-			if deco == "Wall" or deco == "Floor" then
+			if deco == "Wall" then
 				part.Transparency = value[3] or 0
 			end
 			if deco == "Light" then
@@ -289,7 +340,7 @@ function BaseBuilder.applyStyle(base, style)
 		previous:Destroy()
 	end
 	local origin = base:GetAttribute("Origin")
-	local spot = origin * CF(-21, 2.05, -D / 2 - 11)
+	local spot = origin * CF(-26, 2.05, -13)
 	local color = style.trim[1]
 	if type(style.statue) == "string" and string.sub(style.statue, 1, 9) == "creature:" then
 		local model = CreatureFactory.build(string.sub(style.statue, 10), "Normal", { effects = false, scale = 1.45 })
@@ -307,7 +358,8 @@ function BaseBuilder.applyStyle(base, style)
 	end
 	local particle = particleStyles[style.particles]
 	if particle then
-		field = Kit.block(outside, origin * CF(0, if particle.high then 24 else 2, 0), V3(W, 0.2, D), Color3.new(1, 1, 1), nil, { name = "ParticleField", alpha = 1, collide = false, query = false, shadow = false })
+		local W, D = Rebirths.baseSize(base:GetAttribute("Rebirths") or 0)
+		field = Kit.block(outside, origin * CF(0, if particle.high then 24 else 2, D / 2), V3(W, 0.2, D), Color3.new(1, 1, 1), nil, { name = "ParticleField", alpha = 1, collide = false, query = false, shadow = false })
 		Kit.particles(field, particle).Name = "Ambient"
 	end
 end

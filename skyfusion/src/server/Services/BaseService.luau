@@ -1,8 +1,7 @@
 --[[
-	BaseService : attribue une base à chaque joueur, ouvre les étages et affiche les créatures placées.
+	BaseService : attribue une base à chaque joueur, l'agrandit à chaque Rebirth et affiche les créatures placées.
 	Seul le propriétaire peut agir sur sa base : toutes les actions partent du joueur, jamais d'un numéro de base.
 ]]
-local Players = game:GetService("Players")
 local Workspace = game:GetService("Workspace")
 local ServerStorage = game:GetService("ServerStorage")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -24,7 +23,6 @@ local S
 local bases = {} -- [index] = modèle
 local owners = {} -- [index] = joueur
 local playerBase = {} -- [joueur] = index
-local collectorDebounce = {}
 
 local function templateFor(id, variant)
 	local folder = ServerStorage:FindFirstChild("CreatureTemplates")
@@ -53,7 +51,7 @@ function BaseService.spawnCFrame(player)
 	if not base then
 		return nil
 	end
-	return base:GetAttribute("Origin") * CFrame.new(0, 4.5, -BaseBuilder.Depth / 2 - 16)
+	return base:GetAttribute("Origin") * CFrame.new(0, 4.5, -18) * CFrame.Angles(0, math.pi, 0)
 end
 
 local function signLabel(base, name)
@@ -64,13 +62,6 @@ function BaseService.updateIncomeSign(player, income)
 	local base = BaseService.baseOf(player)
 	if base then
 		signLabel(base, "Income").Text = NumberFormat.money(income) .. " / s"
-	end
-end
-
-function BaseService.updateCollector(player, amount)
-	local base = BaseService.baseOf(player)
-	if base then
-		base.Outside.Collector.Tag.Amount.Text = NumberFormat.money(amount)
 	end
 end
 
@@ -138,6 +129,12 @@ local function displayFolder(base)
 	return folder
 end
 
+-- La promenade est calculée par chaque appareil (CreatureAnimator) dans cette zone.
+function BaseService.roam(model, center, size)
+	model:SetAttribute("RoamCenter", center)
+	model:SetAttribute("RoamSize", size)
+end
+
 function BaseService.refreshSlot(player, slot)
 	local base = BaseService.baseOf(player)
 	local data = S.DataService.get(player)
@@ -163,7 +160,9 @@ function BaseService.refreshSlot(player, slot)
 	model.Name = name
 	model:SetAttribute("Uid", uid)
 	model:SetAttribute("OwnerId", player.UserId)
-	model:PivotTo(BaseBuilder.slotCFrame(base:GetAttribute("Origin"), slot))
+	local origin, rebirths = base:GetAttribute("Origin"), base:GetAttribute("Rebirths")
+	model:PivotTo(BaseBuilder.slotCFrame(origin, slot, rebirths))
+	BaseService.roam(model, BaseBuilder.roam(origin, rebirths))
 	creatureLabel(model, item)
 	model:AddTag("AnimatedCreature")
 	model.Parent = folder
@@ -177,29 +176,24 @@ function BaseService.refreshAll(player)
 	end
 end
 
--- Construit les étages débloqués. `animate` déclenche l'animation de construction chez tous les joueurs.
-function BaseService.updateFloors(player, animate)
+-- Met la base à la taille du Rebirth actuel. `animate` déclenche l'animation de construction chez tous les joueurs.
+function BaseService.updateSize(player, animate)
 	local base, index = BaseService.baseOf(player)
 	local data = S.DataService.get(player)
 	if not base or not data then
 		return
 	end
-	local origin = base:GetAttribute("Origin")
-	for floor = Rebirths.floors(data.rebirths) + 1, 3 do -- un admin peut faire redescendre un joueur
-		local extra = base:FindFirstChild("Floor" .. floor)
-		if extra then
-			extra:Destroy()
+	local steps = math.min(data.rebirths, Rebirths.MaxSlotRebirth)
+	if base:GetAttribute("Rebirths") ~= steps then
+		BaseBuilder.buildGround(base, steps)
+		local center, size = BaseBuilder.roam(base:GetAttribute("Origin"), steps)
+		for _, model in ipairs(displayFolder(base):GetChildren()) do
+			BaseService.roam(model, center, size)
+		end
+		if animate then
+			S.StateService.effectAll("BaseGrown", { base = index })
 		end
 	end
-	for floor = 2, Rebirths.floors(data.rebirths) do
-		if not base:FindFirstChild("Floor" .. floor) then
-			BaseBuilder.buildFloor(base, origin, floor)
-			if animate then
-				S.StateService.effectAll("FloorBuilt", { base = index, floor = floor })
-			end
-		end
-	end
-	BaseBuilder.updateSlots(base, data.rebirths)
 	BaseService.applyDecor(player)
 end
 
@@ -213,39 +207,17 @@ end
 
 local function resetBase(index)
 	local base = bases[index]
-	for floor = 2, 3 do
-		local model = base:FindFirstChild("Floor" .. floor)
-		if model then
-			model:Destroy()
-		end
-	end
 	local folder = base:FindFirstChild("Creatures")
 	if folder then
 		folder:Destroy()
 	end
-	BaseBuilder.updateSlots(base, 0)
+	if base:GetAttribute("Rebirths") ~= 0 then
+		BaseBuilder.buildGround(base, 0)
+	end
 	BaseBuilder.applyStyle(base, Decorations.resolve({ theme = "sky" }))
 	signLabel(base, "Owner").Text = "Base libre"
-	signLabel(base, "Income").Text = "En attente d'un joueur"
-	base.Outside.Collector.Tag.Amount.Text = "$0"
+	signLabel(base, "Income").Text = "En attente d'un joueur…"
 	base:SetAttribute("OwnerId", nil)
-end
-
-local function collect(index, player, clicked)
-	if not player or owners[index] ~= player then
-		return
-	end
-	local now = os.clock()
-	if now - (collectorDebounce[player] or 0) < 1 then
-		return
-	end
-	collectorDebounce[player] = now
-	local amount = S.EconomyService.collectReserve(player)
-	if amount > 0 then
-		S.StateService.effect(player, "Collected", { amount = amount })
-	elseif clicked then
-		S.StateService.notify(player, "Le collecteur est vide. Il se remplit tout seul !", "info")
-	end
 end
 
 function BaseService.Init(services)
@@ -255,16 +227,6 @@ function BaseService.Init(services)
 		local base = folder:WaitForChild("Base" .. index)
 		bases[index] = base
 		resetBase(index)
-		base.Outside.Collector.Touched:Connect(function(hit)
-			collect(index, hit.Parent and Players:GetPlayerFromCharacter(hit.Parent), false)
-		end)
-		for _, click in ipairs(base.Outside:GetDescendants()) do
-			if click:IsA("ClickDetector") then
-				click.MouseClick:Connect(function(player)
-					collect(index, player, true)
-				end)
-			end
-		end
 	end
 	S.StateService.register("base", function(player)
 		return { index = playerBase[player] }
@@ -288,9 +250,8 @@ function BaseService.PlayerLoaded(player, data)
 	local base = bases[index]
 	base:SetAttribute("OwnerId", player.UserId)
 	signLabel(base, "Owner").Text = "Base de " .. player.DisplayName
-	BaseService.updateFloors(player, false)
+	BaseService.updateSize(player, false)
 	BaseService.refreshAll(player)
-	BaseService.updateCollector(player, data.reserve)
 	S.EconomyService.recalculate(player)
 	BaseService.updateLeaderstats(player, data, S.EconomyService.values(player))
 end
@@ -302,7 +263,6 @@ function BaseService.PlayerLeaving(player)
 		owners[index] = nil
 		resetBase(index)
 	end
-	collectorDebounce[player] = nil
 end
 
 return BaseService

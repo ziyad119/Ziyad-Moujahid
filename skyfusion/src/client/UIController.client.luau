@@ -34,6 +34,7 @@ local Effects = require(Lib.Effects)
 local WorldFx = require(Lib.WorldFx)
 local Boards = require(Lib.Boards)
 local CreatureAnimator = require(Lib.CreatureAnimator)
+local Fight = require(Lib.Fight)
 local NumberFormat = require(ReplicatedStorage.SkyFusion.Util.NumberFormat)
 local Boss = require(ReplicatedStorage.SkyFusion.Config.Boss)
 local AdminEvents = require(ReplicatedStorage.SkyFusion.Config.AdminEvents)
@@ -66,14 +67,6 @@ Net.remotes.State.OnClientEvent:Connect(State.apply)
 Net.remotes.Notify.OnClientEvent:Connect(Notifier.show)
 
 local effects = {
-	Collected = function(data)
-		Sounds.play("Coin")
-		local position = WorldFx.characterPosition()
-		if position then
-			WorldFx.floatText(position + Vector3.new(0, 3, 0), "+" .. NumberFormat.money(data.amount), Theme.gold)
-			WorldFx.burst(position, Theme.gold, 30, 18)
-		end
-	end,
 	Crystal = function(data)
 		Sounds.play("Coin")
 		local position = WorldFx.hideCrystal(data.id, data.cooldown)
@@ -88,13 +81,12 @@ local effects = {
 			WorldFx.floatText(position + Vector3.new(math.random(-20, 20) / 10, 3.5, 0), "+" .. NumberFormat.short(data.amount) .. " force", Color3.fromHex("8FD4FF"))
 		end
 	end,
-	FloorBuilt = function(data)
-		WorldFx.buildFloor(data.base, data.floor)
+	BaseGrown = function(data)
+		WorldFx.growBase(data.base)
 	end,
+	MobHit = Fight.onHit,
+	MobDown = Fight.onDown,
 	Rebirth = Effects.rebirth,
-	Travel = function(data)
-		Effects.travel(data.name)
-	end,
 	Leaderboards = State.setBoards,
 	BossHp = State.setBoss,
 	BossHit = function(data)
@@ -168,6 +160,7 @@ end
 Hud.build(gui)
 WorldFx.start()
 CreatureAnimator.start()
+Fight.start()
 Boards.startWorld()
 
 Ui.tween(loading, 0.6, { Position = UDim2.fromScale(0, -1.1) }, Enum.EasingStyle.Quint, Enum.EasingDirection.In)

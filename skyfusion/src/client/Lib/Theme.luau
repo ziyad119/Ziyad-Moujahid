@@ -4,30 +4,33 @@ local function hex(value)
 end
 
 local Theme = {
-	ink = hex("15122B"), -- contours et textes foncés
-	inkSoft = hex("45416B"),
-	inkMute = hex("6E6A96"),
+	ink = hex("2B1A12"), -- contours et textes foncés
+	inkSoft = hex("6B4A36"),
+	inkMute = hex("8F6F58"),
 	white = hex("FFFFFF"),
-	paper = hex("FFF4D9"),
+	paper = hex("EFD9AE"),
+	card = hex("FFF5DF"), -- cartes posées sur le papier
+	wood = hex("8A5433"),
+	woodDark = hex("5E3520"),
 	cloud = hex("FFE7AE"),
-	line = hex("15122B"),
-	track = hex("3A3560"), -- fond des barres de progression
-	sky = hex("1E9BFF"),
-	skyDark = hex("0A5FB8"),
-	pink = hex("FF3B6B"),
-	pinkDark = hex("B00F3C"),
-	gold = hex("FFC400"),
-	goldDark = hex("C77A00"),
-	mint = hex("2FD346"),
-	mintDark = hex("0F8A2A"),
-	violet = hex("9A3DFF"),
-	violetDark = hex("5B12B8"),
-	orange = hex("FF7A1A"),
-	orangeDark = hex("B84600"),
-	gray = hex("A3A1B5"),
-	grayDark = hex("6B6982"),
-	red = hex("F5222F"),
-	cash = hex("6BFF5E"),
+	line = hex("5E3520"),
+	track = hex("7B5A44"), -- fond des barres de progression
+	sky = hex("3A8FD6"),
+	skyDark = hex("225F96"),
+	pink = hex("E5484D"),
+	pinkDark = hex("9C2529"),
+	gold = hex("F5B82E"),
+	goldDark = hex("B5770F"),
+	mint = hex("58B947"),
+	mintDark = hex("357A2A"),
+	violet = hex("8C5BC9"),
+	violetDark = hex("5A3590"),
+	orange = hex("EB7F35"),
+	orangeDark = hex("A54C12"),
+	gray = hex("B3A596"),
+	grayDark = hex("7F7062"),
+	red = hex("D93A33"),
+	cash = hex("8BE86B"),
 }
 
 -- Styles de boutons : couleur, bord inférieur, texte.
@@ -40,7 +43,7 @@ Theme.button = {
 	orange = { Theme.orange, Theme.orangeDark, Theme.white },
 	red = { Theme.red, hex("960A18"), Theme.white },
 	gray = { Theme.gray, Theme.grayDark, Theme.white },
-	light = { hex("FFFFFF"), hex("C9C4DE"), Theme.ink },
+	light = { hex("FFF5DF"), hex("C8A97C"), Theme.ink },
 }
 
 Theme.title = Font.new("rbxasset://fonts/families/LuckiestGuy.json")

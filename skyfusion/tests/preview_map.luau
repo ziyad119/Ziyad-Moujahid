@@ -14,13 +14,13 @@ if process.args[2] then
 	local themes = string.split(process.args[2], ",")
 	for i, base in ipairs(map.Bases:GetChildren()) do
 		local origin = base:GetAttribute("Origin")
-		for f = 2, 3 do
-			BB.buildFloor(base, origin, f)
-		end
+		local rebirths = tonumber(process.args[3]) or (i - 1) * 3
+		BB.buildGround(base, rebirths)
 		BB.applyStyle(base, D.resolve({ theme = themes[(i - 1) % #themes + 1] }))
-		for s = 1, 18 do
+		local R = env.require(game:GetService("ReplicatedStorage").SkyFusion.Config.Rebirths)
+		for s = 1, R.slots(rebirths) do
 			local m = F.build(C.List[(s * 7 + i * 13) % #C.List + 1].id, "Normal", { effects = false })
-			m:PivotTo(BB.slotCFrame(origin, s))
+			m:PivotTo(BB.slotCFrame(origin, s, rebirths))
 			m.Parent = base
 		end
 	end

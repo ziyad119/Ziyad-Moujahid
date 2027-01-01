@@ -1,6 +1,8 @@
 # SKYFUSION
 
-Jeu Roblox original : simulator, tycoon, collection de créatures, fusion, Lucky Blocks et Rebirths sur une île flottante de cinq bases.
+Jeu Roblox original : simulator, tycoon, collection de créatures, fusion, Lucky Blocks et Rebirths sur une grande île ronde.
+
+Cinq bases ouvertes sont alignées devant la place. L'argent va directement dans le compte. Autour, cinq niveaux où l'on va à pied : on s'entraîne pour être assez fort, puis on y bat les créatures sauvages, qu'on peut attraper. Chaque Rebirth agrandit la base.
 
 ## Lancer le jeu
 
@@ -10,17 +12,19 @@ Jeu Roblox original : simulator, tycoon, collection de créatures, fusion, Lucky
 
 ### Ou colle une seule ligne
 
-Ouvre un jeu Baseplate, puis la barre de commande (Ctrl+9). Colle la ligne de `build/a-coller/UN_SEUL_SCRIPT.txt` et appuie sur Entrée : elle télécharge les 3 scripts d'ici et les range au bon endroit. Le dépôt doit être public à ce moment-là. Elle installe une version fixe : après une modification, pousse les fichiers, puis mets à jour l'adresse et les tailles dans `tools/installer.luau`.
+Ouvre un jeu Baseplate, puis la barre de commande (Ctrl+9). Colle la ligne de `build/a-coller/UN_SEUL_SCRIPT.txt` et appuie sur Entrée : elle télécharge les 5 scripts d'ici et les range au bon endroit. Le dépôt doit être public à ce moment-là. Elle installe une version fixe : après une modification, pousse les fichiers, puis mets à jour l'adresse et les tailles dans `tools/installer.luau`.
 
-### Ou colle les 3 scripts
+### Ou colle les 5 scripts
 
-Dans un jeu vide (modèle Baseplate), crée ces 3 scripts, efface ce qu'ils contiennent et colle le texte du fichier. La carte se construit toute seule en appuyant sur Play.
+Dans un jeu vide (modèle Baseplate), crée ces 5 scripts, efface ce qu'ils contiennent et colle le texte du fichier. La carte se construit toute seule en appuyant sur Play.
 
 | Fichier de `build/a-coller/` | Où | Type | Nom |
 | --- | --- | --- | --- |
 | `1_SkyFusion.txt` | ReplicatedStorage | ModuleScript | **SkyFusion** (exactement) |
 | `2_Serveur.txt` | ServerScriptService | Script | au choix |
 | `3_Interface.txt` | StarterPlayer > StarterPlayerScripts | LocalScript | au choix |
+| `4_Monde.txt` | ServerStorage | ModuleScript | **SkyFusionMonde** (exactement) |
+| `5_Panneaux.txt` | ReplicatedStorage | ModuleScript | **SkyFusionPanneaux** (exactement) |
 
 Ces fichiers sont fabriqués par `lune run tools/bundle`. N'utilise pas les deux versions dans le même jeu.
 
@@ -53,10 +57,10 @@ Tous les réglages sont dans `src/shared/Config/` :
 | `Creatures` | les 124 créatures, dont 11 brainrots |
 | `LuckyBlocks` | prix et chances des 8 blocs |
 | `PowerShop` | améliorations, machines, équipements, objets permanents |
-| `Rebirths` | prix, force demandée, places, récompenses |
+| `Rebirths` | prix, force demandée, places, taille de la base, récompenses |
 | `PromoCodes` | nombre et récompenses des 1 000 000 de codes, par rareté |
 | `Boss`, `AdminEvents` | combat du Skyvoleur, événements « admin abuse » |
-| `Fusion`, `Decorations`, `Zones`, `Quests`, `Events` | fusion, thèmes, îles, missions, événements |
+| `Fusion`, `Decorations`, `Zones`, `Quests`, `Events` | fusion, thèmes, niveaux et combats, missions, événements |
 
 Les codes écrits à la main (`Codes`), les recettes secrètes (`FusionRecipes`) et la liste des admins (`Admins`) sont dans `src/server/ServerConfig/`, que les joueurs ne peuvent pas lire.
 
@@ -72,7 +76,7 @@ Tu peux aussi modifier directement les scripts dans Studio.
 
 | Dossier | Dans Studio | Rôle |
 | --- | --- | --- |
-| `src/server` | `ServerScriptService.SkyFusionServer` | 20 services : toutes les transactions, la sauvegarde, la sécurité |
+| `src/server` | `ServerScriptService.SkyFusionServer` | 21 services : toutes les transactions, la sauvegarde, la sécurité |
 | `src/shared` | `ReplicatedStorage.SkyFusion` | configuration, calculs, modèles 3D des créatures |
 | `src/client` | `StarterGui.SkyFusionUI.Client` | interface et animations |
 
@@ -85,6 +89,6 @@ Ils exécutent les vrais scripts hors de Studio avec des imitations des services
 ```bash
 lune run tests/server    # économie, sauvegarde, sécurité, récompenses
 lune run tests/client    # clique dans chaque panneau, relié au vrai serveur
-lune run tests/bundle    # les 3 scripts à coller, dans un jeu vide
+lune run tests/bundle    # les 5 scripts à coller, dans un jeu vide
 lune run tests/pacing    # rythme d'une partie jusqu'au Rebirth 12
 ```

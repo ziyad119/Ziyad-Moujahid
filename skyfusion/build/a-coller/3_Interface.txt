@@ -1,4 +1,4 @@
--- SKYFUSION — 3/3 : LocalScript, dans StarterPlayer > StarterPlayerScripts
+-- SKYFUSION — 3/5 : LocalScript, dans StarterPlayer > StarterPlayerScripts
 local Node = {}
 Node.__index = Node
 function Node:WaitForChild(name)
@@ -99,19 +99,24 @@ end
 local function create(definition)
 local holder = Ui.frame(gui, { Name = "Panel_" .. definition.id, Size = UDim2.fromOffset(WIDTH, HEIGHT), Position = UDim2.fromScale(0.5, 0.5), AnchorPoint = Vector2.new(0.5, 0.5), Visible = false, ZIndex = 30 })
 Ui.fit(holder, WIDTH, HEIGHT, { marginX = 44, marginY = 52, max = 1.4 })
-local sheet = Ui.new("TextButton", { Parent = holder, Name = "Sheet", Size = UDim2.fromScale(1, 1), BackgroundColor3 = definition.color:Lerp(Theme.white, 0.66), AutoButtonColor = false, Text = "", Corner = 30, Stroke = { Theme.ink, 6 }, Active = true })
+local sheet = Ui.new("TextButton", { Parent = holder, Name = "Sheet", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Theme.wood, AutoButtonColor = false, Text = "", Corner = 22, Stroke = { Theme.ink, 4 }, Active = true })
 local scale = Ui.new("UIScale", { Parent = sheet, Scale = 1 })
 sheet.AnchorPoint = Vector2.new(0.5, 0.5)
 sheet.Position = UDim2.fromScale(0.5, 0.5)
-local header = Ui.frame(sheet, { Name = "Header", Size = UDim2.new(1, 0, 0, 78), BackgroundColor3 = definition.color, Corner = 30 })
-Ui.frame(header, { Size = UDim2.new(1, 0, 0, 24), Position = UDim2.new(0, 0, 1, -24), BackgroundColor3 = definition.color })
-Ui.frame(header, { Size = UDim2.new(1, 0, 0, 5), Position = UDim2.fromScale(0, 1), BackgroundColor3 = Theme.ink })
-Ui.icon(header, definition.icon, { Size = UDim2.fromOffset(92, 92), Position = UDim2.fromOffset(4, -22), Rotation = -9, ZIndex = 3, main = Theme.white, shade = definition.color:Lerp(Theme.ink, 0.5), accent = Theme.gold })
-Ui.title(header, definition.title, 46, { Size = UDim2.fromOffset(560, 70), Position = UDim2.fromOffset(104, 2), Rotation = -1.5, ZIndex = 3, TextColor3 = Theme.white })
-local purse = Ui.frame(header, { Name = "Purse", Size = UDim2.fromOffset(210, 46), Position = UDim2.new(1, -56, 0.5, 2), AnchorPoint = Vector2.new(1, 0.5), BackgroundColor3 = Theme.ink, Corner = 20 })
+Ui.frame(sheet, { Name = "Paper", Size = UDim2.new(1, -20, 1, -86), Position = UDim2.fromOffset(10, 76), BackgroundColor3 = Theme.paper, Corner = 12, Stroke = { Theme.woodDark, 3 } })
+local header = Ui.frame(sheet, { Name = "Header", Size = UDim2.new(1, 0, 0, 76) })
+for _, y in ipairs({ 25, 50 }) do -- joints des planches
+Ui.frame(header, { Size = UDim2.new(1, -20, 0, 2), Position = UDim2.fromOffset(10, y), BackgroundColor3 = Theme.woodDark, BackgroundTransparency = 0.45 })
+end
+for _, x in ipairs({ 16, WIDTH - 26 }) do -- clous
+Ui.frame(header, { Size = UDim2.fromOffset(10, 10), Position = UDim2.fromOffset(x, 33), BackgroundColor3 = Theme.goldDark, Corner = UDim.new(1, 0) })
+end
+Ui.icon(header, definition.icon, { Size = UDim2.fromOffset(50, 50), Position = UDim2.fromOffset(40, 13), ZIndex = 3, main = Theme.card, shade = Theme.woodDark, accent = Theme.gold })
+Ui.title(header, definition.title, 38, { Size = UDim2.fromOffset(560, 70), Position = UDim2.fromOffset(104, 2), ZIndex = 3, TextColor3 = Theme.card })
+local purse = Ui.frame(header, { Name = "Purse", Size = UDim2.fromOffset(210, 46), Position = UDim2.new(1, -92, 0.5, 0), AnchorPoint = Vector2.new(1, 0.5), BackgroundColor3 = Theme.woodDark, Corner = 20 })
 Ui.icon(purse, "coin", { Size = UDim2.fromOffset(32, 32), Position = UDim2.fromOffset(8, 7), shade = Theme.goldDark })
 local money = Ui.title(purse, NumberFormat.money(State.stats.money), 24, { Size = UDim2.new(1, -58, 1, 0), Position = UDim2.fromOffset(48, 2), TextColor3 = Theme.cash })
-Ui.button(header, { icon = "close", iconSize = 30, style = "red", size = UDim2.fromOffset(62, 64), position = UDim2.new(1, 20, 0, -20), anchor = Vector2.new(1, 0), corner = 22, z = 4, onClick = App.close }).root.Name = "Close"
+Ui.button(header, { icon = "close", iconSize = 24, style = "red", size = UDim2.fromOffset(50, 52), position = UDim2.new(1, -34, 0, 13), anchor = Vector2.new(1, 0), corner = 16, z = 4, onClick = App.close }).root.Name = "Close"
 local body = Ui.frame(sheet, { Name = "Body", Size = UDim2.fromOffset(App.BodyWidth, App.BodyHeight), Position = UDim2.fromOffset(20, 92) })
 return { holder = holder, scale = scale, money = money, panel = definition.build(body, App) }
 end
@@ -208,13 +213,13 @@ for rank, entry in ipairs(entries) do
 local row = scroll:FindFirstChild("Row" .. rank)
 if not row then
 row = Ui.frame(scroll, { Name = "Row" .. rank, Size = UDim2.new(1, -10, 0, height), LayoutOrder = rank, Corner = height * 0.28 })
-Ui.chip(row, tostring(rank), medals[rank] or (if dark then Color3.fromHex("2A3170") else Theme.line), { Name = "Rank", Size = UDim2.fromOffset(height * 0.95, height * 0.62), Position = UDim2.new(0, height * 0.16, 0.5, 0), AnchorPoint = Vector2.new(0, 0.5), TextSize = height * 0.4, TextColor3 = if rank <= 3 or not dark then Theme.ink else Theme.white })
+Ui.chip(row, tostring(rank), medals[rank] or (if dark then Color3.fromHex("5E3520") else Theme.line), { Name = "Rank", Size = UDim2.fromOffset(height * 0.95, height * 0.62), Position = UDim2.new(0, height * 0.16, 0.5, 0), AnchorPoint = Vector2.new(0, 0.5), TextSize = height * 0.4, TextColor3 = if rank <= 3 or not dark then Theme.ink else Theme.white })
 Ui.new("ImageLabel", { Parent = row, Name = "Avatar", Size = UDim2.fromOffset(height * 0.8, height * 0.8), Position = UDim2.new(0, height * 1.25, 0.5, 0), AnchorPoint = Vector2.new(0, 0.5), BackgroundColor3 = Theme.cloud, Corner = UDim.new(1, 0) })
 Ui.title(row, "", height * 0.42, { Name = "PlayerName", Size = UDim2.new(1, -height * 5.4, 1, 0), Position = UDim2.fromOffset(height * 2.25, 0), TextColor3 = if dark then Theme.white else Theme.ink })
 Ui.title(row, "", height * 0.44, { Name = "Value", Size = UDim2.new(0, height * 3, 1, 0), Position = UDim2.new(1, -height * 0.25, 0, 0), AnchorPoint = Vector2.new(1, 0), TextXAlignment = Enum.TextXAlignment.Right, TextColor3 = if dark then Boards.ById[boardId].color:Lerp(Theme.white, 0.35) else Theme.ink })
 end
 row.BackgroundTransparency = 0
-row.BackgroundColor3 = if entry.userId == me then (if dark then Color3.fromHex("54409E") else Color3.fromHex("FFF0B8")) elseif dark then Color3.fromHex("1E2460") else Theme.white
+row.BackgroundColor3 = if entry.userId == me then (if dark then Color3.fromHex("8A5433") else Color3.fromHex("FFF0B8")) elseif dark then Color3.fromHex("46291A") else Theme.white
 row.PlayerName.Text = entry.name or "Joueur"
 row.Value.Text = Boards.format(boardId, entry.value)
 if entry.userId and entry.userId > 0 then
@@ -232,20 +237,29 @@ end
 function Boards.startWorld()
 local gui = Players.LocalPlayer:WaitForChild("PlayerGui")
 local screens = {}
-for _, part in ipairs(CollectionService:GetTagged("LeaderboardScreen")) do
+local function add(part)
 local board = Boards.ById[part:GetAttribute("Board")]
-local surface = Ui.new("SurfaceGui", { Parent = gui, Name = "Classement_" .. board.id, Adornee = part, Face = Enum.NormalId.Front, SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud, PixelsPerStud = 36, LightInfluence = 0, MaxDistance = 260, ResetOnSpawn = false })
-Ui.title(surface, board.title, 76, { Size = UDim2.new(1, 0, 0, 110), TextColor3 = board.color, TextXAlignment = Enum.TextXAlignment.Center })
-local scroll = Ui.scroll(surface, { Size = UDim2.new(1, -40, 1, -130), Position = UDim2.fromOffset(20, 116) })
+local surface = Ui.new("SurfaceGui", { Parent = gui, Name = "Classement_" .. board.id, Adornee = part, Face = Enum.NormalId.Front, SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud, PixelsPerStud = 50, LightInfluence = 0, MaxDistance = 180, ResetOnSpawn = false })
+Ui.title(surface, board.title, 56, { Size = UDim2.new(1, 0, 0, 84), TextColor3 = board.color, TextXAlignment = Enum.TextXAlignment.Center })
+local scroll = Ui.scroll(surface, { Size = UDim2.new(1, -40, 1, -104), Position = UDim2.fromOffset(20, 92) })
 Ui.list(scroll, 8)
-local empty = Ui.title(surface, "Calcul du classement…", 44, { Size = UDim2.new(1, 0, 0, 80), Position = UDim2.fromOffset(0, 300), TextColor3 = Theme.cloud, TextXAlignment = Enum.TextXAlignment.Center })
+local empty = Ui.title(surface, "Calcul du classement…", 44, { Size = UDim2.new(1, 0, 0, 80), Position = UDim2.fromOffset(0, 240), TextColor3 = Theme.cloud, TextXAlignment = Enum.TextXAlignment.Center })
 screens[board.id] = { scroll = scroll, empty = empty }
+end
+for _, part in ipairs(CollectionService:GetTagged("LeaderboardScreen")) do
+add(part)
 end
 local function refresh()
 for id, screen in pairs(screens) do
 screen.empty.Visible = Boards.fill(screen.scroll, id, 64, true) == 0
 end
 end
+CollectionService:GetInstanceAddedSignal("LeaderboardScreen"):Connect(function(part)
+if not screens[part:GetAttribute("Board")] then
+add(part)
+refresh()
+end
+end)
 State.onChange(function(changed)
 if changed.boards then
 refresh()
@@ -269,15 +283,15 @@ local State = require(script.Parent.State)
 local Net = require(script.Parent.Net)
 local Theme = Ui.Theme
 return function(page)
-local left = Ui.frame(page, { Size = UDim2.fromOffset(430, 440), Position = UDim2.fromOffset(4, 6), BackgroundColor3 = Theme.gold, Corner = 24, Stroke = { Theme.line, 3 } })
-Ui.icon(left, "ticket", { Size = UDim2.fromOffset(150, 150), Position = UDim2.new(0.5, 0, 0, -4), AnchorPoint = Vector2.new(0.5, 0), Rotation = -10, accent = Theme.pink })
-Ui.title(left, "T'as un code ?", 36, { Size = UDim2.new(1, 0, 0, 44), Position = UDim2.fromOffset(0, 142), TextColor3 = Theme.white, TextXAlignment = Enum.TextXAlignment.Center })
+local left = Ui.frame(page, { Size = UDim2.fromOffset(400, 446), Position = UDim2.fromOffset(4, 4), BackgroundColor3 = Theme.card, Corner = 20, Stroke = { Theme.line, 2 } })
+Ui.icon(left, "gift", { Size = UDim2.fromOffset(104, 104), Position = UDim2.new(0.5, 0, 0, 20), AnchorPoint = Vector2.new(0.5, 0), main = Theme.pink, shade = Theme.pinkDark, accent = Theme.gold })
+Ui.title(left, "Tu as un code ?", 30, { Size = UDim2.new(1, 0, 0, 40), Position = UDim2.fromOffset(0, 138), TextXAlignment = Enum.TextXAlignment.Center })
 local box = Ui.new("TextBox", {
-Parent = left, Name = "CodeBox", Size = UDim2.fromOffset(390, 66), Position = UDim2.new(0.5, 0, 0, 198), AnchorPoint = Vector2.new(0.5, 0),
-BackgroundColor3 = Theme.white, Text = "", PlaceholderText = "ÉCRIS-LE ICI", PlaceholderColor3 = Theme.grayDark, TextColor3 = Theme.ink,
-FontFace = Theme.title, TextSize = 27, ClearTextOnFocus = false, Corner = 18, Stroke = { Theme.ink, 4 },
+Parent = left, Name = "CodeBox", Size = UDim2.fromOffset(352, 64), Position = UDim2.new(0.5, 0, 0, 198), AnchorPoint = Vector2.new(0.5, 0),
+BackgroundColor3 = Theme.white, Text = "", PlaceholderText = "Écris-le ici", PlaceholderColor3 = Theme.grayDark, TextColor3 = Theme.ink,
+FontFace = Theme.title, TextSize = 27, ClearTextOnFocus = false, Corner = 14, Stroke = { Theme.line, 3 },
 })
-local message = Ui.text(left, "1 code = 1 fois", 18, { Size = UDim2.new(1, -30, 0, 60), Position = UDim2.fromOffset(15, 272), TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Center })
+local message = Ui.text(left, "Chaque code marche une seule fois.", 18, { Size = UDim2.new(1, -30, 0, 60), Position = UDim2.fromOffset(15, 272), TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Center })
 local function submit()
 local text = string.sub(box.Text, 1, 30)
 if text == "" then
@@ -295,21 +309,25 @@ message.Text = "Code " .. Rarities.ById[result.rarity].name .. " ! " .. answer
 end
 end
 end
-Ui.button(left, { text = "Valider", style = "mint", size = UDim2.fromOffset(390, 76), position = UDim2.new(0.5, 0, 0, 344), anchor = Vector2.new(0.5, 0), textSize = 36, onClick = submit })
+Ui.button(left, { text = "Valider", style = "mint", size = UDim2.fromOffset(352, 68), position = UDim2.new(0.5, 0, 0, 352), anchor = Vector2.new(0.5, 0), textSize = 30, onClick = submit })
 box.FocusLost:Connect(function(enter)
 if enter then
 submit()
 end
 end)
-local list = Ui.frame(page, { Name = "Rarities", Size = UDim2.fromOffset(500, 446), Position = UDim2.fromOffset(454, 6) })
-Ui.list(list, 9)
+local sheet = Ui.frame(page, { Size = UDim2.fromOffset(530, 446), Position = UDim2.fromOffset(422, 4), BackgroundColor3 = Theme.card, Corner = 20, Stroke = { Theme.line, 2 } })
+Ui.title(sheet, "Ce que les codes donnent", 23, { Size = UDim2.fromOffset(480, 30), Position = UDim2.fromOffset(20, 12) })
+local list = Ui.frame(sheet, { Name = "Rarities", Size = UDim2.fromOffset(490, 388), Position = UDim2.fromOffset(20, 48) })
+Ui.list(list, 0)
 local texts = {}
 for i = #PromoCodes.List, 1, -1 do -- la plus rare en haut
 local entry = PromoCodes.List[i]
 local rarity = Rarities.ById[entry.id]
-local row = Ui.frame(list, { Size = UDim2.new(1, 0, 0, 47), LayoutOrder = -i, BackgroundColor3 = rarity.color, Corner = 14, Stroke = { Theme.line, 3 } })
-Ui.title(row, rarity.name, 24, { Size = UDim2.fromOffset(150, 47), Position = UDim2.fromOffset(12, 2), TextColor3 = Theme.white })
-texts[i] = Ui.title(row, "", 15, { Size = UDim2.fromOffset(328, 47), Position = UDim2.fromOffset(164, 1), TextColor3 = Theme.white, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Right })
+local row = Ui.frame(list, { Size = UDim2.new(1, 0, 0, 48), LayoutOrder = -i })
+Ui.frame(row, { Size = UDim2.new(1, 0, 0, 2), BackgroundColor3 = Theme.paper })
+Ui.frame(row, { Size = UDim2.fromOffset(20, 20), Position = UDim2.fromOffset(2, 14), BackgroundColor3 = rarity.color, Corner = 8, Stroke = { Theme.ink, 2 } })
+Ui.text(row, rarity.name, 20, { Size = UDim2.fromOffset(130, 48), Position = UDim2.fromOffset(34, 0) })
+texts[i] = Ui.text(row, "", 15, { Size = UDim2.fromOffset(326, 48), Position = UDim2.fromOffset(164, 0), TextColor3 = Theme.inkSoft, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Right })
 end
 return {
 refresh = function()
@@ -335,7 +353,7 @@ local sin, cos = math.sin, math.cos
 local ANG = CFrame.Angles
 local motions = {
 Leg = function(t, phase)
-return ANG(sin(t * 5 + phase) * 0.28, 0, 0)
+return ANG(sin(t * 5 + phase) * 0.28, 0, 0) -- remplacé par de vrais pas pendant la marche
 end,
 ArmL = function(t, phase)
 return ANG(sin(t * 2.4 + phase) * 0.22, 0, sin(t * 1.7) * 0.08)
@@ -374,13 +392,51 @@ Orbit = function(t, phase)
 return ANG(0, t * 1.5 + phase, 0)
 end,
 }
+local LAP = 9 -- secondes par trajet, pause comprise
+local WALK = 0.62 -- part du trajet passée à marcher
+local function hash(value)
+local x = sin(value * 127.1 + 311.7) * 43758.5453
+return x - math.floor(x)
+end
+local function waypoint(roam, index)
+local seed = roam.seed + index * 1.618
+return roam.center * Vector3.new((hash(seed) - 0.5) * roam.size.X, 0, (hash(seed + 57.3) - 0.5) * roam.size.Z)
+end
+local function yaw(from, to)
+return math.atan2(from.X - to.X, from.Z - to.Z)
+end
+local function turn(from, to, t)
+local difference = (to - from + math.pi) % (math.pi * 2) - math.pi
+return from + difference * t
+end
+local function stroll(roam, height, now)
+local clock = now / LAP + roam.offset
+local index = math.floor(clock)
+local t = clock - index
+local a, b, c = waypoint(roam, index - 1), waypoint(roam, index), waypoint(roam, index + 1)
+local progress = math.clamp((t - 0.06) / WALK, 0, 1)
+progress = progress * progress * (3 - 2 * progress)
+local position = b:Lerp(c, progress)
+local angle = turn(yaw(a, b), yaw(b, c), math.clamp(t / 0.1, 0, 1))
+return CFrame.new(position.X, height, position.Z) * ANG(0, angle, 0), progress > 0 and progress < 1
+end
+CreatureAnimator.stroll = stroll
+local function readRoam(model)
+local center, size = model:GetAttribute("RoamCenter"), model:GetAttribute("RoamSize")
+if not center or not size then
+return nil
+end
+local start = model:GetPivot().Position
+local seed = (start.X * 3.17 + start.Z * 7.31) % 97
+return { center = center, size = size, seed = seed, offset = hash(seed) }
+end
 local function add(model)
 task.spawn(function()
 local root = model:WaitForChild("Root", 10)
 if not root or creatures[model] or not model:IsDescendantOf(Workspace) then
 return
 end
-local entry = { root = root, base = root.CFrame, joints = {}, rainbow = {}, offset = (root.CFrame.Position.X * 0.37 + root.CFrame.Position.Z * 0.21) % 6.28, floating = model:GetAttribute("Floating"), last = 0 }
+local entry = { model = model, root = root, base = root.CFrame, joints = {}, rainbow = {}, offset = (root.CFrame.Position.X * 0.37 + root.CFrame.Position.Z * 0.21) % 6.28, floating = model:GetAttribute("Floating"), last = 0, roam = readRoam(model), born = os.clock(), position = root.CFrame.Position }
 for _, part in ipairs(model:GetDescendants()) do
 if part:IsA("BasePart") then
 local joint = part:FindFirstChild("Joint")
@@ -399,7 +455,26 @@ end)
 end
 local function animate(entry, t)
 local lift = if entry.floating then sin(t * 1.6) * 0.45 + 0.5 else math.abs(sin(t * 2.5)) * 0.14
-entry.root.CFrame = entry.base * CFrame.new(0, lift, 0) * ANG(0, sin(t * 0.7) * 0.1, 0)
+local base, walking = entry.base, false
+if entry.roam then
+if t - (entry.readAt or 0) > 1 then -- la base a pu s'agrandir
+entry.readAt = t
+entry.roam.center = entry.model:GetAttribute("RoamCenter") or entry.roam.center
+entry.roam.size = entry.model:GetAttribute("RoamSize") or entry.roam.size
+end
+local target
+target, walking = stroll(entry.roam, base.Position.Y, State.now())
+base = base:Lerp(target, math.clamp((os.clock() - entry.born) / 2.5, 0, 1)) -- départ en douceur
+if walking and not entry.floating then
+lift = math.abs(sin(t * 7)) * 0.35
+end
+end
+local hurt = entry.hurtAt and 1 - (os.clock() - entry.hurtAt) / 0.3
+if hurt and hurt > 0 then
+lift += sin(hurt * math.pi) * 1.4
+end
+entry.position = base.Position
+entry.root.CFrame = base * CFrame.new(0, lift, 0) * ANG(if hurt and hurt > 0 then hurt * 0.35 else 0, sin(t * 0.7) * 0.1, 0)
 for _, joint in ipairs(entry.joints) do
 local pivot = joint.pivot
 if joint.kind == "Seg" then
@@ -411,7 +486,7 @@ joint.weld.C0 = CFrame.new(pivot) * ANG(sin(t * 2 + joint.phase) * 0.14, 0, 0) *
 else
 local motion = motions[joint.kind]
 if motion then
-joint.weld.C0 = CFrame.new(pivot) * motion(t, joint.phase) * CFrame.new(-pivot) * joint.c0
+joint.weld.C0 = CFrame.new(pivot) * (if walking and joint.kind == "Leg" then ANG(sin(t * 11 + joint.phase) * 0.6, 0, 0) else motion(t, joint.phase)) * CFrame.new(-pivot) * joint.c0
 end
 end
 end
@@ -420,6 +495,14 @@ item.part.Color = Color3.fromHSV((item.hue + t * 0.12) % 1, 0.62, 1)
 end
 end
 CreatureAnimator.animate = animate
+function CreatureAnimator.hurt(model)
+if creatures[model] then
+creatures[model].hurtAt = os.clock()
+end
+end
+function CreatureAnimator.position(model)
+return if creatures[model] then creatures[model].position else model:GetPivot().Position
+end
 local function applyVisibility(model)
 local owner = model:GetAttribute("OwnerId")
 if not owner then
@@ -464,7 +547,7 @@ for model, entry in pairs(creatures) do
 if model.Parent == nil then
 creatures[model] = nil
 else
-local distance = (entry.base.Position - eye).Magnitude
+local distance = (entry.position - eye).Magnitude
 local interval = if distance < 60 then 0 elseif distance < 120 then 1 / 30 elseif distance < 200 then 1 / 12 else math.huge
 if low then
 interval = if distance < 80 then 1 / 20 else math.huge
@@ -495,7 +578,7 @@ local Preview = require(script.Parent.Preview)
 local Theme = Ui.Theme
 local CreatureCard = {}
 function CreatureCard.new(parent, order, onClick)
-local root = Ui.frame(parent, { Name = "CreatureCard", LayoutOrder = order, BackgroundColor3 = Theme.white, Corner = 16, Visible = false })
+local root = Ui.frame(parent, { Name = "CreatureCard", LayoutOrder = order, BackgroundColor3 = Theme.card, Corner = 16, Visible = false })
 local stroke = Ui.new("UIStroke", { Parent = root, Thickness = 3, Color = Theme.ink, ApplyStrokeMode = Enum.ApplyStrokeMode.Border })
 local plate = Ui.frame(root, { Size = UDim2.new(1, 0, 0, 42), Position = UDim2.fromScale(0, 1), AnchorPoint = Vector2.new(0, 1), BackgroundColor3 = Theme.ink, Corner = 16 })
 local name = Ui.title(root, "", 15, { Size = UDim2.new(1, -10, 0, 18), Position = UDim2.new(0, 5, 1, -38), TextXAlignment = Enum.TextXAlignment.Center, TextColor3 = Theme.white, ZIndex = 4 })
@@ -720,7 +803,7 @@ end
 end)
 end
 function Effects.fusion(data)
-local layer, scene, close = stage(Color3.fromRGB(54, 14, 60))
+local layer, scene, close = stage(Color3.fromRGB(64, 34, 20))
 local title = Ui.title(scene, "Fusion en cours…", 34, { Size = UDim2.new(1, 0, 0, 44), Position = UDim2.fromOffset(0, 4), TextColor3 = Theme.white, TextXAlignment = Enum.TextXAlignment.Center })
 local done = false
 local orbiters = {}
@@ -782,7 +865,7 @@ end
 end)
 end
 function Effects.rebirth(data)
-local layer, scene, close = stage(Color3.fromRGB(58, 36, 130))
+local layer, scene, close = stage(Color3.fromRGB(74, 42, 24))
 flash(layer, Theme.gold)
 rays(scene, Theme.gold, 900)
 local badge = Ui.tile(scene, "rebirth", Theme.violet, { Size = UDim2.fromOffset(150, 150), Position = UDim2.fromScale(0.5, 0.28), AnchorPoint = Vector2.new(0.5, 0.5), ZIndex = 3 })
@@ -792,27 +875,12 @@ local function line(text, size, y, color)
 Ui.title(scene, text, size, { Size = UDim2.new(1, 0, 0, size + 10), Position = UDim2.fromOffset(0, y), TextColor3 = color, TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 4, TextWrapped = true })
 end
 line("REBIRTH " .. data.rebirth, 62, 262, Theme.white)
-line(if data.newFloor then "Un nouvel étage apparaît sur ta base !" elseif data.rebirth <= 12 then "Une nouvelle place s'ouvre dans ta base !" else "Tes multiplicateurs augmentent encore !", 26, 344, Theme.gold)
+line(if data.rebirth <= 12 then "Ta base s'agrandit, avec une place de plus !" else "Tes multiplicateurs augmentent encore !", 26, 344, Theme.gold)
 line("Récompense : " .. data.reward, 22, 392, Theme.cloud)
 Sounds.play("Reveal")
 Sounds.play("Boom")
 local actions = Ui.frame(scene, { Size = UDim2.fromOffset(240, 62), Position = UDim2.new(0.5, 0, 1, -110), AnchorPoint = Vector2.new(0.5, 0), ZIndex = 4 })
 Ui.button(actions, { text = "Voir ma base", style = "gold", size = UDim2.fromOffset(240, 62), textSize = 25, onClick = close })
-end
-function Effects.travel(name)
-local layer = Ui.frame(gui, { Name = "Travel", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Theme.cloud, BackgroundTransparency = 0, ZIndex = 90 })
-Ui.title(layer, name, 46, { Size = UDim2.fromScale(1, 1), TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 91 })
-Sounds.play("Whoosh")
-task.delay(0.7, function()
-for _, child in ipairs(layer:GetChildren()) do
-if child:IsA("TextLabel") then
-Ui.tween(child, 0.4, { TextTransparency = 1 })
-end
-end
-Ui.tween(layer, 0.5, { BackgroundTransparency = 1 })
-task.wait(0.55)
-layer:Destroy()
-end)
 end
 function Effects.announce(data)
 local old = gui:FindFirstChild("Announce")
@@ -837,6 +905,123 @@ return Effects
 
 end)
 
+-- ==================== Lib/Fight ====================
+define("Lib/Fight", function(script)
+local CollectionService = game:GetService("CollectionService")
+local Players = game:GetService("Players")
+local ProximityPromptService = game:GetService("ProximityPromptService")
+local UserInputService = game:GetService("UserInputService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Shared = SkyFusionShared
+local NumberFormat = require(Shared.Util.NumberFormat)
+local Net = require(script.Parent.Net)
+local Notifier = require(script.Parent.Notifier)
+local Sounds = require(script.Parent.Sounds)
+local WorldFx = require(script.Parent.WorldFx)
+local CreatureAnimator = require(script.Parent.CreatureAnimator)
+local App = require(script.Parent.App)
+local Fight = {}
+local REACH = 17
+local lastHit, lastMessage = 0, 0
+local swing -- { personnage, piste }
+local function playSwing()
+local character = Players.LocalPlayer.Character
+local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+local animator = humanoid and humanoid:FindFirstChildOfClass("Animator")
+if not animator then
+return
+end
+if not swing or swing.character ~= character then
+local animation = Instance.new("Animation")
+animation.AnimationId = if humanoid.RigType == Enum.HumanoidRigType.R15 then "rbxassetid://522635514" else "rbxassetid://129967390"
+local ok, track = pcall(animator.LoadAnimation, animator, animation)
+swing = { character = character, track = if ok then track else nil }
+end
+if swing.track then
+swing.track:Play(0.05, 1, 1.6)
+end
+end
+local function find(number)
+for _, model in ipairs(CollectionService:GetTagged("Mob")) do
+if model:GetAttribute("MobId") == number then
+return model
+end
+end
+return nil
+end
+function Fight.hit(number)
+if os.clock() - lastHit < 0.17 then
+return
+end
+lastHit = os.clock()
+playSwing()
+local ok, _, message = Net.quiet("HitMob", number)
+if not ok and message and os.clock() - lastMessage > 2 then
+lastMessage = os.clock()
+Notifier.show(message, "error")
+end
+end
+function Fight.nearest()
+local here = WorldFx.characterPosition()
+local best, bestDistance = nil, REACH
+if here then
+for _, model in ipairs(CollectionService:GetTagged("Mob")) do
+local distance = (CreatureAnimator.position(model) - here).Magnitude
+if distance < bestDistance then
+best, bestDistance = model, distance
+end
+end
+end
+return best
+end
+local function strikeNearest()
+local model = not App.current and Fight.nearest()
+if model then
+Fight.hit(model:GetAttribute("MobId"))
+end
+end
+function Fight.start()
+ProximityPromptService.PromptTriggered:Connect(function(prompt, player)
+local number = prompt:GetAttribute("Mob")
+if number and player == Players.LocalPlayer then
+Fight.hit(number)
+end
+end)
+UserInputService.InputBegan:Connect(function(input, processed)
+if not processed and input.UserInputType == Enum.UserInputType.MouseButton1 then
+strikeNearest()
+end
+end)
+UserInputService.TouchTap:Connect(function(_, processed)
+if not processed then
+strikeNearest()
+end
+end)
+end
+function Fight.onHit(data)
+Sounds.play("Hit")
+local model = find(data.mob)
+if model then
+local position = CreatureAnimator.position(model) + Vector3.new(math.random(-15, 15) / 10, 4, 0)
+CreatureAnimator.hurt(model)
+WorldFx.floatText(position, "-" .. NumberFormat.short(data.damage), Color3.fromHex("FF5A4A"))
+WorldFx.burst(position, Color3.fromHex("FFB04D"), 8, 14)
+end
+end
+function Fight.onDown(data)
+Sounds.play(if data.caught then "Reveal" else "Coin")
+local position = WorldFx.characterPosition()
+if position then
+WorldFx.floatText(position + Vector3.new(0, 4, 0), "+" .. NumberFormat.money(data.amount), Color3.fromHex("FFD34D"))
+if data.caught then
+WorldFx.burst(position, Color3.fromHex("FFD34D"), 60, 26)
+end
+end
+end
+return Fight
+
+end)
+
 -- ==================== Lib/Hud ====================
 define("Lib/Hud", function(script)
 local UserInputService = game:GetService("UserInputService")
@@ -848,26 +1033,25 @@ local Quests = require(Shared.Config.Quests)
 local Events = require(Shared.Config.Events)
 local AdminEvents = require(Shared.Config.AdminEvents)
 local Boss = require(Shared.Config.Boss)
+local Zones = require(Shared.Config.Zones)
 local NumberFormat = require(Shared.Util.NumberFormat)
 local Ui = require(script.Parent.Ui)
 local State = require(script.Parent.State)
 local Net = require(script.Parent.Net)
 local App = require(script.Parent.App)
+local WorldFx = require(script.Parent.WorldFx)
 local Theme = Ui.Theme
 local Hud = {}
 local menu = {
-{ id = "Shop", name = "Shop", icon = "shop", color = Theme.pink },
+{ id = "Shop", name = "Boutique", icon = "shop", color = Theme.pink },
 { id = "Creatures", name = "Créatures", icon = "paw", color = Theme.sky },
-{ id = "Index", name = "Index", icon = "book", color = Color3.fromHex("18B87A") },
-{ id = "Fusion", name = "Fusion", icon = "fusion", color = Theme.violet },
-{ id = "Rebirth", name = "Rebirth", icon = "rebirth", color = Theme.gold },
-{ id = "Decoration", name = "Déco", icon = "brush", color = Theme.orange },
+{ id = "Index", name = "Index", icon = "book", color = Theme.mint },
+{ id = "Rebirth", name = "Rebirth", icon = "rebirth", color = Theme.orange },
 }
 local extras = {
+{ id = "Decoration", name = "Déco", icon = "brush", color = Theme.orange },
 { id = "Rewards", name = "Cadeaux", icon = "gift", color = Theme.pink },
 { id = "Missions", name = "Missions", icon = "list", color = Theme.violet },
-{ id = "Codes", name = "Codes", icon = "ticket", color = Theme.mint },
-{ id = "Leaderboards", name = "Top 100", icon = "podium", color = Theme.gold },
 { id = "Settings", name = "Réglages", icon = "gear", color = Theme.grayDark },
 { id = "Admin", name = "Admin", icon = "shield", color = Theme.red },
 }
@@ -886,9 +1070,11 @@ local wanted = math.min(State.creatureCount(), unlocked)
 if placed < wanted then
 return "Pose tes créatures sur ta base", placed / wanted, placed .. " / " .. wanted, "Creatures"
 elseif (life.upgrades or 0) < 1 then
-return "Achète un truc au Power Shop", stats.money / 600, NumberFormat.money(stats.money) .. " / $600", "Shop", { Tab = "Power" }
+return "Achète une amélioration", stats.money / 600, NumberFormat.money(stats.money) .. " / $600", "Shop", { Tab = "Power" }
 elseif placed < unlocked and stats.rebirths == 0 then
 return "Remplis ta base", placed / unlocked, placed .. " / " .. unlocked, "Shop", { Tab = "Blocks" }
+elseif (life.mobs or 0) < 1 then
+return "Va battre une créature au niveau 1", 0, "0 / 1", "Missions"
 elseif (life.fusions or 0) < 1 then
 return "Fusionne deux créatures", 0, "0 / 1", "Fusion"
 end
@@ -951,7 +1137,7 @@ local powerScale = Ui.new("UIScale", { Parent = power, Scale = 1 })
 local details = Ui.title(left, "", 18, { Size = UDim2.fromOffset(320, 24), Position = UDim2.fromOffset(6, 130), TextColor3 = Theme.gold })
 local goalBox = Ui.frame(root, { Name = "Goal", Size = UDim2.fromOffset(268, 130), Position = if touch then UDim2.new(0, 12, 0, 50 + 100) else UDim2.fromOffset(16, 62) })
 Ui.fit(goalBox, 1180, if touch then 640 else 720, { max = 1.2, min = 0.56 })
-local goal = Ui.frame(goalBox, { Name = "Objective", Size = UDim2.fromOffset(262, 84), BackgroundColor3 = Color3.fromHex("FFE14A"), Corner = 8, Rotation = -1.6, Stroke = { Theme.ink, 4 } })
+local goal = Ui.frame(goalBox, { Name = "Objective", Size = UDim2.fromOffset(262, 84), BackgroundColor3 = Theme.card, Corner = 14, Stroke = { Theme.line, 3 } })
 local goalText = Ui.text(goal, "", 17, { Size = UDim2.new(1, -20, 0, 42), Position = UDim2.fromOffset(10, 5), TextWrapped = true })
 local goalBar = Ui.bar(goal, { Size = UDim2.new(1, -20, 0, 22), Position = UDim2.fromOffset(10, 52), TextSize = 15 }, Theme.mint)
 Ui.hit(goal, function()
@@ -964,11 +1150,10 @@ local badges = {}
 local function menuButton(parent, entry, order, size)
 local box = Ui.frame(parent, { Name = entry.id, LayoutOrder = order })
 local pop = Ui.new("UIScale", { Parent = box, Scale = 1 })
-local tilt = if order % 2 == 0 then 2.5 else -2.5
-local lip = Ui.frame(box, { Size = UDim2.fromOffset(size, size), Position = UDim2.new(0.5, 0, 0, 2), AnchorPoint = Vector2.new(0.5, 0), BackgroundColor3 = entry.color:Lerp(Theme.ink, 0.45), Corner = 24, Rotation = tilt, Stroke = { Theme.ink, 4 } })
-Ui.frame(lip, { Size = UDim2.new(1, 0, 1, -6), BackgroundColor3 = entry.color, Corner = 24 })
-Ui.icon(lip, entry.icon, { Size = UDim2.fromScale(0.86, 0.86), Position = UDim2.fromScale(0.5, 0.42), AnchorPoint = Vector2.new(0.5, 0.5), shade = entry.color:Lerp(Theme.ink, 0.5), accent = if entry.color == Theme.gold then Theme.pink else Theme.gold })
-Ui.title(box, entry.name, if size > 60 then 21 else 17, { Size = UDim2.new(1, 24, 0, 24), Position = UDim2.new(0.5, 0, 0, size - 13), AnchorPoint = Vector2.new(0.5, 0), ZIndex = 4, TextColor3 = Theme.white, TextXAlignment = Enum.TextXAlignment.Center })
+local lip = Ui.frame(box, { Size = UDim2.fromOffset(size, size), Position = UDim2.new(0.5, 0, 0, 2), AnchorPoint = Vector2.new(0.5, 0), BackgroundColor3 = Theme.wood, Corner = 28, Stroke = { Theme.ink, 3 } })
+Ui.frame(lip, { Size = UDim2.new(1, -8, 1, -11), Position = UDim2.fromOffset(4, 4), BackgroundColor3 = Theme.card, Corner = 20 })
+Ui.icon(lip, entry.icon, { Size = UDim2.fromScale(0.72, 0.72), Position = UDim2.fromScale(0.5, 0.43), AnchorPoint = Vector2.new(0.5, 0.5), main = entry.color, shade = entry.color:Lerp(Theme.ink, 0.5), accent = Theme.gold })
+Ui.title(box, entry.name, if size > 70 then 20 elseif size > 60 then 16 else 17, { Size = UDim2.new(1, 24, 0, 24), Position = UDim2.new(0.5, 0, 0, size - 13), AnchorPoint = Vector2.new(0.5, 0), ZIndex = 4, TextColor3 = Theme.white, TextXAlignment = Enum.TextXAlignment.Center })
 badges[entry.id] = Ui.chip(box, "", Theme.red, { Size = UDim2.fromOffset(30, 26), Position = UDim2.new(0.5, size * 0.42, 0, -4), AnchorPoint = Vector2.new(0.5, 0), TextSize = 17, ZIndex = 5, Visible = false })
 local hit = Ui.hit(box, function()
 App.toggle(entry.id)
@@ -983,7 +1168,7 @@ return box
 end
 local admin
 if touch then
-local grid = Ui.frame(root, { Name = "Menu", Size = UDim2.fromOffset(4 * 94, 3 * 90), Position = UDim2.new(1, -10, 0, 12), AnchorPoint = Vector2.new(1, 0) })
+local grid = Ui.frame(root, { Name = "Menu", Size = UDim2.fromOffset(5 * 94, 2 * 90), Position = UDim2.new(1, -10, 0, 12), AnchorPoint = Vector2.new(1, 0) })
 Ui.fit(grid, 1180, 600, { max = 1.2, min = 0.62 })
 Ui.grid(grid, 86, 82, 8).HorizontalAlignment = Enum.HorizontalAlignment.Right
 for i, entry in ipairs(menu) do
@@ -993,13 +1178,13 @@ for i, entry in ipairs(extras) do
 admin = menuButton(grid, entry, #menu + i, 66)
 end
 else
-local big = Ui.frame(root, { Name = "Menu", Size = UDim2.fromOffset(208, 318), Position = UDim2.new(0, 12, 0.5, 8), AnchorPoint = Vector2.new(0, 0.5) })
+local big = Ui.frame(root, { Name = "Menu", Size = UDim2.fromOffset(208, 208), Position = UDim2.new(0, 12, 0.5, 8), AnchorPoint = Vector2.new(0, 0.5) })
 Ui.fit(big, 1180, 720, { max = 1.2, min = 0.58 })
 Ui.grid(big, 98, 98, 10)
 for i, entry in ipairs(menu) do
 menuButton(big, entry, i, 80)
 end
-local small = Ui.frame(root, { Name = "Side", Size = UDim2.fromOffset(84, 6 * 84), Position = UDim2.new(1, -12, 0.5, 0), AnchorPoint = Vector2.new(1, 0.5) })
+local small = Ui.frame(root, { Name = "Side", Size = UDim2.fromOffset(84, 5 * 84), Position = UDim2.new(1, -12, 0.5, 0), AnchorPoint = Vector2.new(1, 0.5) })
 Ui.fit(small, 1180, 720, { max = 1.2, min = 0.58 })
 Ui.grid(small, 82, 74, 10)
 for i, entry in ipairs(extras) do
@@ -1007,14 +1192,11 @@ admin = menuButton(small, entry, i, 56)
 end
 end
 admin.Visible = State.admin == true
-local bottom = Ui.frame(root, { Name = "Quick", Size = UDim2.fromOffset(312, 56), Position = UDim2.new(0.5, 0, 1, -14), AnchorPoint = Vector2.new(0.5, 1) })
+local bottom = Ui.frame(root, { Name = "Quick", Size = UDim2.fromOffset(160, 56), Position = UDim2.new(0.5, 0, 1, -14), AnchorPoint = Vector2.new(0.5, 1) })
 Ui.fit(bottom, 1180, if touch then 600 else 720, { max = 1.2, min = 0.58 })
 Ui.list(bottom, 12, true, { HorizontalAlignment = Enum.HorizontalAlignment.Center })
 Ui.button(bottom, { text = "Ma base", style = "mint", size = UDim2.fromOffset(140, 54), textSize = 25, order = 1, onClick = function()
 Net.call("GoHome")
-end })
-Ui.button(bottom, { text = "Îles", style = "sky", size = UDim2.fromOffset(110, 54), textSize = 25, order = 2, onClick = function()
-App.toggle("Travel")
 end })
 local banner = Ui.frame(root, { Name = "Event", Size = UDim2.fromOffset(440, 160), Position = UDim2.new(0.5, if touch then -60 else 0, 0, 10), AnchorPoint = Vector2.new(0.5, 0) })
 Ui.fit(banner, 1180, if touch then 680 else 720, { max = 1.15, min = 0.54 })
@@ -1023,6 +1205,9 @@ local bannerText = Ui.title(banner, "", 19, { Size = UDim2.new(1, 0, 0, 24), Pos
 local abuse = Ui.frame(banner, { Name = "Abuse", Size = UDim2.new(1, 0, 0, 104), Position = UDim2.fromOffset(0, 60) })
 Ui.grid(abuse, 204, 28, 8).HorizontalAlignment = Enum.HorizontalAlignment.Center
 local abuseChips = {}
+local zoneBox = Ui.frame(root, { Name = "Zone", Size = UDim2.fromOffset(330, 42), Position = UDim2.new(0.5, 0, 1, -78), AnchorPoint = Vector2.new(0.5, 1), BackgroundColor3 = Theme.wood, Corner = 16, Stroke = { Theme.ink, 3 }, Visible = false })
+Ui.fit(zoneBox, 1180, if touch then 600 else 720, { max = 1.2, min = 0.58 })
+local zoneText = Ui.title(zoneBox, "", 23, { Size = UDim2.fromScale(1, 1), TextColor3 = Theme.card, TextXAlignment = Enum.TextXAlignment.Center })
 local bossBox = Ui.frame(root, { Name = "Boss", Size = UDim2.fromOffset(460, 76), Position = UDim2.new(0.5, if touch then -60 else 0, 1, if touch then -112 else -176), AnchorPoint = Vector2.new(0.5, 1), Visible = false })
 Ui.fit(bossBox, 1180, if touch then 680 else 720, { max = 1.15, min = 0.54 })
 Ui.icon(bossBox, "crown", { Size = UDim2.fromOffset(60, 60), Position = UDim2.fromOffset(-14, 8), Rotation = -12, main = Theme.gold, accent = Theme.red, ZIndex = 3 })
@@ -1052,7 +1237,14 @@ local event, remaining = Events.at(now)
 bannerTitle.Text = if event then event.desc .. " !" else ""
 bannerTitle.Visible = event ~= nil
 bannerTitle.TextColor3 = if event then event.color:Lerp(Theme.white, 0.25) else Theme.white
-bannerText.Text = if event then NumberFormat.time(remaining) else "Événement dans " .. NumberFormat.time(remaining)
+bannerText.Text = if event then NumberFormat.time(remaining) elseif remaining <= 300 then "Événement dans " .. NumberFormat.time(remaining) else ""
+bannerText.Visible = bannerText.Text ~= ""
+local position = WorldFx.characterPosition()
+local zone = position and Zones.at(position)
+zoneBox.Visible = zone ~= nil
+if zone then
+zoneText.Text = "Niveau " .. zone.level .. " : " .. zone.name
+end
 local running = {}
 for _, entry in ipairs(State.live.events) do
 if entry.expires > now then
@@ -1491,12 +1683,12 @@ function Preview.block(parent, rarityId, props, spin)
 local rarity = Rarities.ById[rarityId]
 local viewport, camera = frame(parent, props)
 viewport.Name = "Block"
-local model = LuckyBlockModel(CFrame.new(), 4, rarity.color, rarity.dark)
+local model = LuckyBlockModel(CFrame.new(), 4, rarity.color, rarity.dark, rarityId)
 model.Parent = viewport
-local center = Vector3.new(0, 0, 0)
-aim(camera, center, 6.4, 0.5)
+local center = Vector3.new(0, 0.5, 0)
+aim(camera, center, 6.6, 0.5)
 if spin then
-spinning[viewport] = { camera = camera, center = center, size = 6.4, start = os.clock() }
+spinning[viewport] = { camera = camera, center = center, size = 6.6, start = os.clock() }
 end
 return viewport, camera
 end
@@ -1660,30 +1852,33 @@ local function hex(value)
 return Color3.fromHex(value)
 end
 local Theme = {
-ink = hex("15122B"), -- contours et textes foncés
-inkSoft = hex("45416B"),
-inkMute = hex("6E6A96"),
+ink = hex("2B1A12"), -- contours et textes foncés
+inkSoft = hex("6B4A36"),
+inkMute = hex("8F6F58"),
 white = hex("FFFFFF"),
-paper = hex("FFF4D9"),
+paper = hex("EFD9AE"),
+card = hex("FFF5DF"), -- cartes posées sur le papier
+wood = hex("8A5433"),
+woodDark = hex("5E3520"),
 cloud = hex("FFE7AE"),
-line = hex("15122B"),
-track = hex("3A3560"), -- fond des barres de progression
-sky = hex("1E9BFF"),
-skyDark = hex("0A5FB8"),
-pink = hex("FF3B6B"),
-pinkDark = hex("B00F3C"),
-gold = hex("FFC400"),
-goldDark = hex("C77A00"),
-mint = hex("2FD346"),
-mintDark = hex("0F8A2A"),
-violet = hex("9A3DFF"),
-violetDark = hex("5B12B8"),
-orange = hex("FF7A1A"),
-orangeDark = hex("B84600"),
-gray = hex("A3A1B5"),
-grayDark = hex("6B6982"),
-red = hex("F5222F"),
-cash = hex("6BFF5E"),
+line = hex("5E3520"),
+track = hex("7B5A44"), -- fond des barres de progression
+sky = hex("3A8FD6"),
+skyDark = hex("225F96"),
+pink = hex("E5484D"),
+pinkDark = hex("9C2529"),
+gold = hex("F5B82E"),
+goldDark = hex("B5770F"),
+mint = hex("58B947"),
+mintDark = hex("357A2A"),
+violet = hex("8C5BC9"),
+violetDark = hex("5A3590"),
+orange = hex("EB7F35"),
+orangeDark = hex("A54C12"),
+gray = hex("B3A596"),
+grayDark = hex("7F7062"),
+red = hex("D93A33"),
+cash = hex("8BE86B"),
 }
 Theme.button = {
 sky = { Theme.sky, Theme.skyDark, Theme.white },
@@ -1694,7 +1889,7 @@ violet = { Theme.violet, Theme.violetDark, Theme.white },
 orange = { Theme.orange, Theme.orangeDark, Theme.white },
 red = { Theme.red, hex("960A18"), Theme.white },
 gray = { Theme.gray, Theme.grayDark, Theme.white },
-light = { hex("FFFFFF"), hex("C9C4DE"), Theme.ink },
+light = { hex("FFF5DF"), hex("C8A97C"), Theme.ink },
 }
 Theme.title = Font.new("rbxasset://fonts/families/LuckiestGuy.json")
 Theme.body = Font.new("rbxasset://fonts/families/FredokaOne.json")
@@ -1725,7 +1920,7 @@ end,
 Stroke = function(object, value)
 local stroke = Instance.new("UIStroke")
 stroke.Color = value[1]
-stroke.Thickness = if value.text then value[2] or 2 else math.max(3, value[2] or 3)
+stroke.Thickness = if value.text then value[2] or 2 else value[2] or 2
 stroke.Transparency = value[3] or 0
 stroke.ApplyStrokeMode = if value.text then Enum.ApplyStrokeMode.Contextual else Enum.ApplyStrokeMode.Border
 stroke.Parent = object
@@ -1893,7 +2088,7 @@ AnchorPoint = options.anchor or Vector2.zero,
 LayoutOrder = options.order or 0,
 BackgroundColor3 = style[2],
 Corner = radius,
-Stroke = { Theme.ink, 3 },
+Stroke = { Theme.ink, 2 },
 ZIndex = options.z or 1,
 })
 local face = Ui.new("TextButton", {
@@ -1905,7 +2100,6 @@ AutoButtonColor = false,
 Text = "",
 Corner = radius,
 })
-local shine = Ui.frame(face, { Size = UDim2.fromScale(1, 0.46), BackgroundColor3 = Theme.white, BackgroundTransparency = 0.8, Corner = radius })
 local label, outline
 local content = Ui.frame(face, { Size = UDim2.fromScale(1, 1) })
 if options.icon then
@@ -1932,17 +2126,17 @@ if options.icon then
 label.TextTruncate = Enum.TextTruncate.None
 end
 end
-local button = { root = root, face = face, label = label, enabled = true }
+local button = { root = root, face = face, label = label, enabled = true, color = style[1] }
 local function press(offset)
 Ui.tween(face, 0.07, { Position = UDim2.fromOffset(0, offset) })
 end
 face.MouseEnter:Connect(function()
 if button.enabled then
-Ui.tween(shine, 0.15, { BackgroundTransparency = 0.6 })
+face.BackgroundColor3 = button.color:Lerp(Theme.white, 0.16)
 end
 end)
 face.MouseLeave:Connect(function()
-Ui.tween(shine, 0.15, { BackgroundTransparency = 0.8 })
+face.BackgroundColor3 = button.color
 press(0)
 end)
 face.MouseButton1Down:Connect(function()
@@ -1973,6 +2167,7 @@ function button.setStyle(name)
 local new = Theme.button[name]
 root.BackgroundColor3 = new[2]
 face.BackgroundColor3 = new[1]
+button.color = new[1]
 if label then
 label.TextColor3 = new[3]
 outline.Thickness = if new[3] == Theme.white then outline:GetAttribute("Full") else 0
@@ -2027,7 +2222,7 @@ end
 function Ui.bar(parent, props, color)
 props.BackgroundColor3 = props.BackgroundColor3 or Theme.track
 props.Corner = 12
-props.Stroke = { Theme.ink, 3 }
+props.Stroke = { Theme.ink, 2 }
 local textSize = props.TextSize or 15
 props.TextSize = nil
 color = color or Theme.mint
@@ -2047,7 +2242,7 @@ local luminance = color.R * 0.3 + color.G * 0.59 + color.B * 0.11
 props.BackgroundColor3 = color
 props.BackgroundTransparency = 0
 props.Corner = 14
-props.Stroke = { Theme.ink, 3 }
+props.Stroke = { Theme.ink, 2 }
 props.FontFace = Theme.strong
 props.TextColor3 = props.TextColor3 or (if luminance > 0.55 then Theme.ink else Theme.white)
 props.TextXAlignment = Enum.TextXAlignment.Center
@@ -2062,7 +2257,7 @@ end
 function Ui.tile(parent, icon, color, props)
 props.BackgroundColor3 = color
 props.Corner = props.Corner or UDim.new(0.14, 0)
-props.Stroke = { Theme.ink, 3 }
+props.Stroke = { Theme.ink, 2 }
 local tile = Ui.frame(parent, props)
 Ui.icon(tile, icon, { Size = UDim2.fromScale(0.78, 0.78), Position = UDim2.fromScale(0.5, 0.5), AnchorPoint = Vector2.new(0.5, 0.5), shade = color:Lerp(Theme.ink, 0.45) })
 return tile
@@ -2078,6 +2273,9 @@ local Workspace = game:GetService("Workspace")
 local Players = game:GetService("Players")
 local CollectionService = game:GetService("CollectionService")
 local TweenService = game:GetService("TweenService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Shared = SkyFusionShared
+local Rebirths = require(Shared.Config.Rebirths)
 local Ui = require(script.Parent.Ui)
 local State = require(script.Parent.State)
 local Sounds = require(script.Parent.Sounds)
@@ -2183,15 +2381,15 @@ end
 humanoid.CameraOffset = Vector3.new(math.random() - 0.5, math.random() - 0.5, math.random() - 0.5) * 2 * strength * left
 end)
 end
-function WorldFx.buildFloor(baseIndex, floor)
+function WorldFx.growBase(baseIndex)
 local base = Workspace.SkyFusionMap.Bases:FindFirstChild("Base" .. baseIndex)
-local model = base and base:WaitForChild("Floor" .. floor, 5)
+local model = base and base:WaitForChild("Ground", 5)
 if not model or not State.settings.effects then
 return
 end
 local parts = {}
 for _, part in ipairs(model:GetDescendants()) do
-if part:IsA("BasePart") then
+if part:IsA("BasePart") and part.CFrame.Position.Y > 1.2 then
 table.insert(parts, { part = part, target = part.CFrame, height = part.CFrame.Position.Y })
 part.LocalTransparencyModifier = 1
 end
@@ -2222,10 +2420,10 @@ entry.part.CFrame = entry.target
 entry.part.LocalTransparencyModifier = 0
 end
 end
-local height = 17 * (floor - 1)
+local width, depth = Rebirths.baseSize(base:GetAttribute("Rebirths") or 0)
 for i = 0, 5 do
 local angle = i / 6 * math.pi * 2
-WorldFx.burst((origin * CFrame.new(math.cos(angle) * 26, height + 4, math.sin(angle) * 20)).Position, if i % 2 == 0 then Theme.gold else Theme.sky, 26, 34)
+WorldFx.burst((origin * CFrame.new(math.cos(angle) * width / 2, 5, depth / 2 + math.sin(angle) * depth / 2)).Position, if i % 2 == 0 then Theme.gold else Theme.sky, 26, 34)
 end
 Sounds.play("Boom")
 if mine then
@@ -2273,13 +2471,14 @@ end
 end
 end
 function WorldFx.start()
-for _, model in ipairs(CollectionService:GetTagged("Spinner")) do
-addSpinner(model)
+for tag, setup in pairs({ Spinner = addSpinner, SpinRing = addRing }) do
+for _, model in ipairs(CollectionService:GetTagged(tag)) do
+setup(model)
 end
-for _, model in ipairs(CollectionService:GetTagged("SpinRing")) do
-addRing(model)
+CollectionService:GetInstanceAddedSignal(tag):Connect(function(model)
+task.delay(1, setup, model)
+end)
 end
-local falls = CollectionService:GetTagged("Waterfall")
 local lastLow
 State.onChange(function(changed)
 if changed.settings and State.settings.lowGraphics ~= lastLow then
@@ -2314,2076 +2513,9 @@ item.part.CFrame = cframe * item.offset
 end
 end
 end
-for i, fall in ipairs(falls) do
-fall.Transparency = 0.35 + math.sin(t * 5 + i) * 0.06
-end
 end)
 end
 return WorldFx
-
-end)
-
--- ==================== Panels/Admin ====================
-define("Panels/Admin", function(script)
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local Shared = SkyFusionShared
-local AdminEvents = require(Shared.Config.AdminEvents)
-local Creatures = require(Shared.Config.Creatures)
-local LuckyBlocks = require(Shared.Config.LuckyBlocks)
-local PromoCodes = require(Shared.Config.PromoCodes)
-local Rarities = require(Shared.Config.Rarities)
-local Variants = require(Shared.Config.Variants)
-local RewardText = require(Shared.Util.RewardText)
-local NumberFormat = require(Shared.Util.NumberFormat)
-local Lib = script.Parent.Parent.Lib
-local Ui = require(Lib.Ui)
-local State = require(Lib.State)
-local Net = require(Lib.Net)
-local Preview = require(Lib.Preview)
-local Theme = Ui.Theme
-local units = { K = 1e3, M = 1e6, B = 1e9, T = 1e12, QA = 1e15, QI = 1e18, SX = 1e21 }
-local function number(text)
-local digits, unit = string.match(string.upper((string.gsub(string.gsub(text, "%s", ""), ",", "."))), "^%$?([%d%.]+)(%a*)$")
-local value = tonumber(digits)
-if not value or (unit ~= "" and not units[unit]) then
-return nil
-end
-return value * (units[unit] or 1)
-end
-local function field(parent, name, placeholder, x, y, width, text)
-return Ui.new("TextBox", {
-Parent = parent, Name = name, Size = UDim2.fromOffset(width, 44), Position = UDim2.fromOffset(x, y), BackgroundColor3 = Theme.white,
-Text = text or "", PlaceholderText = placeholder, PlaceholderColor3 = Theme.grayDark, TextColor3 = Theme.ink, FontFace = Theme.body, TextSize = 19,
-ClearTextOnFocus = false, Corner = 14, Stroke = { Theme.ink, 3 },
-})
-end
-local function cycle(parent, entries, x, y, width)
-local index, button = 1, nil
-button = Ui.button(parent, { text = entries[1].name, style = "light", size = UDim2.fromOffset(width, 46), position = UDim2.fromOffset(x, y), textSize = 17, onClick = function()
-index = index % #entries + 1
-button.setText(entries[index].name)
-end })
-return function()
-return entries[index].id
-end
-end
-return {
-id = "Admin",
-title = "Admin",
-icon = "shield",
-color = Theme.red,
-build = function(body)
-local info = { players = {}, journal = {} }
-local target = 0
-local current = "players"
-local paint, load
-local function send(command, payload)
-payload = payload or {}
-if payload.target == nil then
-payload.target = target
-end
-local ok, result = Net.call("Admin", command, payload)
-task.spawn(load)
-return ok, result
-end
-local function nameOf(id)
-for _, player in ipairs(info.players) do
-if player.id == id then
-return player.name
-end
-end
-return "tout le monde"
-end
-local side = Ui.frame(body, { Name = "Targets", Size = UDim2.fromOffset(212, 452), Position = UDim2.fromOffset(4, 62) })
-Ui.list(side, 9)
-local targetButtons = {}
-for i = 0, 6 do
-targetButtons[i] = Ui.button(side, { text = "", style = "light", size = UDim2.new(1, 0, 0, 52), textSize = 18, order = i, onClick = function()
-target = if i == 0 then 0 else info.players[i].id
-paint()
-end })
-targetButtons[i].root.Name = "Target" .. i
-end
-local pages = {}
-local function page(id, wide)
-pages[id] = Ui.frame(body, { Name = id, Size = UDim2.fromOffset(if wide then 952 else 724, 452), Position = UDim2.fromOffset(if wide then 4 else 232, 62), Visible = false })
-return pages[id]
-end
-local players = page("players")
-local sheet = Ui.frame(players, { Size = UDim2.fromOffset(720, 66), BackgroundColor3 = Theme.ink, Corner = 18 })
-local who = Ui.title(sheet, "", 25, { Size = UDim2.fromOffset(300, 34), Position = UDim2.fromOffset(16, 5), TextColor3 = Theme.gold })
-local resume = Ui.title(sheet, "", 17, { Size = UDim2.fromOffset(690, 24), Position = UDim2.fromOffset(16, 37), TextColor3 = Theme.white })
-local function line(y, title)
-local row = Ui.frame(players, { Size = UDim2.fromOffset(720, 62), Position = UDim2.fromOffset(0, y), BackgroundColor3 = Theme.white, Corner = 16, Stroke = { Theme.line, 3 } })
-Ui.title(row, title, 19, { Size = UDim2.fromOffset(110, 62), Position = UDim2.fromOffset(14, 1) })
-return row
-end
-local row = line(78, "Argent")
-local amount = field(row, "MoneyBox", "ex : 10M", 124, 9, 210)
-local function money(set)
-send("money", { amount = number(amount.Text), set = set })
-end
-Ui.button(row, { text = "Donner", style = "mint", size = UDim2.fromOffset(170, 48), position = UDim2.fromOffset(348, 8), textSize = 20, onClick = function()
-money(false)
-end })
-Ui.button(row, { text = "Mettre à", style = "gold", size = UDim2.fromOffset(170, 48), position = UDim2.fromOffset(534, 8), textSize = 20, onClick = function()
-money(true)
-end })
-row = line(150, "Rebirths")
-local rebirths = field(row, "RebirthBox", "0 à 200", 124, 9, 210)
-Ui.button(row, { text = "Mettre", style = "violet", size = UDim2.fromOffset(170, 48), position = UDim2.fromOffset(348, 8), textSize = 20, onClick = function()
-send("rebirths", { amount = number(rebirths.Text) })
-end })
-row = line(222, "Blocs")
-local blockNames = {}
-for _, block in ipairs(LuckyBlocks.List) do
-table.insert(blockNames, { id = block.id, name = Rarities.ById[block.id].name })
-end
-local blockId = cycle(row, blockNames, 124, 8, 130)
-local blockAmount = field(row, "BlockBox", "1", 266, 9, 68, "1")
-Ui.button(row, { text = "Offrir", style = "pink", size = UDim2.fromOffset(170, 48), position = UDim2.fromOffset(348, 8), textSize = 20, onClick = function()
-send("blocks", { id = blockId(), amount = number(blockAmount.Text) })
-end })
-row = line(294, "Bonus x2")
-local kind = cycle(row, { { id = "income", name = "Argent" }, { id = "power", name = "Force" }, { id = "luck", name = "Chance" } }, 124, 8, 130)
-local minutes = field(row, "BoostBox", "min", 266, 9, 68, "10")
-Ui.button(row, { text = "Activer", style = "orange", size = UDim2.fromOffset(170, 48), position = UDim2.fromOffset(348, 8), textSize = 20, onClick = function()
-send("boost", { kind = kind(), minutes = number(minutes.Text) })
-end })
-local actions = Ui.frame(players, { Size = UDim2.fromOffset(724, 84), Position = UDim2.fromOffset(0, 368) })
-Ui.list(actions, 9, true)
-local function action(order, text, style, command, payload, confirm)
-local armed, button = false, nil
-button = Ui.button(actions, { text = text, style = style, size = UDim2.fromOffset(112, 54), textSize = 18, order = order, onClick = function()
-if confirm and not armed then
-armed = true
-button.setText("Sûr ?")
-task.delay(4, function()
-armed = false
-button.setText(text)
-end)
-return
-end
-armed = false
-button.setText(text)
-send(command, table.clone(payload))
-end })
-end
-action(1, "Aller voir", "sky", "move", { bring = false })
-action(2, "Faire venir", "sky", "move", { bring = true })
-action(3, "Geler", "light", "freeze", {})
-action(4, "Exclure", "orange", "kick", {}, true)
-action(5, "Ban 1 jour", "red", "ban", { days = 1 }, true)
-action(6, "Ban à vie", "red", "ban", { days = 0 }, true)
-local spawner = page("spawn")
-local chosen, variantId, filter = "tostino", "Normal", "Brainrots"
-local search = field(spawner, "SearchBox", "Chercher un nom…", 0, 0, 240)
-local list = Ui.scroll(spawner, { Name = "Creatures", Size = UDim2.fromOffset(414, 330), Position = UDim2.fromOffset(0, 112) })
-Ui.new("UIPadding", { Parent = list, PaddingTop = UDim.new(0, 4), PaddingLeft = UDim.new(0, 4), PaddingBottom = UDim.new(0, 8) })
-Ui.grid(list, 91, 96, 8)
-local filters = { { id = "Brainrots", name = "Brainrots" }, { id = "All", name = "Toutes" } }
-for _, rarity in ipairs(Rarities.List) do
-table.insert(filters, { id = rarity.id, name = rarity.name })
-end
-local card = Ui.frame(spawner, { Name = "Chosen", Size = UDim2.fromOffset(290, 446), Position = UDim2.fromOffset(430, 2), BackgroundColor3 = Theme.white, Corner = 20, Stroke = { Theme.line, 3 } })
-local plate = Ui.frame(card, { Size = UDim2.new(1, 0, 0, 138), BackgroundColor3 = Theme.sky, Corner = 20 })
-local chosenName = Ui.title(card, "", 21, { Size = UDim2.new(1, -10, 0, 28), Position = UDim2.fromOffset(5, 122), TextColor3 = Theme.white, TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 5 })
-local chips = Ui.frame(card, { Size = UDim2.fromOffset(266, 144), Position = UDim2.fromOffset(12, 158) })
-Ui.grid(chips, 129, 28, 8)
-local view, paintChosen
-local variantChips = {}
-for i, variant in ipairs(Variants.List) do
-local chip = Ui.chip(chips, variant.name, variant.color, { LayoutOrder = i, TextSize = 15 })
-variantChips[variant.id] = chip
-Ui.hit(chip, function()
-variantId = variant.id
-paintChosen()
-end)
-end
-Ui.text(card, "Niveau", 16, { Size = UDim2.fromOffset(60, 44), Position = UDim2.fromOffset(14, 300) })
-local level = field(card, "LevelBox", "1", 74, 300, 58, "1")
-Ui.text(card, "Combien", 16, { Size = UDim2.fromOffset(70, 44), Position = UDim2.fromOffset(146, 300) })
-local count = field(card, "CountBox", "1", 218, 300, 58, "1")
-local give = Ui.button(card, { text = "", style = "mint", size = UDim2.fromOffset(262, 42), position = UDim2.fromOffset(14, 350), textSize = 17, onClick = function()
-send("give", { id = chosen, variant = variantId, level = number(level.Text), amount = number(count.Text) })
-end })
-Ui.button(card, { text = "Lâcher sur la place", style = "orange", size = UDim2.fromOffset(262, 42), position = UDim2.fromOffset(14, 396), textSize = 17, onClick = function()
-send("wild", { id = chosen, variant = variantId, amount = number(count.Text) })
-end })
-function paintChosen()
-local def = Creatures.ById[chosen]
-if view then
-view:Destroy()
-end
-view = Preview.creature(card, chosen, variantId, { Size = UDim2.fromOffset(270, 124), Position = UDim2.fromOffset(10, 4), ZIndex = 3 }, true)
-plate.BackgroundColor3 = Rarities.ById[def.rarity].color
-chosenName.Text = def.name
-give.setText("Donner à " .. nameOf(target))
-for id, chip in pairs(variantChips) do
-chip.Text = (if id == variantId then "> " else "") .. Variants.ById[id].name
-chip.BackgroundTransparency = if id == variantId then 0 else 0.55
-end
-end
-local function paintList()
-Ui.clear(list)
-list.CanvasPosition = Vector2.zero
-local wanted = string.lower(search.Text)
-for _, def in ipairs(Creatures.List) do
-local match = if wanted ~= "" then string.find(string.lower(def.name), wanted, 1, true) ~= nil else filter == "All" or def.rarity == filter or (filter == "Brainrots" and def.brainrot)
-if match then
-local cell = Ui.frame(list, { Name = def.id, LayoutOrder = def.order, BackgroundColor3 = Rarities.ById[def.rarity].color, Corner = 14, Stroke = { Theme.line, 3 } })
-Preview.creature(cell, def.id, "Normal", { Size = UDim2.fromOffset(86, 68), Position = UDim2.fromOffset(2, 2) })
-Ui.title(cell, def.short, 14, { Size = UDim2.new(1, -4, 0, 22), Position = UDim2.new(0, 2, 1, -24), TextColor3 = Theme.white, TextXAlignment = Enum.TextXAlignment.Center })
-Ui.hit(cell, function()
-chosen = def.id
-paintChosen()
-end)
-end
-end
-end
-search.FocusLost:Connect(paintList)
-local filterIndex, filterButton = 1, nil
-filterButton = Ui.button(spawner, { text = "Brainrots", style = "sky", size = UDim2.fromOffset(160, 46), position = UDim2.fromOffset(252, 0), textSize = 18, onClick = function()
-filterIndex = filterIndex % #filters + 1
-filter = filters[filterIndex].id
-search.Text = ""
-filterButton.setText(filters[filterIndex].name)
-paintList()
-end })
-local wild = Ui.title(spawner, "", 20, { Size = UDim2.fromOffset(414, 40), Position = UDim2.fromOffset(2, 62), TextColor3 = Theme.white })
-local abuse = page("abuse", true)
-local duration, everyServer = 5, false
-local grid = Ui.frame(abuse, { Size = UDim2.fromOffset(620, 316) })
-Ui.grid(grid, 198, 96, 12)
-local function tile(event, order)
-local cell = Ui.frame(grid, { Name = event.id, LayoutOrder = order, BackgroundColor3 = event.color, Corner = 18, Stroke = { Theme.line, 4 } })
-Ui.icon(cell, event.icon, { Size = UDim2.fromOffset(64, 64), Position = UDim2.fromOffset(4, 14), Rotation = -8, shade = event.color:Lerp(Theme.ink, 0.5) })
-Ui.title(cell, event.name, 19, { Size = UDim2.fromOffset(122, 78), Position = UDim2.fromOffset(72, 9), TextColor3 = Theme.white, TextWrapped = true })
-Ui.hit(cell, function()
-send("event", { id = event.id, minutes = duration, all = everyServer })
-end)
-end
-for i, event in ipairs(AdminEvents.List) do
-tile(event, i)
-end
-local right = Ui.frame(abuse, { Size = UDim2.fromOffset(300, 316), Position = UDim2.fromOffset(648, 0) })
-Ui.grid(right, 300, 96, 12)
-local keep = grid
-grid = right
-for i, event in ipairs(AdminEvents.Instant) do
-tile(event, i)
-end
-grid = keep
-local times = Ui.frame(abuse, { Name = "Times", Size = UDim2.fromOffset(620, 50), Position = UDim2.fromOffset(0, 332) })
-Ui.list(times, 9, true)
-local timeButtons = {}
-for i, value in ipairs({ 1, 5, 15, 30 }) do
-timeButtons[value] = Ui.button(times, { text = value .. " min", style = "light", size = UDim2.fromOffset(92, 48), textSize = 19, order = i, onClick = function()
-duration = value
-paint()
-end })
-end
-local serverButton = Ui.button(times, { text = "", style = "light", size = UDim2.fromOffset(206, 48), textSize = 18, order = 9, onClick = function()
-everyServer = not everyServer
-paint()
-end })
-Ui.button(abuse, { text = "Tout arrêter", style = "red", size = UDim2.fromOffset(300, 50), position = UDim2.fromOffset(648, 332), textSize = 22, onClick = function()
-send("stop", { all = everyServer })
-end })
-local speech = field(abuse, "SayBox", "Ton annonce à tout le monde…", 0, 400, 632)
-Ui.button(abuse, { text = "Annoncer", style = "gold", size = UDim2.fromOffset(300, 50), position = UDim2.fromOffset(648, 398), textSize = 22, onClick = function()
-if send("say", { text = speech.Text, all = everyServer }) then
-speech.Text = ""
-end
-end })
-local codes = page("codes", true)
-local rarityId, sheetNumber, sheets = "Common", 1, 1
-local rarityBar = Ui.frame(codes, { Size = UDim2.fromOffset(952, 46) })
-Ui.list(rarityBar, 8, true)
-local rarityButtons, codeRows = {}, {}
-local codeInfo = Ui.title(codes, "", 18, { Size = UDim2.fromOffset(948, 26), Position = UDim2.fromOffset(2, 54), TextColor3 = Theme.white })
-local codeGrid = Ui.frame(codes, { Name = "List", Size = UDim2.fromOffset(948, 290), Position = UDim2.fromOffset(2, 90) })
-Ui.grid(codeGrid, 466, 62, 12)
-for i = 1, 8 do
-local cell = Ui.frame(codeGrid, { Name = "Code" .. i, LayoutOrder = i, BackgroundColor3 = Theme.white, Corner = 14, Stroke = { Theme.line, 3 } })
-local label = Ui.text(cell, "", 15, { Size = UDim2.fromOffset(104, 62), Position = UDim2.fromOffset(12, 0), TextColor3 = Theme.inkSoft })
-local text = Ui.new("TextBox", { Parent = cell, Name = "Code", Size = UDim2.fromOffset(336, 46), Position = UDim2.fromOffset(120, 8), BackgroundColor3 = Theme.paper, Text = "", TextEditable = false, ClearTextOnFocus = false, FontFace = Theme.title, TextSize = 23, TextColor3 = Theme.ink, Corner = 10 })
-codeRows[i] = { cell = cell, label = label, text = text }
-end
-local function loadCodes()
-local ok, result = Net.quiet("Admin", "codes", { rarity = rarityId, page = sheetNumber })
-if ok then
-sheets = result.pages
-for i, row in ipairs(codeRows) do
-local entry = result.codes[i]
-row.cell.Visible = entry ~= nil
-if entry then
-row.label.Text = "n° " .. entry.number
-row.text.Text = entry.code
-end
-end
-end
-local entry = PromoCodes.ById[rarityId]
-codeInfo.Text = entry.count .. " codes : " .. RewardText.list(entry.reward, State.stats.income) .. (if entry.uses then "  (" .. entry.uses .. " joueur(s) par code)" else "")
-for id, button in pairs(rarityButtons) do
-button.setStyle(if id == rarityId then "mint" else "light")
-end
-end
-for i, rarity in ipairs(Rarities.List) do
-rarityButtons[rarity.id] = Ui.button(rarityBar, { text = rarity.name, style = "light", size = UDim2.fromOffset(111, 46), textSize = 16, order = i, onClick = function()
-rarityId, sheetNumber = rarity.id, 1
-loadCodes()
-end })
-end
-local nav = Ui.frame(codes, { Size = UDim2.fromOffset(948, 54), Position = UDim2.fromOffset(2, 396) })
-Ui.list(nav, 12, true, { HorizontalAlignment = Enum.HorizontalAlignment.Center })
-local function turn(text, order, style, width, step)
-Ui.button(nav, { text = text, style = style, size = UDim2.fromOffset(width, 52), textSize = 20, order = order, onClick = function()
-sheetNumber = step()
-loadCodes()
-end })
-end
-turn("Avant", 1, "light", 150, function()
-return if sheetNumber > 1 then sheetNumber - 1 else sheets
-end)
-turn("Au hasard", 2, "gold", 240, function()
-return math.random(1, sheets)
-end)
-turn("Après", 3, "light", 150, function()
-return if sheetNumber < sheets then sheetNumber + 1 else 1
-end)
-local journal = page("journal", true)
-local lines = Ui.scroll(journal, { Name = "Lines", Size = UDim2.fromOffset(948, 388) })
-Ui.list(lines, 6)
-local pardon = field(journal, "PardonBox", "UserId à débannir", 2, 404, 300)
-Ui.button(journal, { text = "Débannir", style = "mint", size = UDim2.fromOffset(200, 46), position = UDim2.fromOffset(316, 403), textSize = 20, onClick = function()
-send("unban", { id = number(pardon.Text) })
-end })
-function paint()
-for id, frame in pairs(pages) do
-frame.Visible = id == current
-end
-side.Visible = current == "players" or current == "spawn"
-local found
-for i = 0, 6 do
-local player = info.players[i]
-local button = targetButtons[i]
-button.root.Visible = i == 0 or player ~= nil
-button.setText(if i == 0 then "Tout le monde" elseif player then player.name else "")
-button.setStyle(if target == (if i == 0 then 0 else player and player.id) then "red" else "light")
-found = found or (player and player.id == target and player)
-end
-if target ~= 0 and not found then
-target = 0
-paint()
-return
-end
-who.Text = if found then found.name else "Tout le monde"
-resume.Text = if found then NumberFormat.money(found.money) .. "   +" .. NumberFormat.money(found.income) .. "/s   " .. NumberFormat.short(found.power) .. " force   Rebirth " .. found.rebirths .. "   " .. found.creatures .. " créatures" .. (if found.frozen then "   GELÉ" else "")
-else #info.players .. " joueur(s) ici"
-wild.Text = (info.wild or 0) .. "/30 brainrots sur la place"
-give.setText("Donner à " .. nameOf(target))
-for value, button in pairs(timeButtons) do
-button.setStyle(if value == duration then "gold" else "light")
-end
-serverButton.setText(if everyServer then "Tous les serveurs" else "Ce serveur")
-serverButton.setStyle(if everyServer then "violet" else "light")
-Ui.clear(lines)
-for i, entry in ipairs(info.journal) do
-local cell = Ui.frame(lines, { Size = UDim2.new(1, -14, 0, 34), LayoutOrder = i, BackgroundColor3 = if i % 2 == 0 then Theme.white else Theme.paper, Corner = 8 })
-Ui.text(cell, os.date("!%H:%M", entry.time) .. "   " .. entry.who .. " " .. entry.text, 17, { Size = UDim2.new(1, -20, 1, 0), Position = UDim2.fromOffset(10, 0) })
-end
-end
-function load()
-local ok, result = Net.quiet("Admin", "info", {})
-if ok then
-info = result
-paint()
-end
-end
-local select = Ui.tabs(body, { { id = "players", name = "Joueurs" }, { id = "spawn", name = "Brainrots" }, { id = "abuse", name = "Admin Abuse", width = 200 }, { id = "codes", name = "Codes" }, { id = "journal", name = "Journal" } }, { size = UDim2.fromOffset(940, 48), position = UDim2.fromOffset(4, 0), width = 158, textSize = 21, style = "red", onSelect = function(id)
-current = id
-paint()
-if id == "codes" then
-loadCodes()
-end
-end })
-select(current, true)
-paintList()
-paintChosen()
-return {
-open = function()
-paint()
-load()
-end,
-refresh = function() end,
-}
-end,
-}
-
-end)
-
--- ==================== Panels/Codes ====================
-define("Panels/Codes", function(script)
-local Lib = script.Parent.Parent.Lib
-local Ui = require(Lib.Ui)
-local CodesPage = require(Lib.CodesPage)
-return {
-id = "Codes",
-title = "Codes",
-icon = "ticket",
-color = Ui.Theme.gold,
-build = function(body)
-return CodesPage(Ui.frame(body, { Size = UDim2.fromOffset(960, 458), Position = UDim2.fromOffset(0, 30) }))
-end,
-}
-
-end)
-
--- ==================== Panels/Creatures ====================
-define("Panels/Creatures", function(script)
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local Shared = SkyFusionShared
-local Creatures = require(Shared.Config.Creatures)
-local Rarities = require(Shared.Config.Rarities)
-local Variants = require(Shared.Config.Variants)
-local Rebirths = require(Shared.Config.Rebirths)
-local GameConfig = require(Shared.Config.GameConfig)
-local Formulas = require(Shared.Util.Formulas)
-local NumberFormat = require(Shared.Util.NumberFormat)
-local Lib = script.Parent.Parent.Lib
-local Ui = require(Lib.Ui)
-local State = require(Lib.State)
-local Net = require(Lib.Net)
-local Preview = require(Lib.Preview)
-local Inventory = require(Lib.Inventory)
-local Theme = Ui.Theme
-return {
-id = "Creatures",
-title = "Mes créatures",
-icon = "paw",
-color = Theme.sky,
-build = function(body)
-local selected, selling, armed = nil, false, false
-local marked = {}
-local inventory, refresh
-inventory = Inventory.new(body, {
-width = 616, columns = 5, rows = 2, cell = Vector2.new(116, 168),
-isSelected = function(uid)
-return if selling then marked[uid] == true else uid == selected
-end,
-onPick = function(uid)
-if selling then
-local item = State.creatures[uid]
-if item and not item.locked then
-marked[uid] = if marked[uid] then nil else true
-end
-armed = false
-else
-selected = uid
-end
-refresh()
-end,
-})
-local slotBar = Ui.frame(body, { Name = "Slots", Size = UDim2.fromOffset(616, 108), Position = UDim2.fromOffset(0, 408), BackgroundColor3 = Theme.skyDark, Corner = 18, Stroke = { Theme.line, 3 } })
-local slotTitle = Ui.title(slotBar, "", 19, { Size = UDim2.fromOffset(390, 28), Position = UDim2.fromOffset(14, 7), TextColor3 = Theme.white })
-Ui.button(slotBar, { text = "Placer les meilleures", style = "mint", size = UDim2.fromOffset(196, 32), position = UDim2.new(1, -8, 0, 5), anchor = Vector2.new(1, 0), textSize = 15, corner = 10, onClick = function()
-Net.call("PlaceBest")
-end })
-local slotGrid = Ui.frame(slotBar, { Size = UDim2.fromOffset(596, 62), Position = UDim2.fromOffset(12, 41) })
-Ui.grid(slotGrid, 62, 28, 4)
-local slots = {}
-for slot = 1, GameConfig.MaxSlots do
-local cell = Ui.new("TextButton", { Parent = slotGrid, Name = "Slot" .. slot, LayoutOrder = slot, AutoButtonColor = true, Text = tostring(slot), FontFace = Theme.strong, TextSize = 12, TextTruncate = Enum.TextTruncate.AtEnd, Corner = 10, Stroke = { Theme.ink, 2 } })
-cell.Activated:Connect(function()
-local occupant = State.slots[tostring(slot)]
-if occupant then
-selling, selected = false, occupant
-refresh()
-elseif selected and not selling then
-Net.call("PlaceCreature", selected, slot)
-end
-end)
-slots[slot] = cell
-end
-local detail = Ui.frame(body, { Name = "Detail", Size = UDim2.fromOffset(328, 516), Position = UDim2.fromOffset(632, 0), BackgroundColor3 = Theme.white, Corner = 22, Stroke = { Theme.line, 2 } })
-local sheet = Ui.frame(detail, { Size = UDim2.fromScale(1, 1) })
-local stageBox = Ui.frame(sheet, { Size = UDim2.new(1, -20, 0, 186), Position = UDim2.fromOffset(10, 10), BackgroundColor3 = Theme.sky, Corner = 20, Stroke = { Theme.line, 3 } })
-local view, viewKey
-local name = Ui.title(sheet, "", 24, { Size = UDim2.new(1, -20, 0, 28), Position = UDim2.fromOffset(10, 200), TextXAlignment = Enum.TextXAlignment.Center })
-local rarityChip = Ui.chip(sheet, "", Theme.sky, { Size = UDim2.fromOffset(190, 24), Position = UDim2.new(0.5, 0, 0, 231), AnchorPoint = Vector2.new(0.5, 0), TextSize = 15 })
-local function statLine(icon, color, y)
-Ui.tile(sheet, icon, color, { Size = UDim2.fromOffset(28, 28), Position = UDim2.fromOffset(16, y) })
-return Ui.text(sheet, "", 17, { Size = UDim2.new(1, -62, 0, 28), Position = UDim2.fromOffset(52, y), FontFace = Theme.strong })
-end
-local incomeLine = statLine("coin", Theme.mint, 264)
-local powerLine = statLine("power", Theme.sky, 296)
-local levelLine = statLine("star", Theme.violet, 328)
-local placeButton = Ui.button(sheet, { text = "Placer", style = "mint", size = UDim2.fromOffset(200, 48), position = UDim2.fromOffset(14, 364), textSize = 20, onClick = function()
-if selected then
-if State.slotOf(selected) then
-Net.call("UnplaceCreature", selected)
-else
-Net.call("PlaceCreature", selected, 0)
-end
-end
-end })
-local lockButton = Ui.button(sheet, { icon = "lock", style = "light", size = UDim2.fromOffset(92, 48), position = UDim2.fromOffset(222, 364), onClick = function()
-local item = selected and State.creatures[selected]
-if item then
-Net.call("LockCreature", selected, not item.locked)
-end
-end })
-local level1 = Ui.button(sheet, { text = "", style = "violet", size = UDim2.fromOffset(146, 50), position = UDim2.fromOffset(14, 414), textSize = 16, onClick = function()
-if selected then
-Net.call("LevelUp", selected, 1)
-end
-end })
-local level10 = Ui.button(sheet, { text = "", style = "violet", size = UDim2.fromOffset(146, 50), position = UDim2.fromOffset(168, 414), textSize = 16, onClick = function()
-if selected then
-Net.call("LevelUp", selected, 10)
-end
-end })
-local sellButton = Ui.button(sheet, { text = "", style = "light", size = UDim2.fromOffset(300, 42), position = UDim2.fromOffset(14, 467), textSize = 16, onClick = function()
-selling = true
-armed = false
-marked = {}
-local item = selected and State.creatures[selected]
-if item and not item.locked then
-marked[selected] = true
-end
-refresh()
-end })
-local sale = Ui.frame(detail, { Size = UDim2.fromScale(1, 1), Visible = false })
-Ui.tile(sale, "coin", Theme.orange, { Size = UDim2.fromOffset(90, 90), Position = UDim2.new(0.5, 0, 0, 34), AnchorPoint = Vector2.new(0.5, 0) })
-Ui.title(sale, "Vendre", 30, { Size = UDim2.new(1, 0, 0, 30), Position = UDim2.fromOffset(0, 138), TextXAlignment = Enum.TextXAlignment.Center })
-local saleText = Ui.text(sale, "", 17, { Size = UDim2.new(1, -40, 0, 110), Position = UDim2.fromOffset(20, 176), TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Center, TextColor3 = Theme.inkSoft, TextYAlignment = Enum.TextYAlignment.Top })
-Ui.button(sale, { text = "Toutes les communes", style = "light", size = UDim2.fromOffset(300, 48), position = UDim2.fromOffset(14, 296), textSize = 16, onClick = function()
-local count = 0
-marked = {}
-for uid, item in pairs(State.creatures) do
-if count < 100 and Creatures.ById[item.id].rarity == "Common" and item.variant == "Normal" and not item.locked and not State.slotOf(uid) then
-marked[uid] = true
-count += 1
-end
-end
-armed = false
-refresh()
-end })
-local confirmSale = Ui.button(sale, { text = "Vendre", style = "orange", size = UDim2.fromOffset(300, 56), position = UDim2.fromOffset(14, 356), textSize = 20, onClick = function()
-if not armed then
-armed = true
-refresh()
-return
-end
-local list = {}
-for uid in pairs(marked) do
-table.insert(list, uid)
-end
-if Net.call("SellCreatures", list) then
-selling, selected = false, nil
-end
-armed = false
-marked = {}
-refresh()
-end })
-Ui.button(sale, { text = "Annuler", style = "light", size = UDim2.fromOffset(300, 50), position = UDim2.fromOffset(14, 424), textSize = 19, onClick = function()
-selling, armed = false, false
-marked = {}
-refresh()
-end })
-local function costOf(item, amount)
-local copy, total = { id = item.id, variant = item.variant, level = item.level }, 0
-for _ = 1, amount do
-if copy.level >= GameConfig.MaxCreatureLevel then
-break
-end
-total += Formulas.levelCost(copy)
-copy.level += 1
-end
-return total, copy.level - item.level
-end
-local function paintDetail()
-detail.Visible = selling or selected ~= nil
-sheet.Visible = not selling
-sale.Visible = selling
-if selling then
-local count, value = 0, 0
-for uid in pairs(marked) do
-local item = State.creatures[uid]
-if item then
-count += 1
-value += Formulas.sellValue(item)
-else
-marked[uid] = nil
-end
-end
-saleText.Text = if armed then count .. " créature(s) vendue(s) pour toujours. Sûr ?"
-else "Touche les cartes à vendre.\n\n" .. count .. " choisie(s)"
-confirmSale.setText(if armed then "Confirmer la vente" else "Vendre pour " .. NumberFormat.money(value))
-confirmSale.setEnabled(count > 0 and count <= 100, if armed then "pink" else "orange")
-return
-end
-local item = selected and State.creatures[selected]
-if not item then
-return
-end
-local def = Creatures.ById[item.id]
-local rarity = Rarities.ById[def.rarity]
-local key = item.id .. item.variant
-if viewKey ~= key then
-viewKey = key
-if view then
-view:Destroy()
-end
-view = Preview.creature(sheet, item.id, item.variant, { Size = UDim2.new(1, -20, 0, 186), Position = UDim2.fromOffset(10, 10), ZIndex = 3 }, true)
-end
-stageBox.BackgroundColor3 = rarity.color
-name.Text = def.name
-rarityChip.Text = if item.variant == "Normal" then rarity.name else rarity.name .. " · " .. Variants.ById[item.variant].name
-rarityChip.BackgroundColor3 = rarity.color
-rarityChip.TextColor3 = if rarity.id == "Secret" or rarity.id == "Epic" or rarity.id == "Mythic" then Theme.white else Theme.ink
-incomeLine.Text = NumberFormat.money(Formulas.creatureIncome(item)) .. "/s"
-powerLine.Text = NumberFormat.short(Formulas.creaturePower(item)) .. " de force"
-levelLine.Text = "Niveau " .. item.level .. "/" .. GameConfig.MaxCreatureLevel
-local slot = State.slotOf(selected)
-placeButton.setText(if slot then "Retirer de la base" else "Placer dans la base")
-placeButton.label.TextSize = 17
-placeButton.setEnabled(true, if slot then "light" else "mint")
-lockButton.setStyle(if item.locked then "gold" else "light")
-sellButton.setText("Vendre (" .. NumberFormat.money(Formulas.sellValue(item)) .. ")")
-local cost1, gain1 = costOf(item, 1)
-local cost10, gain10 = costOf(item, 10)
-level1.setText(if gain1 == 0 then "Maximum" else "+1 · " .. NumberFormat.money(cost1))
-level1.setEnabled(gain1 > 0 and State.stats.money >= cost1)
-level10.setText(if gain10 == 0 then "Maximum" else "+" .. gain10 .. " · " .. NumberFormat.money(cost10))
-level10.setEnabled(gain10 > 1 and State.stats.money >= cost10)
-end
-local function paintSlots()
-local unlocked = State.unlockedSlots()
-local used = 0
-for slot, cell in ipairs(slots) do
-local uid = State.slots[tostring(slot)]
-local item = uid and State.creatures[uid]
-if item then
-used += 1
-local def = Creatures.ById[item.id]
-cell.Text = def.short
-cell.BackgroundColor3 = Rarities.ById[def.rarity].color
-cell.TextColor3 = if def.rarity == "Secret" or def.rarity == "Epic" or def.rarity == "Mythic" then Theme.white else Theme.ink
-elseif slot <= unlocked then
-cell.Text = "libre"
-cell.BackgroundColor3 = Theme.white
-cell.TextColor3 = Theme.inkSoft
-else
-cell.Text = "R" .. Rebirths.slotRequirement(slot)
-cell.BackgroundColor3 = Theme.gray
-cell.TextColor3 = Theme.ink
-end
-end
-slotTitle.Text = "Base " .. used .. "/" .. unlocked .. "   Sac " .. State.creatureCount() .. "/" .. GameConfig.MaxInventory
-end
-function refresh()
-if selected and not State.creatures[selected] then
-selected = nil
-end
-if not selected then
-for slot = 1, GameConfig.MaxSlots do
-selected = selected or State.slots[tostring(slot)]
-end
-selected = selected or next(State.creatures)
-end
-inventory.refresh()
-paintSlots()
-paintDetail()
-end
-return {
-refresh = function(changed)
-if changed == nil or changed.creatures or changed.slots then
-refresh()
-elseif changed.stats then
-paintDetail()
-end
-end,
-}
-end,
-}
-
-end)
-
--- ==================== Panels/Decoration ====================
-define("Panels/Decoration", function(script)
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local Shared = SkyFusionShared
-local Decorations = require(Shared.Config.Decorations)
-local Unlocks = require(Shared.Util.Unlocks)
-local NumberFormat = require(Shared.Util.NumberFormat)
-local Lib = script.Parent.Parent.Lib
-local Ui = require(Lib.Ui)
-local State = require(Lib.State)
-local Net = require(Lib.Net)
-local Theme = Ui.Theme
-local categoryIcons = { floor = "grid", wall = "block", stairs = "podium", platform = "paw", trim = "brush", light = "star", statue = "crown", particles = "gem" }
-local function miniature(parent, theme, x, y)
-local box = Ui.frame(parent, { Size = UDim2.fromOffset(112, 84), Position = UDim2.fromOffset(x, y), BackgroundColor3 = theme.light[1]:Lerp(Theme.white, 0.55), Corner = 16, ClipsDescendants = true })
-local function piece(px, py, w, h, color, corner)
-Ui.frame(box, { Size = UDim2.fromOffset(w, h), Position = UDim2.fromOffset(px, py), BackgroundColor3 = color, Corner = corner or 3 })
-end
-piece(16, 14, 80, 52, theme.wall[1])
-piece(8, 62, 96, 14, theme.floor[1])
-piece(16, 14, 80, 6, theme.trim[1])
-for i = 0, 2 do
-piece(22 + i * 25, 52, 18, 10, theme.platform[1], 5)
-end
-piece(72, 30, 20, 7, theme.stairs[1])
-piece(64, 37, 28, 7, theme.stairs[1])
-end
-return {
-id = "Decoration",
-title = "Décoration",
-icon = "brush",
-color = Theme.orange,
-lightText = false,
-build = function(body)
-local current = "themes"
-local side = Ui.frame(body, { Size = UDim2.fromOffset(196, 516) })
-Ui.list(side, 6)
-local scroll = Ui.scroll(body, { Size = UDim2.fromOffset(748, 516), Position = UDim2.fromOffset(212, 0) })
-Ui.new("UIPadding", { Parent = scroll, PaddingTop = UDim.new(0, 6), PaddingLeft = UDim.new(0, 6), PaddingBottom = UDim.new(0, 8) })
-local layout = Ui.grid(scroll, 356, 130, 14)
-local buttons, updaters = {}, {}
-local function status()
-for _, update in ipairs(updaters) do
-update()
-end
-end
-local function themeCard(order, theme)
-local card = Ui.frame(scroll, { Name = theme.id, LayoutOrder = order, BackgroundColor3 = Theme.white, Corner = 20 })
-local stroke = Ui.new("UIStroke", { Parent = card, Color = Theme.line, Thickness = 3 })
-miniature(card, theme, 12, 23)
-Ui.title(card, theme.name, 15.5, { Size = UDim2.fromOffset(224, 24), Position = UDim2.fromOffset(134, 10) })
-local desc = Ui.text(card, theme.desc or "", 14, { Size = UDim2.fromOffset(216, 38), Position = UDim2.fromOffset(134, 34), TextWrapped = true, TextColor3 = Theme.inkSoft, TextYAlignment = Enum.TextYAlignment.Top })
-local setBar, barRoot
-barRoot = Ui.frame(card, { Size = UDim2.fromOffset(212, 40), Position = UDim2.fromOffset(134, 78) })
-setBar = Ui.bar(barRoot, { Size = UDim2.new(1, 0, 0, 24), Position = UDim2.fromOffset(0, 8), TextSize = 14 }, Theme.gold)
-local button = Ui.button(card, { text = "", style = "orange", size = UDim2.fromOffset(212, 44), position = UDim2.fromOffset(134, 78), textSize = 18, onClick = function()
-Net.call("SetTheme", theme.id)
-end })
-table.insert(updaters, function()
-local owned = State.decor.themes[theme.id]
-local active = State.decor.current.theme == theme.id
-button.root.Visible = owned == true
-barRoot.Visible = not owned
-stroke.Color = if active then Theme.orangeDark else Theme.line
-stroke.Thickness = if active then 6 else 3
-button.setText(if active then "Utilisé" else "Appliquer")
-button.setStyle(if active then "light" else "orange")
-if not owned then
-desc.Text = theme.unlock.text
-local value, goal = Unlocks.progress(theme.unlock, State.stats.rebirths, State.stats.lifetime, State.index.found)
-setBar(value / goal, NumberFormat.short(math.min(value, goal)) .. " / " .. NumberFormat.short(goal))
-else
-desc.Text = theme.desc or ""
-end
-end)
-end
-local function optionCard(order, category, option)
-local id = if option then option.id else "theme"
-local card = Ui.frame(scroll, { Name = id, LayoutOrder = order, BackgroundColor3 = Theme.white, Corner = 20 })
-local stroke = Ui.new("UIStroke", { Parent = card, Color = Theme.line, Thickness = 3 })
-local color = Theme.sky
-if option and type(option.value) == "table" then
-color = option.value[1]
-elseif option then
-color = Theme.violet
-end
-Ui.tile(card, categoryIcons[category], color, { Size = UDim2.fromOffset(92, 92), Position = UDim2.fromOffset(16, 19) })
-Ui.title(card, if option then option.name else "Style du thème", 20, { Size = UDim2.fromOffset(224, 28), Position = UDim2.fromOffset(124, 12) })
-local note = Ui.text(card, "", 15, { Size = UDim2.fromOffset(224, 22), Position = UDim2.fromOffset(124, 42), TextColor3 = Theme.inkSoft })
-local button = Ui.button(card, { text = "", style = "orange", size = UDim2.fromOffset(212, 46), position = UDim2.fromOffset(124, 72), textSize = 18, onClick = function()
-Net.call("SetDecor", category, id)
-end })
-table.insert(updaters, function()
-local chosen = State.decor.current[category]
-local active = chosen == id or (not option and chosen == nil)
-local owned = not option or State.decor.owned[id]
-stroke.Color = if active then Theme.orangeDark else Theme.line
-stroke.Thickness = if active then 6 else 3
-note.Text = if not option then "Gratuit" elseif owned then "À toi !" else ""
-if active then
-button.setText("Utilisé")
-button.setEnabled(true, "light")
-elseif owned then
-button.setText("Appliquer")
-button.setEnabled(true, "orange")
-else
-button.setText(NumberFormat.money(option.price))
-button.setEnabled(State.stats.money >= option.price, "mint")
-end
-end)
-end
-local function build()
-Ui.clear(scroll)
-updaters = {}
-scroll.CanvasPosition = Vector2.zero
-if current == "themes" then
-layout.CellSize = UDim2.fromOffset(356, 130)
-for i, theme in ipairs(Decorations.Themes) do
-themeCard(if State.decor.themes[theme.id] then i else i + 1000, theme)
-end
-else
-optionCard(0, current, nil)
-for i, option in ipairs(Decorations.Options[current]) do
-optionCard(i, current, option)
-end
-end
-for id, button in pairs(buttons) do
-button.setStyle(if id == current then "orange" else "light")
-end
-status()
-end
-local entries = { { id = "themes", name = "Thèmes" } }
-for _, category in ipairs(Decorations.Categories) do
-table.insert(entries, category)
-end
-for i, entry in ipairs(entries) do
-buttons[entry.id] = Ui.button(side, { text = entry.name, style = "light", size = UDim2.new(1, 0, 0, 51), textSize = 18, order = i, onClick = function()
-current = entry.id
-build()
-end })
-end
-return {
-refresh = function(changed)
-if changed == nil then
-build()
-elseif changed.decor or changed.stats or changed.index then
-status()
-end
-end,
-}
-end,
-}
-
-end)
-
--- ==================== Panels/Fusion ====================
-define("Panels/Fusion", function(script)
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local Shared = SkyFusionShared
-local Creatures = require(Shared.Config.Creatures)
-local Rarities = require(Shared.Config.Rarities)
-local Variants = require(Shared.Config.Variants)
-local FusionConfig = require(Shared.Config.Fusion)
-local NumberFormat = require(Shared.Util.NumberFormat)
-local Lib = script.Parent.Parent.Lib
-local Ui = require(Lib.Ui)
-local State = require(Lib.State)
-local Net = require(Lib.Net)
-local Inventory = require(Lib.Inventory)
-local CreatureCard = require(Lib.CreatureCard)
-local Effects = require(Lib.Effects)
-local Theme = Ui.Theme
-return {
-id = "Fusion",
-title = "Labo de fusion",
-icon = "fusion",
-color = Theme.violet,
-build = function(body)
-local chosen = {}
-local preview, previewError
-local ticket = 0
-local refresh
-local lab = Ui.frame(body, { Name = "Lab", Size = UDim2.fromOffset(960, 458), Position = UDim2.fromOffset(0, 58) })
-local recipes = Ui.scroll(body, { Name = "Recipes", Size = UDim2.fromOffset(960, 458), Position = UDim2.fromOffset(0, 58), Visible = false })
-Ui.new("UIPadding", { Parent = recipes, PaddingTop = UDim.new(0, 4), PaddingLeft = UDim.new(0, 4), PaddingBottom = UDim.new(0, 8) })
-Ui.grid(recipes, 462, 104, 14)
-local function requestPreview()
-ticket += 1
-local mine = ticket
-preview, previewError = nil, nil
-if #chosen < FusionConfig.MinCreatures then
-return
-end
-local ok, result, message = Net.quiet("PreviewFusion", chosen)
-if mine == ticket then -- ignore une réponse devenue périmée
-if ok then
-preview = result
-else
-previewError = message
-end
-refresh()
-end
-end
-local function toggle(uid)
-local index = table.find(chosen, uid)
-if index then
-table.remove(chosen, index)
-elseif #chosen < FusionConfig.MaxCreatures then
-table.insert(chosen, uid)
-end
-preview = nil
-refresh()
-task.spawn(requestPreview)
-end
-local inventory = Inventory.new(lab, {
-width = 492, columns = 4, rows = 2, cell = Vector2.new(116, 196),
-isSelected = function(uid)
-return table.find(chosen, uid) ~= nil
-end,
-accept = function(_, item)
-return not item.locked
-end,
-onPick = toggle,
-})
-local right = Ui.frame(lab, { Name = "Result", Size = UDim2.fromOffset(452, 458), Position = UDim2.fromOffset(508, 0), BackgroundColor3 = Theme.white, Corner = 22, Stroke = { Theme.line, 2 } })
-local row = Ui.frame(right, { Size = UDim2.fromOffset(428, 124), Position = UDim2.fromOffset(12, 12) })
-Ui.grid(row, 101, 122, 8)
-local cards = {}
-for i = 1, FusionConfig.MaxCreatures do
-local box = Ui.frame(row, { LayoutOrder = i, BackgroundColor3 = Theme.cloud, Corner = 16 })
-Ui.icon(box, "plus", { Size = UDim2.fromOffset(30, 30), Position = UDim2.fromScale(0.5, 0.5), AnchorPoint = Vector2.new(0.5, 0.5), main = Theme.gray })
-cards[i] = CreatureCard.new(box, 1, function()
-if chosen[i] then
-toggle(chosen[i])
-end
-end)
-cards[i].root.Size = UDim2.fromScale(1, 1)
-end
-local help = Ui.title(right, "", 26, { Size = UDim2.fromOffset(412, 190), Position = UDim2.fromOffset(20, 146), TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Center })
-local info = Ui.frame(right, { Size = UDim2.fromOffset(428, 230), Position = UDim2.fromOffset(12, 144) })
-local outcomeList = Ui.frame(info, { Size = UDim2.new(1, 0, 0, 118) })
-Ui.list(outcomeList, 6)
-local variantText = Ui.text(info, "", 15, { Size = UDim2.new(1, -8, 0, 40), Position = UDim2.fromOffset(4, 122), TextWrapped = true, TextColor3 = Theme.inkSoft })
-local costText = Ui.title(info, "", 20, { Size = UDim2.new(1, -8, 0, 26), Position = UDim2.fromOffset(4, 166) })
-local cooldownText = Ui.text(info, "", 15, { Size = UDim2.new(1, -8, 0, 22), Position = UDim2.fromOffset(4, 194), TextColor3 = Theme.inkSoft })
-local confirm = Ui.button(right, { text = "Fusionner", icon = "fusion", style = "pink", size = UDim2.fromOffset(428, 66), position = UDim2.fromOffset(12, 380), textSize = 25, iconSize = 32, onClick = function()
-if not preview then
-return
-end
-local ok, result = Net.call("Fuse", chosen)
-if ok then
-chosen = {}
-preview = nil
-Effects.fusion(result)
-refresh()
-end
-end })
-local function paintInfo()
-local wait = State.stats.fusionReadyAt - State.now()
-help.Visible = preview == nil
-info.Visible = preview ~= nil
-help.Text = previewError or (if #chosen < 2 then "Mets 2 à 4 créatures de la même rareté !" else "Calcul des possibilités…")
-if preview then
-costText.Text = "Coût : " .. NumberFormat.money(preview.cost)
-costText.TextColor3 = if State.stats.money >= preview.cost then Theme.ink else Theme.red
-cooldownText.Text = "Recharge : " .. NumberFormat.time(preview.cooldown)
-end
-confirm.setText(if wait > 0 then "Recharge : " .. NumberFormat.time(wait) else "Fusionner")
-confirm.setEnabled(preview ~= nil and wait <= 0 and State.stats.money >= preview.cost)
-end
-local function paintOutcomes()
-Ui.clear(outcomeList)
-if not preview then
-return
-end
-for i, outcome in ipairs(preview.outcomes) do
-local line = Ui.frame(outcomeList, { Size = UDim2.new(1, 0, 0, 56), LayoutOrder = i, BackgroundColor3 = Theme.paper, Corner = 14, Stroke = { Theme.line, 3 } })
-local rarity = outcome.rarity and Rarities.ById[outcome.rarity]
-Ui.chip(line, if outcome.secret then "Réaction inconnue" elseif outcome.creature then Creatures.ById[outcome.creature].name else rarity.name, if rarity then rarity.color else Theme.ink, { Size = UDim2.fromOffset(if outcome.secret then 176 else 124, 26), Position = UDim2.fromOffset(8, 5), TextSize = 16 })
-Ui.title(line, NumberFormat.percent(outcome.chance), 21, { Size = UDim2.fromOffset(110, 30), Position = UDim2.new(1, -10, 0, 3), AnchorPoint = Vector2.new(1, 0), TextXAlignment = Enum.TextXAlignment.Right })
-Ui.text(line, if outcome.secret then "???" else string.format("Force %s à %s   ·   niveau %d", NumberFormat.short(outcome.powerMin), NumberFormat.short(outcome.powerMax), outcome.level), 15, { Size = UDim2.new(1, -20, 0, 20), Position = UDim2.fromOffset(12, 33), TextColor3 = Theme.inkSoft })
-end
-local parts = {}
-for _, entry in ipairs(preview.variants) do
-table.insert(parts, Variants.ById[entry.variant].name .. " " .. NumberFormat.percent(entry.chance))
-end
-variantText.Text = "Variante : " .. table.concat(parts, "  ·  ")
-end
-local function paintRecipes()
-Ui.clear(recipes)
-for i, recipe in ipairs(State.recipes) do
-local card = Ui.frame(recipes, { LayoutOrder = i, BackgroundColor3 = if recipe.known then Theme.gold else Theme.white, Corner = 20, Stroke = { Theme.line, 3 } })
-Ui.tile(card, if recipe.known then "star" else "lock", if recipe.known then Theme.gold else Theme.gray, { Size = UDim2.fromOffset(64, 64), Position = UDim2.fromOffset(18, 20) })
-Ui.title(card, if recipe.known then Creatures.ById[recipe.result].name else "Recette inconnue", 21, { Size = UDim2.fromOffset(360, 28), Position = UDim2.fromOffset(98, 14) })
-local text = recipe.hint
-if recipe.known then
-local names = {}
-for _, id in ipairs(recipe.ingredients) do
-table.insert(names, Creatures.ById[id].name)
-end
-text = table.concat(names, " + ")
-end
-Ui.text(card, text, 16, { Size = UDim2.fromOffset(360, 46), Position = UDim2.fromOffset(98, 44), TextWrapped = true, TextColor3 = Theme.inkSoft, TextYAlignment = Enum.TextYAlignment.Top })
-end
-end
-function refresh()
-for i = #chosen, 1, -1 do
-if not State.creatures[chosen[i]] then
-table.remove(chosen, i)
-preview = nil
-end
-end
-inventory.refresh()
-for i, card in ipairs(cards) do
-local uid = chosen[i]
-card.set(uid and State.creatures[uid])
-end
-paintOutcomes()
-paintInfo()
-end
-local select = Ui.tabs(body, { { id = "lab", name = "Fusionner" }, { id = "recipes", name = "Recettes secrètes", width = 200 } }, { size = UDim2.fromOffset(600, 48), width = 160, style = "violet", onSelect = function(id)
-lab.Visible = id == "lab"
-recipes.Visible = id == "recipes"
-end })
-select("lab", true)
-return {
-refresh = function(changed)
-if changed == nil or changed.creatures or changed.slots then
-refresh()
-elseif changed.stats then
-paintInfo()
-end
-if changed == nil or changed.recipes then
-paintRecipes()
-end
-end,
-}
-end,
-}
-
-end)
-
--- ==================== Panels/Index ====================
-define("Panels/Index", function(script)
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local Shared = SkyFusionShared
-local Quests = require(Shared.Config.Quests)
-local Boss = require(Shared.Config.Boss)
-local Creatures = require(Shared.Config.Creatures)
-local Rarities = require(Shared.Config.Rarities)
-local Variants = require(Shared.Config.Variants)
-local LuckyBlocks = require(Shared.Config.LuckyBlocks)
-local RewardText = require(Shared.Util.RewardText)
-local NumberFormat = require(Shared.Util.NumberFormat)
-local Lib = script.Parent.Parent.Lib
-local Ui = require(Lib.Ui)
-local State = require(Lib.State)
-local Net = require(Lib.Net)
-local Preview = require(Lib.Preview)
-local Theme = Ui.Theme
-local function origin(def)
-if def.source == "fusion" then
-return "Recette secrète au labo"
-elseif def.source == "boss" then
-return "Battre " .. Boss.name .. " (" .. NumberFormat.percent(Boss.chances.creature) .. ")"
-end
-local names = {}
-for _, block in ipairs(LuckyBlocks.List) do
-if block.odds[def.rarity] then
-table.insert(names, Rarities.ById[block.id].name)
-end
-end
-return "Blocs : " .. table.concat(names, ", ")
-end
-return {
-id = "Index",
-title = "Index",
-icon = "book",
-color = Color3.fromHex("18B87A"),
-build = function(body)
-local filter, selected = "Common", nil
-local paint
-local side = Ui.frame(body, { Name = "Filters", Size = UDim2.fromOffset(164, 516), Position = UDim2.fromOffset(2, 2) })
-Ui.list(side, 8)
-local buttons = {}
-local entries = { { id = "Brainrots", name = "Brainrots" } }
-for _, rarity in ipairs(Rarities.List) do
-table.insert(entries, rarity)
-end
-for i, entry in ipairs(entries) do
-buttons[entry.id] = Ui.button(side, { text = entry.name, style = "light", size = UDim2.new(1, 0, 0, 49), textSize = 19, order = i, onClick = function()
-filter, selected = entry.id, nil
-paint()
-end })
-end
-local total = Ui.title(body, "", 26, { Size = UDim2.fromOffset(480, 32), Position = UDim2.fromOffset(186, 0), TextColor3 = Theme.white })
-local scroll = Ui.scroll(body, { Name = "Grid", Size = UDim2.fromOffset(486, 388), Position = UDim2.fromOffset(182, 36) })
-Ui.new("UIPadding", { Parent = scroll, PaddingTop = UDim.new(0, 5), PaddingLeft = UDim.new(0, 5), PaddingBottom = UDim.new(0, 8) })
-Ui.grid(scroll, 108, 128, 9)
-local footer = Ui.frame(body, { Name = "Collection", Size = UDim2.fromOffset(484, 82), Position = UDim2.fromOffset(184, 432), BackgroundColor3 = Theme.white, Corner = 18, Stroke = { Theme.line, 3 } })
-local setBar = Ui.bar(footer, { Size = UDim2.fromOffset(290, 26), Position = UDim2.fromOffset(14, 12), TextSize = 17 }, Theme.mint)
-local rewardText = Ui.text(footer, "", 13, { Size = UDim2.fromOffset(296, 34), Position = UDim2.fromOffset(14, 43), TextWrapped = true })
-local claim = Ui.button(footer, { text = "", style = "gold", size = UDim2.fromOffset(154, 56), position = UDim2.new(1, -12, 0.5, 0), anchor = Vector2.new(1, 0.5), textSize = 18, onClick = function()
-Net.call("ClaimCollection", filter)
-end })
-local detail = Ui.frame(body, { Name = "Detail", Size = UDim2.fromOffset(270, 510), Position = UDim2.fromOffset(686, 3), BackgroundColor3 = Theme.white, Corner = 22, Stroke = { Theme.line, 3 } })
-local plate = Ui.frame(detail, { Size = UDim2.new(1, 0, 0, 210), Corner = 22, BackgroundColor3 = Theme.sky })
-local name = Ui.title(detail, "", 25, { Size = UDim2.new(1, -12, 0, 34), Position = UDim2.fromOffset(6, 192), TextColor3 = Theme.white, TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 5 })
-local rarityText = Ui.title(detail, "", 20, { Size = UDim2.new(1, -12, 0, 26), Position = UDim2.fromOffset(6, 230), TextXAlignment = Enum.TextXAlignment.Center })
-local stats = Ui.title(detail, "", 18, { Size = UDim2.new(1, -12, 0, 24), Position = UDim2.fromOffset(6, 258), TextXAlignment = Enum.TextXAlignment.Center })
-local from = Ui.text(detail, "", 15, { Size = UDim2.new(1, -24, 0, 56), Position = UDim2.fromOffset(12, 284), TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Center, TextColor3 = Theme.inkSoft })
-local chips = Ui.frame(detail, { Size = UDim2.fromOffset(244, 150), Position = UDim2.fromOffset(13, 350) })
-Ui.grid(chips, 118, 31, 8)
-local view
-local function paintDetail()
-local def = Creatures.ById[selected]
-local seen = State.index.found[selected]
-local rarity = Rarities.ById[def.rarity]
-if view then
-view:Destroy()
-end
-view = Preview.creature(detail, selected, if seen and seen.Boss then "Boss" else "Normal", { Size = UDim2.fromOffset(250, 186), Position = UDim2.fromOffset(10, 6), ZIndex = 3 }, true)
-view.ImageColor3 = if seen then Theme.white else Color3.new(0, 0, 0)
-plate.BackgroundColor3 = rarity.color
-name.Text = if seen then def.name else "???"
-rarityText.Text = rarity.name
-rarityText.TextColor3 = Theme.readable(rarity.color)
-stats.Text = if seen then NumberFormat.money(def.income) .. "/s" else "Pas encore trouvé"
-from.Text = origin(def)
-Ui.clear(chips)
-for i, variant in ipairs(Variants.List) do
-if variant.id ~= "Boss" or def.source == "boss" then
-local has = seen and seen[variant.id]
-Ui.chip(chips, variant.name, if has then variant.color else Theme.grayDark, { LayoutOrder = i, TextSize = 15, TextColor3 = if has and variant.id ~= "Shadow" and variant.id ~= "Cosmic" and variant.id ~= "Boss" then Theme.ink else Theme.white })
-end
-end
-end
-function paint()
-Ui.clear(scroll)
-scroll.CanvasPosition = Vector2.zero
-local found, all, here, hereFound = 0, 0, 0, 0
-for _, def in ipairs(Creatures.List) do
-local seen = State.index.found[def.id]
-all += 1
-found += if seen then 1 else 0
-if def.rarity == filter or (filter == "Brainrots" and def.brainrot) then
-selected = selected or def.id
-if def.source == "block" then
-here += 1
-hereFound += if seen then 1 else 0
-end
-local rarity = Rarities.ById[def.rarity]
-local card = Ui.frame(scroll, { Name = def.id, LayoutOrder = def.order, BackgroundColor3 = if seen then rarity.color else Theme.grayDark, Corner = 16, Stroke = { Theme.line, 3 } })
-local picture = Preview.creature(card, def.id, "Normal", { Size = UDim2.fromOffset(104, 92), Position = UDim2.fromOffset(2, 4) })
-picture.ImageColor3 = if seen then Theme.white else Color3.new(0, 0, 0)
-Ui.title(card, if seen then def.short else "???", 15, { Size = UDim2.new(1, -6, 0, 24), Position = UDim2.new(0, 3, 1, -28), TextXAlignment = Enum.TextXAlignment.Center, TextColor3 = Theme.white })
-Ui.hit(card, function()
-selected = def.id
-paintDetail()
-end)
-end
-end
-total.Text = found .. "/" .. all .. " trouvées"
-for id, button in pairs(buttons) do
-button.setStyle(if id == filter then (if id == "Brainrots" then "orange" else "mint") else "light")
-end
-setBar(hereFound / math.max(1, here), hereFound .. "/" .. here)
-local reward = Quests.CollectionRewards[filter]
-claim.root.Visible = reward ~= nil
-if reward then
-local claimed = State.index.claimed[filter]
-rewardText.Text = RewardText.list(reward, State.stats.income) .. " + " .. Quests.CollectionBonusPercent .. " % d'argent à vie"
-claim.setText(if claimed then "Fini !" else "Récupérer")
-claim.setEnabled(not claimed and hereFound >= here)
-else
-rewardText.Text = "Avec des jambes et des baskets !"
-end
-paintDetail()
-end
-return {
-open = function(options)
-if options.Tab and buttons[options.Tab] then
-filter, selected = options.Tab, nil
-paint()
-end
-end,
-refresh = function(changed)
-if changed == nil or changed.index then
-paint()
-end
-end,
-}
-end,
-}
-
-end)
-
--- ==================== Panels/Leaderboards ====================
-define("Panels/Leaderboards", function(script)
-local Lib = script.Parent.Parent.Lib
-local Players = game:GetService("Players")
-local Ui = require(Lib.Ui)
-local State = require(Lib.State)
-local Net = require(Lib.Net)
-local Boards = require(Lib.Boards)
-local Theme = Ui.Theme
-return {
-id = "Leaderboards",
-title = "Top 100",
-icon = "podium",
-color = Theme.gold,
-lightText = false,
-build = function(body)
-local current = "income"
-local scroll = Ui.scroll(body, { Size = UDim2.fromOffset(960, 386), Position = UDim2.fromOffset(0, 58) })
-Ui.list(scroll, 6)
-local empty = Ui.text(body, "Ça arrive…", 20, { Size = UDim2.fromOffset(960, 120), Position = UDim2.fromOffset(0, 180), TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Center, TextColor3 = Theme.inkSoft })
-local mine = Ui.frame(body, { Size = UDim2.fromOffset(960, 60), Position = UDim2.fromOffset(0, 454), BackgroundColor3 = Theme.ink, Corner = 18, Stroke = { Theme.line, 3 } })
-local mineText = Ui.title(mine, "", 21, { Size = UDim2.new(1, -40, 1, 0), Position = UDim2.fromOffset(22, 0), TextColor3 = Theme.white })
-local mineValue = Ui.title(mine, "", 23, { Size = UDim2.fromOffset(300, 60), Position = UDim2.new(1, -22, 0, 0), AnchorPoint = Vector2.new(1, 0), TextXAlignment = Enum.TextXAlignment.Right, TextColor3 = Theme.gold })
-local fields = { income = "income", power = "power", fortune = "money", rebirths = "rebirths" }
-local function paintMine()
-local rank
-for i, entry in ipairs(State.boards[current] or {}) do
-if entry.userId == Players.LocalPlayer.UserId then
-rank = i
-end
-end
-mineText.Text = if rank then "Ta place : n° " .. rank else "Tu n'es pas encore dans le TOP 100"
-mineValue.Text = Boards.format(current, State.stats[fields[current]])
-end
-local function paint()
-Ui.clear(scroll)
-empty.Visible = Boards.fill(scroll, current, 48, false) == 0
-paintMine()
-end
-local entries = {}
-for _, board in ipairs(Boards.List) do
-table.insert(entries, { id = board.id, name = board.name })
-end
-local select = Ui.tabs(body, entries, { size = UDim2.fromOffset(900, 48), width = 150, style = "gold", onSelect = function(id)
-current = id
-scroll.CanvasPosition = Vector2.zero
-paint()
-end })
-select(current, true)
-return {
-open = function()
-task.spawn(function()
-local ok, boards = Net.quiet("GetLeaderboards")
-if ok then
-State.setBoards(boards)
-end
-end)
-end,
-refresh = function(changed)
-if changed == nil or changed.boards then
-paint()
-elseif changed.stats then
-paintMine()
-end
-end,
-}
-end,
-}
-
-end)
-
--- ==================== Panels/Missions ====================
-define("Panels/Missions", function(script)
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local Shared = SkyFusionShared
-local Quests = require(Shared.Config.Quests)
-local RewardText = require(Shared.Util.RewardText)
-local NumberFormat = require(Shared.Util.NumberFormat)
-local Lib = script.Parent.Parent.Lib
-local Ui = require(Lib.Ui)
-local State = require(Lib.State)
-local Net = require(Lib.Net)
-local Theme = Ui.Theme
-local icons = { blocksOpened = "block", fusions = "fusion", levelUps = "star", crystals = "gem", machineSeconds = "power", upgrades = "bolt", earned = "coin", playSeconds = "clock", rebirths = "rebirth", chests = "chest" }
-return {
-id = "Missions",
-title = "Missions",
-icon = "list",
-color = Theme.violet,
-build = function(body)
-local current = "daily"
-local timer = Ui.title(body, "", 19, { Size = UDim2.fromOffset(330, 48), Position = UDim2.new(1, 0, 0, 0), AnchorPoint = Vector2.new(1, 0), TextXAlignment = Enum.TextXAlignment.Right, TextColor3 = Theme.white })
-local scroll = Ui.scroll(body, { Size = UDim2.fromOffset(960, 456), Position = UDim2.fromOffset(0, 60) })
-Ui.new("UIPadding", { Parent = scroll, PaddingTop = UDim.new(0, 5), PaddingLeft = UDim.new(0, 5), PaddingBottom = UDim.new(0, 8) })
-Ui.list(scroll, 10)
-local rows = {}
-local function row(order, key, icon, name, reward, onClaim)
-local card = Ui.frame(scroll, { Name = key, Size = UDim2.new(1, -14, 0, 92), LayoutOrder = order, BackgroundColor3 = Theme.white, Corner = 20, Stroke = { Theme.line, 2 } })
-Ui.tile(card, icon, Theme.violet, { Size = UDim2.fromOffset(64, 64), Position = UDim2.fromOffset(14, 14) })
-Ui.title(card, name, 20, { Size = UDim2.fromOffset(600, 26), Position = UDim2.fromOffset(94, 10) })
-local rewardLabel = Ui.text(card, reward, 15, { Size = UDim2.fromOffset(620, 20), Position = UDim2.fromOffset(94, 36), TextColor3 = Theme.inkSoft })
-local set = Ui.bar(card, { Size = UDim2.fromOffset(620, 20), Position = UDim2.fromOffset(94, 62), TextSize = 14 }, Theme.violet)
-local button = Ui.button(card, { text = "", style = "gold", size = UDim2.fromOffset(190, 56), position = UDim2.new(1, -14, 0.5, 0), anchor = Vector2.new(1, 0.5), textSize = 19, onClick = onClaim })
-rows[key] = { set = set, button = button, reward = rewardLabel }
-end
-local function paint()
-if current == "achievements" then
-for _, achievement in ipairs(Quests.Achievements) do
-local entry = rows[achievement.id]
-local tier = (State.quests.achievements[achievement.id] or 0) + 1
-local goal = achievement.goals[tier]
-local value = State.stats.lifetime[achievement.stat] or 0
-if goal then
-entry.set(value / goal, achievement.text .. " : " .. NumberFormat.short(value) .. " / " .. NumberFormat.short(goal))
-entry.reward.Text = "Palier " .. tier .. " sur " .. #achievement.goals .. "  ·  " .. RewardText.list(Quests.AchievementRewards[tier], State.stats.income)
-entry.button.setText(if value >= goal then "Récupérer" else "En cours")
-entry.button.setEnabled(value >= goal)
-else
-entry.set(1, "Tous les paliers terminés")
-entry.reward.Text = "Succès complet"
-entry.button.setText("Terminé")
-entry.button.setEnabled(false)
-end
-end
-timer.Text = ""
-return
-end
-for _, quest in ipairs(if current == "daily" then Quests.Daily else Quests.Weekly) do
-local state, entry = State.quests[current][quest.id], rows[quest.id]
-if state and entry then
-entry.set(state.progress / quest.goal, NumberFormat.short(state.progress) .. " / " .. NumberFormat.short(quest.goal))
-entry.button.setText(if state.claimed then "Récupérée" elseif state.progress >= quest.goal then "Récupérer" else "En cours")
-entry.button.setEnabled(not state.claimed and state.progress >= quest.goal)
-end
-end
-local now = State.now()
-local day = 86400
-local left = if current == "daily" then day - now % day else 7 * day - (now + 3 * day) % (7 * day)
-timer.Text = "Nouvelles dans " .. (if left > 2 * day then math.floor(left / day) .. " jours" else NumberFormat.time(left))
-end
-local signature
-local function build()
-Ui.clear(scroll)
-rows = {}
-if current == "achievements" then
-for i, achievement in ipairs(Quests.Achievements) do
-row(i, achievement.id, icons[achievement.stat] or "star", achievement.name, "", function()
-Net.call("ClaimAchievement", achievement.id)
-end)
-end
-else
-for i, quest in ipairs(if current == "daily" then Quests.Daily else Quests.Weekly) do
-if State.quests[current][quest.id] then
-row(i, quest.id, icons[quest.stat] or "star", quest.text, RewardText.list(quest.reward, State.stats.income), function()
-Net.call("ClaimQuest", quest.id)
-end)
-end
-end
-end
-paint()
-end
-local function refresh()
-local ids = { current }
-for id in pairs(State.quests.daily) do
-table.insert(ids, id)
-end
-for id in pairs(State.quests.weekly) do
-table.insert(ids, id)
-end
-table.sort(ids)
-local new = table.concat(ids, ",")
-if new ~= signature then
-signature = new
-build()
-else
-paint()
-end
-end
-local select = Ui.tabs(body, { { id = "daily", name = "Du jour" }, { id = "weekly", name = "De la semaine" }, { id = "achievements", name = "Succès" } }, { size = UDim2.fromOffset(600, 48), width = 168, style = "violet", onSelect = function(id)
-current = id
-scroll.CanvasPosition = Vector2.zero
-refresh()
-end })
-select(current, true)
-return {
-refresh = function(changed)
-if changed == nil or changed.quests or changed.stats then
-refresh()
-end
-end,
-}
-end,
-}
-
-end)
-
--- ==================== Panels/Rebirth ====================
-define("Panels/Rebirth", function(script)
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local Shared = SkyFusionShared
-local Rebirths = require(Shared.Config.Rebirths)
-local RewardText = require(Shared.Util.RewardText)
-local NumberFormat = require(Shared.Util.NumberFormat)
-local PowerShop = require(Shared.Config.PowerShop)
-local Decorations = require(Shared.Config.Decorations)
-local Lib = script.Parent.Parent.Lib
-local Ui = require(Lib.Ui)
-local State = require(Lib.State)
-local Net = require(Lib.Net)
-local Notifier = require(Lib.Notifier)
-local Theme = Ui.Theme
-return {
-id = "Rebirth",
-title = "Rebirth",
-icon = "rebirth",
-color = Color3.fromHex("5B3FD6"),
-build = function(body, app)
-local armed = false
-local refresh
-local left = Ui.frame(body, { Size = UDim2.fromOffset(470, 516), BackgroundColor3 = Theme.white, Corner = 22, Stroke = { Theme.line, 2 } })
-local title = Ui.title(left, "", 30, { Size = UDim2.new(1, -40, 0, 40), Position = UDim2.fromOffset(20, 14) })
-local slotsText = Ui.text(left, "", 17, { Size = UDim2.new(1, -40, 0, 24), Position = UDim2.fromOffset(20, 54), TextColor3 = Theme.inkSoft })
-Ui.title(left, "Il te faut", 22, { Size = UDim2.fromOffset(300, 26), Position = UDim2.fromOffset(20, 92) })
-local function condition(icon, color, y)
-Ui.tile(left, icon, color, { Size = UDim2.fromOffset(46, 46), Position = UDim2.fromOffset(20, y) })
-return Ui.bar(left, { Size = UDim2.fromOffset(368, 32), Position = UDim2.fromOffset(80, y + 7), TextSize = 17 }, color)
-end
-local moneyBar = condition("coin", Theme.mint, 126)
-local powerBar = condition("power", Theme.sky, 184)
-Ui.title(left, "Tu perds", 22, { Size = UDim2.fromOffset(300, 26), Position = UDim2.fromOffset(20, 250) })
-local lose = Ui.text(left, "", 16, { Size = UDim2.fromOffset(430, 44), Position = UDim2.fromOffset(20, 276), TextWrapped = true, TextColor3 = Theme.inkSoft, TextYAlignment = Enum.TextYAlignment.Top })
-Ui.title(left, "Tu gardes", 22, { Size = UDim2.fromOffset(300, 26), Position = UDim2.fromOffset(20, 326) })
-Ui.text(left, "Créatures, niveaux, force, base, déco, améliorations et équipement.", 16, { Size = UDim2.fromOffset(430, 64), Position = UDim2.fromOffset(20, 352), TextWrapped = true, TextColor3 = Theme.inkSoft, TextYAlignment = Enum.TextYAlignment.Top })
-local confirm = Ui.button(left, { text = "", icon = "rebirth", style = "violet", size = UDim2.fromOffset(430, 70), position = UDim2.fromOffset(20, 430), textSize = 25, iconSize = 34, onClick = function()
-if not armed then
-armed = true
-refresh()
-task.delay(5, function()
-if armed then
-armed = false
-refresh()
-end
-end)
-return
-end
-armed = false
-local ok, _, message = Net.quiet("Rebirth", State.stats.rebirths + 1)
-if ok then
-app.close() -- l'animation plein écran prend le relais
-else
-Notifier.show(message or "Rebirth impossible.", "error")
-end
-refresh()
-end })
-local right = Ui.frame(body, { Size = UDim2.fromOffset(474, 516), Position = UDim2.fromOffset(486, 0) })
-Ui.title(right, "Tu gagnes", 30, { Size = UDim2.fromOffset(400, 34), TextColor3 = Theme.white })
-local gains = Ui.frame(right, { Size = UDim2.fromOffset(474, 300), Position = UDim2.fromOffset(0, 40) })
-Ui.list(gains, 10)
-Ui.title(right, "La suite", 26, { Size = UDim2.fromOffset(400, 30), Position = UDim2.fromOffset(0, 348), TextColor3 = Theme.white })
-local path = Ui.frame(right, { Size = UDim2.fromOffset(474, 128), Position = UDim2.fromOffset(0, 384) })
-Ui.grid(path, 72, 58, 8)
-local steps = {}
-for i = 1, 12 do
-local step = Ui.frame(path, { LayoutOrder = i, BackgroundColor3 = Theme.white, Corner = 14, Stroke = { Theme.line, 2 } })
-Ui.title(step, tostring(i), 22, { Size = UDim2.new(1, 0, 0, 30), Position = UDim2.fromOffset(0, 4), TextXAlignment = Enum.TextXAlignment.Center })
-Ui.text(step, if i == 1 then "Étage 2" elseif i == 7 then "Étage 3" else "+1 place", 13, { Size = UDim2.new(1, 0, 0, 18), Position = UDim2.fromOffset(0, 34), TextXAlignment = Enum.TextXAlignment.Center })
-steps[i] = step
-end
-local function gain(order, icon, color, name, text)
-local line = Ui.frame(gains, { Size = UDim2.new(1, 0, 0, 64), LayoutOrder = order, BackgroundColor3 = Theme.white, Corner = 18, Stroke = { Theme.line, 2 } })
-Ui.tile(line, icon, color, { Size = UDim2.fromOffset(46, 46), Position = UDim2.fromOffset(10, 9) })
-Ui.text(line, name, 15, { Size = UDim2.new(1, -80, 0, 20), Position = UDim2.fromOffset(68, 8), TextColor3 = Theme.inkSoft })
-Ui.title(line, text, 19, { Size = UDim2.new(1, -80, 0, 28), Position = UDim2.fromOffset(68, 28) })
-end
-local shown
-local function paintGains()
-local now, nextOne = State.stats.rebirths, State.stats.rebirths + 1
-if shown == now then
-return
-end
-shown = now
-Ui.clear(gains)
-local placeText = if nextOne == 1 then "2e étage avec 1 place" elseif nextOne == 7 then "3e étage avec 1 place" elseif nextOne <= 12 then "1 place de plus (" .. Rebirths.slots(nextOne) .. " au total)" else "Base complète : 18 places"
-gain(1, "home", Theme.mint, "Base", placeText)
-gain(2, "coin", Theme.gold, "Multiplicateur de revenus", string.format("x%.2f  >  x%.2f", Rebirths.incomeMult(now), Rebirths.incomeMult(nextOne)))
-gain(3, "power", Theme.sky, "Multiplicateur de force", string.format("x%.2f  >  x%.2f", Rebirths.powerMult(now), Rebirths.powerMult(nextOne)))
-local extra = {}
-for _, item in ipairs(PowerShop.List) do
-if item.rebirth == nextOne then
-table.insert(extra, item.name)
-end
-end
-for _, theme in ipairs(Decorations.Themes) do
-if theme.unlock and theme.unlock.kind == "rebirth" and theme.unlock.goal == nextOne then
-table.insert(extra, theme.name)
-end
-end
-gain(4, "gift", Theme.pink, if #extra > 0 then "Cadeau, et débloque : " .. table.concat(extra, ", ") else "Cadeau", RewardText.list(Rebirths.reward(nextOne), State.stats.income))
-for i, step in ipairs(steps) do
-step.BackgroundColor3 = if i <= now then Theme.gold elseif i == nextOne then Color3.fromHex("DCD2FF") else Theme.white
-end
-end
-function refresh()
-local target = State.stats.rebirths + 1
-local cost, power = Rebirths.cost(target), Rebirths.powerRequired(target)
-title.Text = "Rebirth " .. target
-slotsText.Text = State.unlockedSlots() .. " places ouvertes"
-moneyBar(State.stats.money / cost, NumberFormat.money(State.stats.money) .. " / " .. NumberFormat.money(cost))
-powerBar(State.stats.power / power, NumberFormat.short(State.stats.power) .. " / " .. NumberFormat.short(power) .. " force")
-local kept = math.max(0, State.stats.money - cost) * Rebirths.KeepMoneyRate
-lose.Text = "Le prix, et 90 % de l'argent qui reste." .. (if State.stats.money >= cost then " Il te restera " .. NumberFormat.money(kept) .. "." else "")
-local ready = State.stats.money >= cost and State.stats.power >= power
-confirm.setText(if armed then "Appuie encore pour confirmer" elseif ready then "Lancer le Rebirth " .. target else "Pas encore prêt")
-confirm.setEnabled(ready, if armed then "pink" else "violet")
-paintGains()
-end
-return {
-refresh = function(changed)
-if changed == nil then
-armed = false
-end
-if changed == nil or changed.stats then
-refresh()
-end
-end,
-}
-end,
-}
-
-end)
-
--- ==================== Panels/Rewards ====================
-define("Panels/Rewards", function(script)
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local Shared = SkyFusionShared
-local Quests = require(Shared.Config.Quests)
-local RewardText = require(Shared.Util.RewardText)
-local NumberFormat = require(Shared.Util.NumberFormat)
-local Lib = script.Parent.Parent.Lib
-local Ui = require(Lib.Ui)
-local State = require(Lib.State)
-local Net = require(Lib.Net)
-local Theme = Ui.Theme
-local function rewardIcon(rewards)
-local kind = rewards[1].type
-return if kind == "block" then "block" elseif kind == "boost" then "bolt" elseif kind == "creature" then "paw" else "coin"
-end
-local function buildLogin(page)
-local grid = Ui.frame(page, { Size = UDim2.fromOffset(960, 300), Position = UDim2.fromOffset(4, 16) })
-Ui.grid(grid, 126, 270, 11)
-local days = {}
-for day, rewards in ipairs(Quests.Login) do
-local card = Ui.frame(grid, { LayoutOrder = day, BackgroundColor3 = Theme.white, Corner = 20 })
-local stroke = Ui.new("UIStroke", { Parent = card, Color = Theme.line, Thickness = 3 })
-Ui.title(card, "Jour " .. day, 20, { Size = UDim2.new(1, 0, 0, 28), Position = UDim2.fromOffset(0, 12), TextXAlignment = Enum.TextXAlignment.Center })
-Ui.tile(card, rewardIcon(rewards), if day == 7 then Theme.gold else Theme.sky, { Size = UDim2.fromOffset(80, 80), Position = UDim2.new(0.5, 0, 0, 52), AnchorPoint = Vector2.new(0.5, 0) })
-local text = Ui.text(card, "", 15, { Size = UDim2.new(1, -12, 0, 58), Position = UDim2.fromOffset(6, 142), TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Center })
-local done = Ui.chip(card, "Reçu", Theme.mint, { Size = UDim2.fromOffset(80, 26), Position = UDim2.new(0.5, 0, 1, -36), AnchorPoint = Vector2.new(0.5, 0), TextSize = 15 })
-days[day] = { card = card, stroke = stroke, text = text, done = done, rewards = rewards }
-end
-local claim = Ui.button(page, { text = "", icon = "gift", style = "gold", size = UDim2.fromOffset(420, 68), position = UDim2.new(0.5, 0, 0, 340), anchor = Vector2.new(0.5, 0), textSize = 28, iconSize = 32, onClick = function()
-Net.call("ClaimLogin")
-end })
-return function()
-local login = State.quests.login
-local today = (login.streak - 1) % #Quests.Login + 1
-for day, entry in ipairs(days) do
-local received = day < today or (day == today and login.claimed)
-entry.done.Visible = received
-entry.text.Text = RewardText.list(entry.rewards, State.stats.income)
-entry.stroke.Thickness = if day == today then 6 else 3
-entry.card.BackgroundColor3 = if day == today then Theme.gold elseif day == 7 then Color3.fromHex("FF9BD0") else Theme.white
-end
-claim.setText(if login.claimed then "Reviens demain" else "Récupérer le jour " .. today)
-claim.setEnabled(not login.claimed)
-end
-end
-local function buildPlaytime(page)
-local title = Ui.title(page, "", 26, { Size = UDim2.fromOffset(900, 32), TextColor3 = Theme.white })
-local grid = Ui.frame(page, { Size = UDim2.fromOffset(960, 420), Position = UDim2.fromOffset(4, 46) })
-Ui.grid(grid, 308, 194, 14)
-local cards = {}
-for i, entry in ipairs(Quests.Playtime) do
-local card = Ui.frame(grid, { LayoutOrder = i, BackgroundColor3 = Theme.white, Corner = 22, Stroke = { Theme.line, 2 } })
-Ui.tile(card, rewardIcon(entry.reward), Theme.sky, { Size = UDim2.fromOffset(72, 72), Position = UDim2.fromOffset(16, 16) })
-Ui.title(card, math.floor(entry.seconds / 60) .. " minutes", 21, { Size = UDim2.fromOffset(200, 28), Position = UDim2.fromOffset(102, 16) })
-local text = Ui.text(card, "", 16, { Size = UDim2.fromOffset(200, 44), Position = UDim2.fromOffset(102, 46), TextWrapped = true, TextColor3 = Theme.inkSoft, TextYAlignment = Enum.TextYAlignment.Top })
-local set = Ui.bar(card, { Size = UDim2.fromOffset(280, 20), Position = UDim2.fromOffset(16, 102) }, Theme.sky)
-local button = Ui.button(card, { text = "", style = "gold", size = UDim2.fromOffset(280, 50), position = UDim2.fromOffset(16, 134), textSize = 19, onClick = function()
-Net.call("ClaimPlaytime", i)
-end })
-cards[i] = { text = text, set = set, button = button }
-end
-return function()
-local playtime = State.quests.playtime
-local seconds = playtime.seconds + math.max(0, State.now() - playtime.at)
-title.Text = "Aujourd'hui : " .. NumberFormat.time(seconds)
-for i, entry in ipairs(Quests.Playtime) do
-local card = cards[i]
-local claimed = playtime.claimed[tostring(i)]
-card.text.Text = RewardText.list(entry.reward, State.stats.income)
-card.set(seconds / entry.seconds, if seconds >= entry.seconds then "Prêt" else NumberFormat.time(entry.seconds - seconds))
-card.button.setText(if claimed then "Récupéré" elseif seconds >= entry.seconds then "Récupérer" else "Patience…")
-card.button.setEnabled(not claimed and seconds >= entry.seconds)
-end
-end
-end
-return {
-id = "Rewards",
-title = "Cadeaux",
-icon = "gift",
-color = Theme.pink,
-build = function(body)
-local builders = { login = buildLogin, playtime = buildPlaytime }
-local pages, painters = {}, {}
-local current = "login"
-for id in pairs(builders) do
-pages[id] = Ui.frame(body, { Name = id, Size = UDim2.fromOffset(960, 458), Position = UDim2.fromOffset(0, 58), Visible = false })
-end
-local function show(id)
-current = id
-for name, page in pairs(pages) do
-page.Visible = name == id
-end
-painters[id] = painters[id] or builders[id](pages[id])
-painters[id]()
-end
-local select = Ui.tabs(body, { { id = "login", name = "Connexion" }, { id = "playtime", name = "Temps de jeu" } }, { size = UDim2.fromOffset(700, 48), width = 168, style = "pink", onSelect = show })
-select(current, true)
-return {
-open = function(options)
-select(options.Tab or current)
-end,
-refresh = function(changed)
-if painters[current] and changed and (changed.quests or changed.stats) then
-painters[current]()
-end
-end,
-}
-end,
-}
-
-end)
-
--- ==================== Panels/Settings ====================
-define("Panels/Settings", function(script)
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local GameConfig = require(SkyFusionShared.Config.GameConfig)
-local SoundConfig = require(SkyFusionShared.Config.Sounds)
-local Lib = script.Parent.Parent.Lib
-local Ui = require(Lib.Ui)
-local State = require(Lib.State)
-local Net = require(Lib.Net)
-local Theme = Ui.Theme
-local options = {
-{ id = "sounds", icon = "star", name = "Sons", text = "Clics, récompenses et animations." },
-{ id = "effects", icon = "bolt", name = "Grandes animations", text = "Ouvertures, fusions et constructions animées." },
-{ id = "lowGraphics", icon = "gear", name = "Graphismes légers", text = "Moins d'effets, conseillé sur téléphone." },
-{ id = "hideOthers", icon = "paw", name = "Masquer les créatures des autres", text = "Affiche seulement tes créatures dans les bases." },
-}
-if SoundConfig.Music ~= "" then
-table.insert(options, 1, { id = "music", icon = "moon", name = "Musique", text = "Musique d'ambiance du jeu." })
-end
-return {
-id = "Settings",
-title = "Réglages",
-icon = "gear",
-color = Color3.fromHex("4A5A8C"),
-build = function(body)
-local list = Ui.frame(body, { Size = UDim2.fromOffset(952, 470), Position = UDim2.fromOffset(4, 4) })
-Ui.list(list, 14)
-local switches = {}
-for i, option in ipairs(options) do
-local card = Ui.frame(list, { LayoutOrder = i, Size = UDim2.new(1, 0, 0, 80), BackgroundColor3 = Theme.white, Corner = 20, Stroke = { Theme.line, 2 } })
-Ui.tile(card, option.icon, Color3.fromHex("4A5A8C"), { Size = UDim2.fromOffset(54, 54), Position = UDim2.fromOffset(14, 13) })
-Ui.title(card, option.name, 21, { Size = UDim2.fromOffset(600, 28), Position = UDim2.fromOffset(84, 12) })
-Ui.text(card, option.text, 16, { Size = UDim2.fromOffset(640, 24), Position = UDim2.fromOffset(84, 42), TextColor3 = Theme.inkSoft })
-local track = Ui.frame(card, { Size = UDim2.fromOffset(100, 48), Position = UDim2.new(1, -18, 0.5, 0), AnchorPoint = Vector2.new(1, 0.5), BackgroundColor3 = Theme.gray, Corner = UDim.new(1, 0), Stroke = { Theme.ink, 3 } })
-local knob = Ui.frame(track, { Size = UDim2.fromOffset(40, 40), Position = UDim2.fromOffset(4, 4), BackgroundColor3 = Theme.white, Corner = UDim.new(1, 0), Stroke = { Theme.ink, 3 } })
-Ui.hit(card, function()
-Net.call("SetSetting", option.id, not State.settings[option.id])
-end)
-switches[option.id] = { track = track, knob = knob }
-end
-Ui.text(body, "SKYFUSION version " .. GameConfig.Version, 15, { Size = UDim2.fromOffset(960, 24), Position = UDim2.new(0, 0, 1, -26), TextXAlignment = Enum.TextXAlignment.Center, TextColor3 = Theme.inkSoft })
-return {
-refresh = function(changed)
-if changed == nil or changed.settings then
-for id, switch in pairs(switches) do
-local on = State.settings[id]
-Ui.tween(switch.track, 0.15, { BackgroundColor3 = if on then Theme.mint else Theme.gray })
-Ui.tween(switch.knob, 0.15, { Position = UDim2.fromOffset(if on then 56 else 4, 4) })
-end
-end
-end,
-}
-end,
-}
-
-end)
-
--- ==================== Panels/Shop ====================
-define("Panels/Shop", function(script)
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local Shared = SkyFusionShared
-local LuckyBlocks = require(Shared.Config.LuckyBlocks)
-local PowerShop = require(Shared.Config.PowerShop)
-local Rarities = require(Shared.Config.Rarities)
-local Variants = require(Shared.Config.Variants)
-local GameConfig = require(Shared.Config.GameConfig)
-local Formulas = require(Shared.Util.Formulas)
-local NumberFormat = require(Shared.Util.NumberFormat)
-local Lib = script.Parent.Parent.Lib
-local Ui = require(Lib.Ui)
-local State = require(Lib.State)
-local Net = require(Lib.Net)
-local Preview = require(Lib.Preview)
-local Effects = require(Lib.Effects)
-local CreatureCard = require(Lib.CreatureCard)
-local CodesPage = require(Lib.CodesPage)
-local Theme = Ui.Theme
-local function buildBlocks(page)
-local selected = "Common"
-local left = Ui.frame(page, { Size = UDim2.fromOffset(548, 456), Position = UDim2.fromOffset(4, 4) })
-Ui.grid(left, 128, 218, 11)
-local cards = {}
-local right = Ui.frame(page, { Name = "Detail", Size = UDim2.fromOffset(396, 456), Position = UDim2.fromOffset(564, 0), BackgroundColor3 = Theme.white, Corner = 22, Stroke = { Theme.line, 2 } })
-local view
-local name = Ui.title(right, "", 23, { Size = UDim2.fromOffset(230, 30), Position = UDim2.fromOffset(150, 14) })
-local price = Ui.title(right, "", 22, { Size = UDim2.fromOffset(230, 26), Position = UDim2.fromOffset(150, 46), TextColor3 = Theme.cash })
-local info = Ui.text(right, "", 15, { Size = UDim2.fromOffset(232, 42), Position = UDim2.fromOffset(150, 74), TextColor3 = Theme.inkSoft, TextWrapped = true })
-Ui.title(right, "Chances", 20, { Size = UDim2.fromOffset(200, 22), Position = UDim2.fromOffset(18, 126) })
-local luckChip = Ui.chip(right, "", Theme.mint, { Size = UDim2.fromOffset(112, 22), Position = UDim2.new(1, -18, 0, 126), AnchorPoint = Vector2.new(1, 0) })
-local rows = Ui.frame(right, { Size = UDim2.fromOffset(360, 120), Position = UDim2.fromOffset(18, 154) })
-Ui.list(rows, 5)
-Ui.title(right, "Variantes", 20, { Size = UDim2.fromOffset(200, 22), Position = UDim2.fromOffset(18, 282) })
-local variants = Ui.frame(right, { Size = UDim2.fromOffset(360, 56), Position = UDim2.fromOffset(18, 308) })
-Ui.grid(variants, 117, 25, 4)
-local function open(amount)
-local block = selected
-local ok, result = Net.call("OpenBlock", block, amount)
-if ok then
-Effects.openBlocks(block, result.results, { again = function()
-open(amount)
-end })
-end
-end
-local one = Ui.button(right, { text = "Ouvrir x1", style = "gold", size = UDim2.fromOffset(174, 62), position = UDim2.fromOffset(18, 380), textSize = 22, onClick = function()
-open(1)
-end })
-local three = Ui.button(right, { text = "Ouvrir x3", style = "pink", size = UDim2.fromOffset(174, 62), position = UDim2.fromOffset(204, 380), textSize = 22, onClick = function()
-open(3)
-end })
-local function detail()
-local block = LuckyBlocks.ById[selected]
-if view then
-view:Destroy()
-end
-view = Preview.block(right, selected, { Size = UDim2.fromOffset(122, 112), Position = UDim2.fromOffset(16, 8) }, true)
-name.Text = Rarities.ById[block.id].name
-price.Text = NumberFormat.money(block.price)
-Ui.clear(rows)
-for i, entry in ipairs(Formulas.blockOdds(block, State.stats.luck)) do
-local rarity = Rarities.ById[entry.rarity]
-local row = Ui.frame(rows, { Size = UDim2.new(1, 0, 0, 25), LayoutOrder = i })
-Ui.chip(row, rarity.name, rarity.color, { Size = UDim2.fromOffset(104, 23), TextSize = 15 })
-Ui.bar(row, { Size = UDim2.fromOffset(160, 13), Position = UDim2.fromOffset(114, 6) }, rarity.color)(entry.chance / 100)
-Ui.title(row, NumberFormat.percent(entry.chance), 17, { Size = UDim2.fromOffset(80, 25), Position = UDim2.fromOffset(280, 0), TextXAlignment = Enum.TextXAlignment.Right })
-end
-Ui.clear(variants)
-for i, entry in ipairs(Formulas.variantOdds(State.stats.luck)) do
-if entry.variant ~= "Normal" then
-local variant = Variants.ById[entry.variant]
-Ui.chip(variants, variant.name .. " " .. NumberFormat.percent(entry.chance), variant.color, { LayoutOrder = i, TextSize = 12 })
-end
-end
-end
-local function status()
-local block = LuckyBlocks.ById[selected]
-local free = State.blocks[selected] or 0
-local unlocked = State.stats.rebirths >= block.rebirth
-luckChip.Text = "Chance x" .. string.format("%.2f", State.stats.luck):gsub("%.", ",")
-info.Text = if free > 0 then free .. " gratuit(s) à ouvrir !"
-elseif not unlocked then "Il te faut le Rebirth " .. block.rebirth
-else ""
-for amount, button in pairs({ [1] = one, [3] = three }) do
-local paid = math.max(0, amount - free)
-button.setEnabled(paid == 0 or (unlocked and State.stats.money >= paid * block.price))
-end
-for id, card in pairs(cards) do
-card.stroke.Color = if id == selected then Theme.white else Theme.ink
-card.stroke.Thickness = if id == selected then 6 else 3
-local tokens = State.blocks[id] or 0
-card.free.Visible = tokens > 0
-card.free.Text = "x" .. tokens
-card.lock.Visible = State.stats.rebirths < LuckyBlocks.ById[id].rebirth
-end
-end
-local function select(id)
-if LuckyBlocks.ById[id] then
-selected = id
-detail()
-status()
-end
-end
-for i, block in ipairs(LuckyBlocks.List) do
-local rarity = Rarities.ById[block.id]
-local card = Ui.frame(left, { Name = block.id, LayoutOrder = i, BackgroundColor3 = rarity.color, Corner = 18 })
-local stroke = Ui.new("UIStroke", { Parent = card, Thickness = 3, Color = Theme.ink })
-Preview.block(card, block.id, { Size = UDim2.fromOffset(122, 122), Position = UDim2.fromOffset(4, 10), ZIndex = 2 })
-Ui.title(card, rarity.name, 21, { Size = UDim2.new(1, -4, 0, 24), Position = UDim2.fromOffset(2, 136), TextXAlignment = Enum.TextXAlignment.Center, TextColor3 = Theme.white, ZIndex = 3 })
-Ui.title(card, NumberFormat.money(block.price), 23, { Size = UDim2.new(1, -4, 0, 26), Position = UDim2.fromOffset(2, 162), TextXAlignment = Enum.TextXAlignment.Center, TextColor3 = Theme.cash, ZIndex = 3 })
-local lock = Ui.chip(card, "Rebirth " .. block.rebirth, Theme.ink, { Size = UDim2.fromOffset(96, 22), Position = UDim2.new(0.5, 0, 1, -28), AnchorPoint = Vector2.new(0.5, 0), ZIndex = 3 })
-local free = Ui.chip(card, "", Theme.pink, { Size = UDim2.fromOffset(44, 26), Position = UDim2.new(1, -6, 0, 6), AnchorPoint = Vector2.new(1, 0), TextSize = 17, ZIndex = 4 })
-cards[block.id] = { stroke = stroke, lock = lock, free = free }
-Ui.hit(card, function()
-select(block.id)
-end)
-end
-local lastLuck
-return {
-select = select,
-refresh = function(changed)
-if changed == nil or lastLuck ~= State.stats.luck then
-lastLuck = State.stats.luck
-detail()
-end
-status()
-end,
-}
-end
-local function buildMarket(page)
-local timer = Ui.title(page, "", 26, { Size = UDim2.fromOffset(600, 34), TextColor3 = Theme.white })
-local list = Ui.frame(page, { Size = UDim2.fromOffset(960, 390), Position = UDim2.fromOffset(3, 50) })
-Ui.grid(list, 149, 390, 12)
-local market
-local slots = {}
-local loading = false
-local load
-for i = 1, GameConfig.MarketSize do
-local box = Ui.frame(list, { LayoutOrder = i })
-local holder = Ui.frame(box, { Size = UDim2.fromOffset(150, 240) })
-local card = CreatureCard.new(holder, 1)
-card.root.Size = UDim2.fromScale(1, 1)
-local rarity = Ui.chip(box, "", Theme.sky, { Size = UDim2.fromOffset(150, 26), Position = UDim2.fromOffset(0, 250), TextSize = 16 })
-local buy = Ui.button(box, { text = "", style = "mint", size = UDim2.fromOffset(150, 58), position = UDim2.fromOffset(0, 286), textSize = 20, onClick = function()
-if market then
-local ok, result = Net.call("BuyMarket", market.epoch, i)
-if ok then
-market = result
-end
-load(not ok)
-end
-end })
-slots[i] = { card = card, rarity = rarity, buy = buy }
-end
-local function paint()
-if not market then
-return
-end
-local Creatures = require(Shared.Config.Creatures)
-for i, offer in ipairs(market.stock) do
-local slot = slots[i]
-local rarity = Rarities.ById[Creatures.ById[offer.id].rarity]
-slot.card.set({ id = offer.id, variant = offer.variant, level = 1 })
-slot.rarity.Text = rarity.name
-slot.rarity.BackgroundColor3 = rarity.color
-slot.buy.setText(if offer.sold then "Acheté" else NumberFormat.money(offer.price))
-slot.buy.setEnabled(not offer.sold and State.stats.money >= offer.price)
-end
-end
-function load(force)
-if loading then
-return
-end
-if force or not market or State.now() >= market.endsAt then
-loading = true
-local ok, result = Net.quiet("GetMarket")
-loading = false
-if ok then
-market = result
-end
-end
-paint()
-end
-return {
-refresh = function()
-load(false)
-if market then
-timer.Text = "Nouveau stock dans " .. NumberFormat.time(market.endsAt - State.now())
-end
-end,
-}
-end
-local function effectText(item, level)
-if item.effect == "extractor" then
-return NumberFormat.short(PowerShop.extractorPower(level)) .. " force/s"
-elseif item.effect == "percent" then
-return (if item.id == "fusionSpeed" then "-" else "+") .. item.step * level .. " %"
-end
-return ""
-end
-local function buildPower(page)
-local category = "upgrade"
-local scroll = Ui.scroll(page, { Size = UDim2.fromOffset(960, 400), Position = UDim2.fromOffset(0, 56) })
-Ui.grid(scroll, 466, 120, 10)
-Ui.new("UIPadding", { Parent = scroll, PaddingTop = UDim.new(0, 3), PaddingLeft = UDim.new(0, 3), PaddingBottom = UDim.new(0, 8) })
-local rows = {}
-local colors = { upgrade = Theme.sky, machine = Theme.orange, equipment = Theme.violet, permanent = Theme.mint }
-local function status()
-for _, row in ipairs(rows) do
-local item = row.item
-local locked = item.rebirth and State.stats.rebirths < item.rebirth
-if item.kind == "upgrade" then
-local level = State.shop.upgrades[item.id] or 0
-local price = PowerShop.price(item, level)
-local full = level >= item.max
-row.stat.Text = "Niveau " .. level .. "/" .. item.max .. "   " .. effectText(item, level) .. (if full then "" else "  >  " .. effectText(item, level + 1))
-row.button.setText(if full then "Maximum" else NumberFormat.money(price))
-row.button.setEnabled(not full and State.stats.money >= price)
-else
-local owned = State.shop.items[item.id]
-if item.kind == "machine" then
-row.stat.Text = "+" .. NumberFormat.money(item.income) .. "/s avant multiplicateurs"
-elseif item.kind == "equipment" then
-row.stat.Text = "+" .. NumberFormat.short(item.power) .. " force, +" .. item.percent .. " % de force totale"
-else
-row.stat.Text = "Avantage définitif"
-end
-if owned and item.kind == "equipment" then
-local worn = State.shop.equipment[item.slot] == item.id
-row.button.setText(if worn then "Retirer" else "Équiper")
-row.button.setEnabled(true, if worn then "light" else "violet")
-elseif owned then
-row.button.setText("Possédé")
-row.button.setEnabled(false)
-elseif locked then
-row.button.setText("Rebirth " .. item.rebirth)
-row.button.setEnabled(false)
-else
-row.button.setText(NumberFormat.money(item.price))
-row.button.setEnabled(State.stats.money >= item.price, "mint")
-end
-end
-end
-end
-local function build()
-Ui.clear(scroll)
-rows = {}
-for i, item in ipairs(PowerShop.List) do
-if item.kind == category then
-local card = Ui.frame(scroll, { Name = item.id, LayoutOrder = i, BackgroundColor3 = Theme.white, Corner = 20, Stroke = { Theme.line, 2 } })
-Ui.tile(card, item.icon, item.color or colors[item.kind], { Size = UDim2.fromOffset(84, 84), Position = UDim2.fromOffset(16, 20) })
-Ui.title(card, item.name, 20, { Size = UDim2.fromOffset(340, 26), Position = UDim2.fromOffset(114, 10) })
-Ui.text(card, item.desc, 15, { Size = UDim2.fromOffset(212, 42), Position = UDim2.fromOffset(114, 38), TextColor3 = Theme.inkSoft, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top })
-local stat = Ui.text(card, "", 15, { Size = UDim2.fromOffset(340, 22), Position = UDim2.fromOffset(114, 88), FontFace = Theme.strong, TextColor3 = Theme.skyDark })
-local button = Ui.button(card, { text = "", style = "mint", size = UDim2.fromOffset(122, 50), position = UDim2.new(1, -14, 0, 40), anchor = Vector2.new(1, 0), textSize = 19, onClick = function()
-if item.kind == "equipment" and State.shop.items[item.id] then
-Net.call("ToggleEquip", item.id)
-else
-Net.call("BuyItem", item.id)
-end
-end })
-table.insert(rows, { item = item, stat = stat, button = button })
-end
-end
-status()
-end
-local select = Ui.tabs(page, PowerShop.Categories, { size = UDim2.fromOffset(700, 44), width = 158, textSize = 17, style = "orange", onSelect = function(id)
-category = id
-scroll.CanvasPosition = Vector2.zero
-build()
-end })
-select("upgrade", true)
-build()
-return { refresh = status }
-end
-return {
-id = "Shop",
-title = "Boutique",
-icon = "shop",
-color = Theme.pink,
-build = function(body)
-local pages, controllers = {}, {}
-local current = "Blocks"
-local builders = { Blocks = buildBlocks, Market = buildMarket, Power = buildPower, Codes = CodesPage }
-for id in pairs(builders) do
-pages[id] = Ui.frame(body, { Name = id, Size = UDim2.fromOffset(960, 458), Position = UDim2.fromOffset(0, 58), Visible = false })
-end
-local function show(id)
-current = id
-for name, page in pairs(pages) do
-page.Visible = name == id
-end
-if not controllers[id] then
-controllers[id] = builders[id](pages[id])
-end
-controllers[id].refresh(nil)
-end
-local select = Ui.tabs(body, { { id = "Blocks", name = "Lucky Blocks" }, { id = "Market", name = "Marché" }, { id = "Power", name = "Power Shop" }, { id = "Codes", name = "Codes" } }, { size = UDim2.fromOffset(760, 48), width = 178, textSize = 21, style = "pink", onSelect = show })
-select(current, true)
-return {
-open = function(options)
-select(options.Tab or current)
-if options.Focus and controllers.Blocks then
-controllers.Blocks.select(options.Focus)
-end
-end,
-refresh = function(changed)
-if controllers[current] and changed then
-controllers[current].refresh(changed)
-end
-end,
-}
-end,
-}
-
-end)
-
--- ==================== Panels/Travel ====================
-define("Panels/Travel", function(script)
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local Shared = SkyFusionShared
-local Zones = require(Shared.Config.Zones)
-local NumberFormat = require(Shared.Util.NumberFormat)
-local Lib = script.Parent.Parent.Lib
-local Ui = require(Lib.Ui)
-local State = require(Lib.State)
-local Net = require(Lib.Net)
-local Theme = Ui.Theme
-local looks = { hub = { "star", Theme.sky }, volcan = { "flame", Theme.orange }, glacier = { "gem", Color3.fromHex("5CC4F5") }, nebula = { "moon", Theme.violet }, citadel = { "crown", Color3.fromHex("18B89A") } }
-return {
-id = "Travel",
-title = "Îles",
-icon = "island",
-color = Theme.sky,
-build = function(body, app)
-local list = Ui.frame(body, { Size = UDim2.fromOffset(952, 516), Position = UDim2.fromOffset(4, 2) })
-Ui.list(list, 12)
-local rows = {}
-for i, island in ipairs(Zones.Islands) do
-local look = looks[island.id] or looks.hub
-local card = Ui.frame(list, { LayoutOrder = i, Size = UDim2.new(1, 0, 0, 92), BackgroundColor3 = Theme.white, Corner = 20, Stroke = { Theme.line, 2 } })
-Ui.tile(card, look[1], look[2], { Size = UDim2.fromOffset(66, 66), Position = UDim2.fromOffset(14, 14) })
-Ui.title(card, island.name, 23, { Size = UDim2.fromOffset(500, 30), Position = UDim2.fromOffset(96, 10) })
-local machines = {}
-for _, machine in ipairs(Zones.Machines) do
-if machine.island == island.id then
-table.insert(machines, machine.name .. " +" .. NumberFormat.short(machine.gain) .. "/s")
-end
-end
-Ui.text(card, table.concat(machines, "  ·  ") .. (if island.crystalMult then "  ·  cristaux x" .. island.crystalMult else ""), 16, { Size = UDim2.fromOffset(600, 22), Position = UDim2.fromOffset(96, 38), TextColor3 = Theme.inkSoft })
-local set = Ui.bar(card, { Size = UDim2.fromOffset(560, 18), Position = UDim2.fromOffset(96, 64), TextSize = 13 }, look[2])
-local button = Ui.button(card, { text = "", style = "sky", size = UDim2.fromOffset(196, 58), position = UDim2.new(1, -16, 0.5, 0), anchor = Vector2.new(1, 0.5), textSize = 20, onClick = function()
-if Net.call("Travel", island.id) then
-app.close()
-end
-end })
-rows[i] = { island = island, set = set, button = button }
-end
-return {
-refresh = function(changed)
-if changed ~= nil and not changed.stats then
-return
-end
-for _, row in ipairs(rows) do
-local need = row.island.power
-local open = State.stats.power >= need
-row.set(if need == 0 then 1 else State.stats.power / need, if need == 0 then "Toujours ouverte" else NumberFormat.short(State.stats.power) .. " / " .. NumberFormat.short(need) .. " force")
-row.button.setText(if open then "Voyager" else "Verrouillée")
-row.button.setEnabled(open)
-end
-end,
-}
-end,
-}
 
 end)
 
@@ -4416,6 +2548,7 @@ local Effects = require(Lib.Effects)
 local WorldFx = require(Lib.WorldFx)
 local Boards = require(Lib.Boards)
 local CreatureAnimator = require(Lib.CreatureAnimator)
+local Fight = require(Lib.Fight)
 local NumberFormat = require(SkyFusionShared.Util.NumberFormat)
 local Boss = require(SkyFusionShared.Config.Boss)
 local AdminEvents = require(SkyFusionShared.Config.AdminEvents)
@@ -4441,14 +2574,6 @@ end)
 Net.remotes.State.OnClientEvent:Connect(State.apply)
 Net.remotes.Notify.OnClientEvent:Connect(Notifier.show)
 local effects = {
-Collected = function(data)
-Sounds.play("Coin")
-local position = WorldFx.characterPosition()
-if position then
-WorldFx.floatText(position + Vector3.new(0, 3, 0), "+" .. NumberFormat.money(data.amount), Theme.gold)
-WorldFx.burst(position, Theme.gold, 30, 18)
-end
-end,
 Crystal = function(data)
 Sounds.play("Coin")
 local position = WorldFx.hideCrystal(data.id, data.cooldown)
@@ -4463,13 +2588,12 @@ if position then
 WorldFx.floatText(position + Vector3.new(math.random(-20, 20) / 10, 3.5, 0), "+" .. NumberFormat.short(data.amount) .. " force", Color3.fromHex("8FD4FF"))
 end
 end,
-FloorBuilt = function(data)
-WorldFx.buildFloor(data.base, data.floor)
+BaseGrown = function(data)
+WorldFx.growBase(data.base)
 end,
+MobHit = Fight.onHit,
+MobDown = Fight.onDown,
 Rebirth = Effects.rebirth,
-Travel = function(data)
-Effects.travel(data.name)
-end,
 Leaderboards = State.setBoards,
 BossHp = State.setBoss,
 BossHit = function(data)
@@ -4534,6 +2658,7 @@ end
 Hud.build(gui)
 WorldFx.start()
 CreatureAnimator.start()
+Fight.start()
 Boards.startWorld()
 Ui.tween(loading, 0.6, { Position = UDim2.fromScale(0, -1.1) }, Enum.EasingStyle.Quint, Enum.EasingDirection.In)
 task.delay(0.7, function()
@@ -4549,4 +2674,6 @@ end
 
 end)
 
+local pages = require(game:GetService("ReplicatedStorage"):WaitForChild("SkyFusionPanneaux"))
+pages.Lib, root.Panels = root.Lib, pages.Panels -- les deux textes forment un seul arbre
 require(root.UIController)

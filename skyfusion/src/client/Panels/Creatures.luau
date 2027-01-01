@@ -46,7 +46,7 @@ return {
 		})
 
 		-- Plan des 18 places.
-		local slotBar = Ui.frame(body, { Name = "Slots", Size = UDim2.fromOffset(616, 108), Position = UDim2.fromOffset(0, 408), BackgroundColor3 = Theme.skyDark, Corner = 18, Stroke = { Theme.line, 3 } })
+		local slotBar = Ui.frame(body, { Name = "Slots", Size = UDim2.fromOffset(616, 108), Position = UDim2.fromOffset(0, 408), BackgroundColor3 = Theme.wood, Corner = 18, Stroke = { Theme.line, 3 } })
 		local slotTitle = Ui.title(slotBar, "", 19, { Size = UDim2.fromOffset(390, 28), Position = UDim2.fromOffset(14, 7), TextColor3 = Theme.white })
 		Ui.button(slotBar, { text = "Placer les meilleures", style = "mint", size = UDim2.fromOffset(196, 32), position = UDim2.new(1, -8, 0, 5), anchor = Vector2.new(1, 0), textSize = 15, corner = 10, onClick = function()
 			Net.call("PlaceBest")
@@ -70,7 +70,7 @@ return {
 		end
 
 		-- Fiche de la créature choisie.
-		local detail = Ui.frame(body, { Name = "Detail", Size = UDim2.fromOffset(328, 516), Position = UDim2.fromOffset(632, 0), BackgroundColor3 = Theme.white, Corner = 22, Stroke = { Theme.line, 2 } })
+		local detail = Ui.frame(body, { Name = "Detail", Size = UDim2.fromOffset(328, 516), Position = UDim2.fromOffset(632, 0), BackgroundColor3 = Theme.card, Corner = 22, Stroke = { Theme.line, 2 } })
 		local sheet = Ui.frame(detail, { Size = UDim2.fromScale(1, 1) })
 		local stageBox = Ui.frame(sheet, { Size = UDim2.new(1, -20, 0, 186), Position = UDim2.fromOffset(10, 10), BackgroundColor3 = Theme.sky, Corner = 20, Stroke = { Theme.line, 3 } })
 		local view, viewKey
@@ -242,7 +242,7 @@ return {
 					cell.TextColor3 = if def.rarity == "Secret" or def.rarity == "Epic" or def.rarity == "Mythic" then Theme.white else Theme.ink
 				elseif slot <= unlocked then
 					cell.Text = "libre"
-					cell.BackgroundColor3 = Theme.white
+					cell.BackgroundColor3 = Theme.card
 					cell.TextColor3 = Theme.inkSoft
 				else
 					cell.Text = "R" .. Rebirths.slotRequirement(slot)

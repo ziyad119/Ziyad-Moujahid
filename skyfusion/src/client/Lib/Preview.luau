@@ -68,12 +68,12 @@ function Preview.block(parent, rarityId, props, spin)
 	local rarity = Rarities.ById[rarityId]
 	local viewport, camera = frame(parent, props)
 	viewport.Name = "Block"
-	local model = LuckyBlockModel(CFrame.new(), 4, rarity.color, rarity.dark)
+	local model = LuckyBlockModel(CFrame.new(), 4, rarity.color, rarity.dark, rarityId)
 	model.Parent = viewport
-	local center = Vector3.new(0, 0, 0)
-	aim(camera, center, 6.4, 0.5)
+	local center = Vector3.new(0, 0.5, 0)
+	aim(camera, center, 6.6, 0.5)
 	if spin then
-		spinning[viewport] = { camera = camera, center = center, size = 6.4, start = os.clock() }
+		spinning[viewport] = { camera = camera, center = center, size = 6.6, start = os.clock() }
 	end
 	return viewport, camera
 end

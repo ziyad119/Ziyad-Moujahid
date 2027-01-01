@@ -44,7 +44,7 @@ while rebirths < 12 and t < 400 * 3600 do
 	power = (power + train) * powerMult
 	local dt = if t < 7200 then 5 else 30
 	t += dt
-	money += income * dt * 1.15
+	money += income * dt * 1.25 -- combats et cristaux compris
 	-- la moitié du temps sur la meilleure machine accessible
 	local gain = 0
 	for _, machine in ipairs(Zones.Machines) do

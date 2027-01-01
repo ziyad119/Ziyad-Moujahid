@@ -47,6 +47,7 @@ function client.install(game, player)
 	signal("RunService", "RenderStepped")
 	signal("RemoteEvent", "OnClientEvent")
 	signal("UserInputService", "InputBegan")
+	signal("UserInputService", "TouchTap")
 
 	env.globals.TestClient = client
 	env.globals.TweenInfo = {

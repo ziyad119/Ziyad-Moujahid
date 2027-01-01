@@ -1,5 +1,5 @@
 --[[
-	Animations du monde côté client : anneaux, cubes tournants, cascades, cristaux, construction d'étage,
+	Animations du monde côté client : anneaux, cubes tournants, cristaux, agrandissement des bases,
 	textes flottants, et mode « graphismes légers » pour les téléphones.
 ]]
 local RunService = game:GetService("RunService")
@@ -7,6 +7,9 @@ local Workspace = game:GetService("Workspace")
 local Players = game:GetService("Players")
 local CollectionService = game:GetService("CollectionService")
 local TweenService = game:GetService("TweenService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Shared = ReplicatedStorage:WaitForChild("SkyFusion")
+local Rebirths = require(Shared.Config.Rebirths)
 local Ui = require(script.Parent.Ui)
 local State = require(script.Parent.State)
 local Sounds = require(script.Parent.Sounds)
@@ -123,16 +126,17 @@ function WorldFx.shake(strength, seconds)
 	end)
 end
 
--- Construction spectaculaire d'un étage : les pièces tombent du ciel l'une après l'autre.
-function WorldFx.buildFloor(baseIndex, floor)
+-- Agrandissement d'une base : les pièces du nouveau sol tombent du ciel l'une après l'autre.
+function WorldFx.growBase(baseIndex)
 	local base = Workspace.SkyFusionMap.Bases:FindFirstChild("Base" .. baseIndex)
-	local model = base and base:WaitForChild("Floor" .. floor, 5)
+	local model = base and base:WaitForChild("Ground", 5)
 	if not model or not State.settings.effects then
 		return
 	end
 	local parts = {}
 	for _, part in ipairs(model:GetDescendants()) do
-		if part:IsA("BasePart") then
+		-- Le sol lui-même ne bouge pas : un joueur peut être dessus.
+		if part:IsA("BasePart") and part.CFrame.Position.Y > 1.2 then
 			table.insert(parts, { part = part, target = part.CFrame, height = part.CFrame.Position.Y })
 			part.LocalTransparencyModifier = 1
 		end
@@ -164,10 +168,10 @@ function WorldFx.buildFloor(baseIndex, floor)
 				entry.part.LocalTransparencyModifier = 0
 			end
 		end
-		local height = 17 * (floor - 1)
+		local width, depth = Rebirths.baseSize(base:GetAttribute("Rebirths") or 0)
 		for i = 0, 5 do
 			local angle = i / 6 * math.pi * 2
-			WorldFx.burst((origin * CFrame.new(math.cos(angle) * 26, height + 4, math.sin(angle) * 20)).Position, if i % 2 == 0 then Theme.gold else Theme.sky, 26, 34)
+			WorldFx.burst((origin * CFrame.new(math.cos(angle) * width / 2, 5, depth / 2 + math.sin(angle) * depth / 2)).Position, if i % 2 == 0 then Theme.gold else Theme.sky, 26, 34)
 		end
 		Sounds.play("Boom")
 		if mine then
@@ -219,13 +223,15 @@ local function applyGraphics()
 end
 
 function WorldFx.start()
-	for _, model in ipairs(CollectionService:GetTagged("Spinner")) do
-		addSpinner(model)
+	-- Le décor lointain peut arriver après le démarrage.
+	for tag, setup in pairs({ Spinner = addSpinner, SpinRing = addRing }) do
+		for _, model in ipairs(CollectionService:GetTagged(tag)) do
+			setup(model)
+		end
+		CollectionService:GetInstanceAddedSignal(tag):Connect(function(model)
+			task.delay(1, setup, model)
+		end)
 	end
-	for _, model in ipairs(CollectionService:GetTagged("SpinRing")) do
-		addRing(model)
-	end
-	local falls = CollectionService:GetTagged("Waterfall")
 	local lastLow
 	State.onChange(function(changed)
 		if changed.settings and State.settings.lowGraphics ~= lastLow then
@@ -259,9 +265,6 @@ function WorldFx.start()
 					item.part.CFrame = cframe * item.offset
 				end
 			end
-		end
-		for i, fall in ipairs(falls) do
-			fall.Transparency = 0.35 + math.sin(t * 5 + i) * 0.06
 		end
 	end)
 end

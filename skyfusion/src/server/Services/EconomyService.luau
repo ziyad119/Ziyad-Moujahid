@@ -63,6 +63,7 @@ local function compute(data)
 	end
 	local incomeMult = Rebirths.incomeMult(data.rebirths)
 		* (1 + 0.08 * (data.upgrades.incomeMult or 0))
+		* (if data.items.autoCollect then 1.15 else 1)
 		* (1 + Quests.CollectionBonusPercent / 100 * count(data.indexClaimed))
 		* EconomyService.boost(data, "income")
 		* S.EventService.mult("income")
@@ -132,32 +133,10 @@ function EconomyService.addTraining(player, amount)
 	end
 end
 
-function EconomyService.reserveCap(player, data)
-	local cap = EconomyService.values(player).income * GameConfig.ReserveRate * GameConfig.ReserveCapSeconds
-	return if data.items.bigReserve then cap * 2 else cap
-end
-
-function EconomyService.collectReserve(player)
-	local data = S.DataService.get(player)
-	if not data or data.reserve < 1 then
-		return 0
-	end
-	local amount = math.floor(data.reserve)
-	data.reserve = 0
-	EconomyService.addMoney(player, amount)
-	S.BaseService.updateCollector(player, 0)
-	return amount
-end
-
 local function tick(player, data, seconds)
 	local values = EconomyService.values(player)
 	if values.income > 0 then
 		EconomyService.addMoney(player, values.income * seconds)
-		local cap = EconomyService.reserveCap(player, data)
-		if data.reserve < cap then
-			data.reserve = math.min(cap, data.reserve + values.income * GameConfig.ReserveRate * seconds)
-			S.BaseService.updateCollector(player, data.reserve)
-		end
 	end
 	local extractor = PowerShop.extractorPower(data.upgrades.extractor or 0)
 	if extractor > 0 then
@@ -180,7 +159,6 @@ function EconomyService.Init(services)
 			powerMult = values.powerMult,
 			luck = values.luck,
 			rebirths = data.rebirths,
-			reserve = data.reserve,
 			fusionReadyAt = data.fusionReadyAt,
 			boosts = data.boosts,
 			lifetime = data.stats,
@@ -190,31 +168,29 @@ end
 
 function EconomyService.PlayerLoaded(player, data)
 	cache[player] = compute(data)
-	-- Gains hors ligne, versés dans la réserve du collecteur.
+	if data.reserve > 0 then -- ancienne sauvegarde : l'argent du collecteur revient dans le compte
+		EconomyService.addMoney(player, data.reserve)
+		data.reserve = 0
+	end
+	-- Gains hors ligne, versés directement dans le compte.
 	local away = os.time() - data.lastSeen
 	if data.lastSeen > 0 and away > 60 then
 		local rate = GameConfig.OfflineRate * (if data.items.offline then 2 else 1)
 		local baseIncome = cache[player].income / (EconomyService.boost(data, "income") * S.EventService.mult("income"))
-		local gain = math.floor(baseIncome * rate * math.min(away, GameConfig.OfflineCapSeconds))
+		local gain = math.floor(baseIncome * rate * math.min(away, GameConfig.OfflineCapSeconds * (if data.items.bigReserve then 2 else 1)))
 		if gain > 0 then
-			data.reserve += gain
+			EconomyService.addMoney(player, gain)
 			task.delay(4, function()
-				S.StateService.notify(player, "Pendant ton absence : " .. NumberFormat.money(gain) .. " t'attendent au collecteur !", "reward")
+				S.StateService.notify(player, "Pendant ton absence : " .. NumberFormat.money(gain) .. " gagnés !", "reward")
 			end)
 		end
 	end
 end
 
 function EconomyService.Start()
-	local autoCollect = 0
 	while true do
 		local elapsed = task.wait(GameConfig.IncomeTick)
 		elapsed = math.min(elapsed or 1, 5)
-		autoCollect += elapsed
-		local collect = autoCollect >= 30
-		if collect then
-			autoCollect = 0
-		end
 		for _, entry in ipairs(S.DataService.loaded()) do
 			if cache[entry.player] then
 				-- Un bonus qui vient d'expirer change les revenus.
@@ -225,9 +201,6 @@ function EconomyService.Start()
 					end
 				end
 				tick(entry.player, entry.data, elapsed)
-				if collect and entry.data.items.autoCollect then
-					EconomyService.collectReserve(entry.player)
-				end
 			end
 		end
 	end

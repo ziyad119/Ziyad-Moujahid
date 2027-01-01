@@ -16,13 +16,10 @@ function Rebirths.slots(rebirths)
 	return 6 + math.clamp(rebirths, 0, Rebirths.MaxSlotRebirth)
 end
 
-function Rebirths.floors(rebirths)
-	if rebirths >= 7 then
-		return 3
-	elseif rebirths >= 1 then
-		return 2
-	end
-	return 1
+-- Largeur et profondeur de la base : elle s'agrandit à chaque Rebirth, jusqu'au douzième.
+function Rebirths.baseSize(rebirths)
+	local steps = math.clamp(rebirths, 0, Rebirths.MaxSlotRebirth)
+	return 54 + steps * 3.5, 46 + steps * 3.5
 end
 
 -- Rebirth nécessaire pour ouvrir un emplacement (0 pour les six premiers).

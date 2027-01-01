@@ -37,6 +37,7 @@ function Kit.part(parent, props)
 	end
 	if props.deco then
 		part:SetAttribute("Deco", props.deco)
+		part:SetAttribute("Shade", props.shade) -- nuance : -1 (noir) à 1 (blanc)
 	end
 	part.Parent = parent
 	return part
@@ -178,8 +179,8 @@ function Kit.tag(instance, tag)
 	instance:AddTag(tag)
 end
 
-function Kit.luckyBlock(parent, cf, size, color, dark)
-	local model = LuckyBlockModel(cf, size, color, dark)
+function Kit.luckyBlock(parent, cf, size, rarity)
+	local model = LuckyBlockModel(cf, size, rarity.color, rarity.dark, rarity.id)
 	model.Parent = parent
 	return model
 end

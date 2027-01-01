@@ -1,4 +1,4 @@
--- SKYFUSION — 2/3 : Script, dans ServerScriptService
+-- SKYFUSION — 2/5 : Script, dans ServerScriptService
 local Node = {}
 Node.__index = Node
 function Node:WaitForChild(name)
@@ -56,11 +56,12 @@ do
 		object.Parent = Lighting
 	end
 	set(Lighting, { Ambient = Color3.new(0.42, 0.46, 0.6), OutdoorAmbient = Color3.new(0.5, 0.55, 0.68), Brightness = 2.6, ClockTime = 13.4, GeographicLatitude = 28, ExposureCompensation = 0.1 })
-	effect("Atmosphere", { Density = 0.27, Offset = 0.2, Color = Color3.new(0.78, 0.9, 1), Decay = Color3.new(0.55, 0.68, 0.95), Glare = 0.15, Haze = 1.2 })
+	effect("Atmosphere", { Density = 0.22, Offset = 0.2, Color = Color3.new(0.78, 0.9, 1), Decay = Color3.new(0.55, 0.68, 0.95), Glare = 0.15, Haze = 1.2 })
 	effect("BloomEffect", { Intensity = 0.55, Size = 26, Threshold = 1.35 })
 	effect("ColorCorrectionEffect", { Brightness = 0.02, Contrast = 0.08, Saturation = 0.18 })
 	effect("SunRaysEffect", { Intensity = 0.06, Spread = 0.8 })
 end
+root.World = require(game:GetService("ServerStorage"):WaitForChild("SkyFusionMonde")).World
 
 -- ==================== Lib/Sha256 ====================
 define("Lib/Sha256", function(script)
@@ -130,7 +131,7 @@ MapBuilder.ensure()
 local order = {
 "SecurityService", "StateService", "DataService", "EventService", "EconomyService", "RewardService", "QuestService",
 "CreatureService", "BaseService", "LuckService", "ShopService", "FusionService", "RebirthService",
-"DecorationService", "CodeService", "LeaderboardService", "WorldService", "WildService", "BossService", "AdminService",
+"DecorationService", "CodeService", "LeaderboardService", "WorldService", "WildService", "MobService", "BossService", "AdminService",
 }
 local services = {}
 for _, name in ipairs(order) do
@@ -592,7 +593,6 @@ end)
 
 -- ==================== Services/BaseService ====================
 define("Services/BaseService", function(script)
-local Players = game:GetService("Players")
 local Workspace = game:GetService("Workspace")
 local ServerStorage = game:GetService("ServerStorage")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -612,7 +612,6 @@ local S
 local bases = {} -- [index] = modèle
 local owners = {} -- [index] = joueur
 local playerBase = {} -- [joueur] = index
-local collectorDebounce = {}
 local function templateFor(id, variant)
 local folder = ServerStorage:FindFirstChild("CreatureTemplates")
 if not folder then
@@ -638,7 +637,7 @@ local base = BaseService.baseOf(player)
 if not base then
 return nil
 end
-return base:GetAttribute("Origin") * CFrame.new(0, 4.5, -BaseBuilder.Depth / 2 - 16)
+return base:GetAttribute("Origin") * CFrame.new(0, 4.5, -18) * CFrame.Angles(0, math.pi, 0)
 end
 local function signLabel(base, name)
 return base.Outside.OwnerSign.Sign[name]
@@ -647,12 +646,6 @@ function BaseService.updateIncomeSign(player, income)
 local base = BaseService.baseOf(player)
 if base then
 signLabel(base, "Income").Text = NumberFormat.money(income) .. " / s"
-end
-end
-function BaseService.updateCollector(player, amount)
-local base = BaseService.baseOf(player)
-if base then
-base.Outside.Collector.Tag.Amount.Text = NumberFormat.money(amount)
 end
 end
 function BaseService.updateLeaderstats(player, data, values)
@@ -716,6 +709,10 @@ folder.Parent = base
 end
 return folder
 end
+function BaseService.roam(model, center, size)
+model:SetAttribute("RoamCenter", center)
+model:SetAttribute("RoamSize", size)
+end
 function BaseService.refreshSlot(player, slot)
 local base = BaseService.baseOf(player)
 local data = S.DataService.get(player)
@@ -741,7 +738,9 @@ local model = templateFor(item.id, item.variant):Clone()
 model.Name = name
 model:SetAttribute("Uid", uid)
 model:SetAttribute("OwnerId", player.UserId)
-model:PivotTo(BaseBuilder.slotCFrame(base:GetAttribute("Origin"), slot))
+local origin, rebirths = base:GetAttribute("Origin"), base:GetAttribute("Rebirths")
+model:PivotTo(BaseBuilder.slotCFrame(origin, slot, rebirths))
+BaseService.roam(model, BaseBuilder.roam(origin, rebirths))
 creatureLabel(model, item)
 model:AddTag("AnimatedCreature")
 model.Parent = folder
@@ -752,28 +751,23 @@ for slot = 1, GameConfig.MaxSlots do
 BaseService.refreshSlot(player, slot)
 end
 end
-function BaseService.updateFloors(player, animate)
+function BaseService.updateSize(player, animate)
 local base, index = BaseService.baseOf(player)
 local data = S.DataService.get(player)
 if not base or not data then
 return
 end
-local origin = base:GetAttribute("Origin")
-for floor = Rebirths.floors(data.rebirths) + 1, 3 do -- un admin peut faire redescendre un joueur
-local extra = base:FindFirstChild("Floor" .. floor)
-if extra then
-extra:Destroy()
+local steps = math.min(data.rebirths, Rebirths.MaxSlotRebirth)
+if base:GetAttribute("Rebirths") ~= steps then
+BaseBuilder.buildGround(base, steps)
+local center, size = BaseBuilder.roam(base:GetAttribute("Origin"), steps)
+for _, model in ipairs(displayFolder(base):GetChildren()) do
+BaseService.roam(model, center, size)
 end
-end
-for floor = 2, Rebirths.floors(data.rebirths) do
-if not base:FindFirstChild("Floor" .. floor) then
-BaseBuilder.buildFloor(base, origin, floor)
 if animate then
-S.StateService.effectAll("FloorBuilt", { base = index, floor = floor })
+S.StateService.effectAll("BaseGrown", { base = index })
 end
 end
-end
-BaseBuilder.updateSlots(base, data.rebirths)
 BaseService.applyDecor(player)
 end
 function BaseService.applyDecor(player)
@@ -785,38 +779,17 @@ end
 end
 local function resetBase(index)
 local base = bases[index]
-for floor = 2, 3 do
-local model = base:FindFirstChild("Floor" .. floor)
-if model then
-model:Destroy()
-end
-end
 local folder = base:FindFirstChild("Creatures")
 if folder then
 folder:Destroy()
 end
-BaseBuilder.updateSlots(base, 0)
+if base:GetAttribute("Rebirths") ~= 0 then
+BaseBuilder.buildGround(base, 0)
+end
 BaseBuilder.applyStyle(base, Decorations.resolve({ theme = "sky" }))
 signLabel(base, "Owner").Text = "Base libre"
-signLabel(base, "Income").Text = "En attente d'un joueur"
-base.Outside.Collector.Tag.Amount.Text = "$0"
+signLabel(base, "Income").Text = "En attente d'un joueur…"
 base:SetAttribute("OwnerId", nil)
-end
-local function collect(index, player, clicked)
-if not player or owners[index] ~= player then
-return
-end
-local now = os.clock()
-if now - (collectorDebounce[player] or 0) < 1 then
-return
-end
-collectorDebounce[player] = now
-local amount = S.EconomyService.collectReserve(player)
-if amount > 0 then
-S.StateService.effect(player, "Collected", { amount = amount })
-elseif clicked then
-S.StateService.notify(player, "Le collecteur est vide. Il se remplit tout seul !", "info")
-end
 end
 function BaseService.Init(services)
 S = services
@@ -825,16 +798,6 @@ for index = 1, GameConfig.BaseCount do
 local base = folder:WaitForChild("Base" .. index)
 bases[index] = base
 resetBase(index)
-base.Outside.Collector.Touched:Connect(function(hit)
-collect(index, hit.Parent and Players:GetPlayerFromCharacter(hit.Parent), false)
-end)
-for _, click in ipairs(base.Outside:GetDescendants()) do
-if click:IsA("ClickDetector") then
-click.MouseClick:Connect(function(player)
-collect(index, player, true)
-end)
-end
-end
 end
 S.StateService.register("base", function(player)
 return { index = playerBase[player] }
@@ -857,9 +820,8 @@ playerBase[player] = index
 local base = bases[index]
 base:SetAttribute("OwnerId", player.UserId)
 signLabel(base, "Owner").Text = "Base de " .. player.DisplayName
-BaseService.updateFloors(player, false)
+BaseService.updateSize(player, false)
 BaseService.refreshAll(player)
-BaseService.updateCollector(player, data.reserve)
 S.EconomyService.recalculate(player)
 BaseService.updateLeaderstats(player, data, S.EconomyService.values(player))
 end
@@ -870,7 +832,6 @@ playerBase[player] = nil
 owners[index] = nil
 resetBase(index)
 end
-collectorDebounce[player] = nil
 end
 return BaseService
 
@@ -978,12 +939,12 @@ current = { model = model, hp = hp, max = hp, endsAt = os.time() + Boss.duration
 model.Parent = Workspace
 model:AddTag("AnimatedCreature")
 S.EventService.broadcast()
-S.StateService.notifyAll(Boss.name .. " a volé une Skyfusion ! Va la lui reprendre sur la place !", "event")
+S.StateService.notifyAll(Boss.name .. " a volé une Skyfusion ! Va la lui reprendre dans son arène !", "event")
 return true
 end
 function BossService.Init(services)
 S = services
-nextAt = os.time() + 300
+nextAt = os.time() + 1500
 S.SecurityService.handle("HitBoss", { rate = 5, burst = 8 }, BossService.hit)
 ProximityPromptService.PromptTriggered:Connect(function(prompt, player)
 if prompt:GetAttribute("Boss") and S.DataService.get(player) and S.SecurityService.allow(player, "boss", 5, 8) then
@@ -1852,6 +1813,7 @@ end
 end
 local incomeMult = Rebirths.incomeMult(data.rebirths)
 * (1 + 0.08 * (data.upgrades.incomeMult or 0))
+* (if data.items.autoCollect then 1.15 else 1)
 * (1 + Quests.CollectionBonusPercent / 100 * count(data.indexClaimed))
 * EconomyService.boost(data, "income")
 * S.EventService.mult("income")
@@ -1913,30 +1875,10 @@ values.power = math.floor(values.power + amount * values.powerMult)
 S.StateService.dirty(player, "stats")
 end
 end
-function EconomyService.reserveCap(player, data)
-local cap = EconomyService.values(player).income * GameConfig.ReserveRate * GameConfig.ReserveCapSeconds
-return if data.items.bigReserve then cap * 2 else cap
-end
-function EconomyService.collectReserve(player)
-local data = S.DataService.get(player)
-if not data or data.reserve < 1 then
-return 0
-end
-local amount = math.floor(data.reserve)
-data.reserve = 0
-EconomyService.addMoney(player, amount)
-S.BaseService.updateCollector(player, 0)
-return amount
-end
 local function tick(player, data, seconds)
 local values = EconomyService.values(player)
 if values.income > 0 then
 EconomyService.addMoney(player, values.income * seconds)
-local cap = EconomyService.reserveCap(player, data)
-if data.reserve < cap then
-data.reserve = math.min(cap, data.reserve + values.income * GameConfig.ReserveRate * seconds)
-S.BaseService.updateCollector(player, data.reserve)
-end
 end
 local extractor = PowerShop.extractorPower(data.upgrades.extractor or 0)
 if extractor > 0 then
@@ -1958,7 +1900,6 @@ power = values.power,
 powerMult = values.powerMult,
 luck = values.luck,
 rebirths = data.rebirths,
-reserve = data.reserve,
 fusionReadyAt = data.fusionReadyAt,
 boosts = data.boosts,
 lifetime = data.stats,
@@ -1967,29 +1908,27 @@ end)
 end
 function EconomyService.PlayerLoaded(player, data)
 cache[player] = compute(data)
+if data.reserve > 0 then -- ancienne sauvegarde : l'argent du collecteur revient dans le compte
+EconomyService.addMoney(player, data.reserve)
+data.reserve = 0
+end
 local away = os.time() - data.lastSeen
 if data.lastSeen > 0 and away > 60 then
 local rate = GameConfig.OfflineRate * (if data.items.offline then 2 else 1)
 local baseIncome = cache[player].income / (EconomyService.boost(data, "income") * S.EventService.mult("income"))
-local gain = math.floor(baseIncome * rate * math.min(away, GameConfig.OfflineCapSeconds))
+local gain = math.floor(baseIncome * rate * math.min(away, GameConfig.OfflineCapSeconds * (if data.items.bigReserve then 2 else 1)))
 if gain > 0 then
-data.reserve += gain
+EconomyService.addMoney(player, gain)
 task.delay(4, function()
-S.StateService.notify(player, "Pendant ton absence : " .. NumberFormat.money(gain) .. " t'attendent au collecteur !", "reward")
+S.StateService.notify(player, "Pendant ton absence : " .. NumberFormat.money(gain) .. " gagnés !", "reward")
 end)
 end
 end
 end
 function EconomyService.Start()
-local autoCollect = 0
 while true do
 local elapsed = task.wait(GameConfig.IncomeTick)
 elapsed = math.min(elapsed or 1, 5)
-autoCollect += elapsed
-local collect = autoCollect >= 30
-if collect then
-autoCollect = 0
-end
 for _, entry in ipairs(S.DataService.loaded()) do
 if cache[entry.player] then
 for kind, boost in pairs(entry.data.boosts) do
@@ -1999,9 +1938,6 @@ EconomyService.recalculate(entry.player)
 end
 end
 tick(entry.player, entry.data, elapsed)
-if collect and entry.data.items.autoCollect then
-EconomyService.collectReserve(entry.player)
-end
 end
 end
 end
@@ -2547,6 +2483,159 @@ return LuckService
 
 end)
 
+-- ==================== Services/MobService ====================
+define("Services/MobService", function(script)
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
+local Shared = SkyFusionShared
+local Zones = require(Shared.Config.Zones)
+local Creatures = require(Shared.Config.Creatures)
+local Rarities = require(Shared.Config.Rarities)
+local NumberFormat = require(Shared.Util.NumberFormat)
+local CreatureFactory = require(Shared.CreatureFactory)
+local Kit = require(script.Parent.Parent.World.Kit)
+local MobService = {}
+local S
+local Mob = Zones.Mob
+local HEAL_AFTER = 20
+local mobs = {} -- [numéro] = { id, zone, place, home, model, hp, max, fill, text, hits = { [joueur] = dégâts }, hitAt }
+local lastId = 0
+local rng = Random.new()
+local folder
+local places = { { -42, -72 }, { 0, -84 }, { 38, -84 }, { -38, -26 }, { 2, -40 }, { 44, -22 } }
+local function spawn(zone, place)
+local weights = {}
+for _, entry in ipairs(zone.mobs) do
+table.insert(weights, { id = entry[1], chance = entry[2] })
+end
+local def = Creatures.ById[S.LuckService.pick(weights).id]
+local rarity = Rarities.ById[def.rarity]
+local home = CFrame.lookAt(zone.position, Vector3.zero) * CFrame.new(places[place][1], 0.7, places[place][2])
+lastId += 1
+local number = lastId
+local model = CreatureFactory.build(def.id, "Normal", { scale = 1.45 })
+model.Name = "Sauvage" .. number
+model:SetAttribute("MobId", number)
+model:PivotTo(home * CFrame.new(rng:NextNumber(-10, 10), 0, rng:NextNumber(-10, 10)))
+S.BaseService.roam(model, home, Vector3.new(Mob.roam, 0, Mob.roam))
+local root = model.PrimaryPart
+local board = Kit.billboard(root, 9, 3.6, model:GetAttribute("Height") * 0.6 + 3, 90)
+Kit.label(board, { text = def.name, size = UDim2.fromScale(1, 0.38), color = rarity.color:Lerp(Color3.new(1, 1, 1), 0.25) })
+local back = Instance.new("Frame")
+back.Size, back.Position = UDim2.fromScale(0.9, 0.24), UDim2.fromScale(0.05, 0.4)
+back.BackgroundColor3, back.BorderSizePixel = Color3.fromRGB(46, 28, 18), 0
+back.Parent = board
+local fill = Instance.new("Frame")
+fill.Size, fill.BackgroundColor3, fill.BorderSizePixel = UDim2.fromScale(1, 1), Color3.fromRGB(226, 62, 48), 0
+fill.Parent = back
+local text = Kit.label(board, { text = NumberFormat.short(zone.hp), size = UDim2.fromScale(0.9, 0.24), position = UDim2.fromScale(0.05, 0.4) })
+Kit.label(board, { text = NumberFormat.percent(Mob.capture[def.rarity]) .. " de l'attraper", size = UDim2.fromScale(1, 0.28), position = UDim2.fromScale(0, 0.7), color = Color3.fromRGB(255, 221, 120) })
+local prompt = Instance.new("ProximityPrompt")
+prompt.ActionText = "Frapper"
+prompt.ObjectText = def.name
+prompt.MaxActivationDistance = 15
+prompt.RequiresLineOfSight = false
+prompt:SetAttribute("Mob", number)
+prompt.Parent = root
+mobs[number] = { id = def.id, zone = zone, place = place, home = home.Position, model = model, hp = zone.hp, max = zone.hp, fill = fill, text = text, hits = {}, hitAt = 0 }
+model.Parent = folder
+model:AddTag("AnimatedCreature")
+model:AddTag("Mob")
+return number
+end
+local function paint(mob)
+mob.fill.Size = UDim2.fromScale(math.clamp(mob.hp / mob.max, 0, 1), 1)
+mob.text.Text = NumberFormat.short(math.ceil(mob.hp))
+end
+local function reward(player, data, mob)
+local def = Creatures.ById[mob.id]
+local money = math.floor(math.max(Mob.minMoney * 10 ^ (mob.zone.level - 1), S.EconomyService.values(player).income * Mob.incomeSeconds))
+S.EconomyService.addMoney(player, money)
+S.QuestService.track(player, "mobs", 1)
+local caught = rng:NextNumber() * 100 < Mob.capture[def.rarity]
+if caught and not S.CreatureService.hasRoom(data, 1) then
+caught = false
+S.StateService.notify(player, "Ton inventaire est plein : " .. def.name .. " est reparti.", "error")
+elseif caught then
+S.CreatureService.give(player, mob.id, "Normal", 1)
+S.StateService.notify(player, "Tu as attrapé " .. def.name .. " !", "reward")
+end
+S.StateService.effect(player, "MobDown", { amount = money, caught = caught })
+end
+function MobService.damage(power, max)
+return math.clamp(power, max / Mob.maxHits, max / Mob.minHits)
+end
+function MobService.hit(player, number)
+local mob = mobs[number]
+if not mob then
+return false
+end
+local zone = mob.zone
+local power = S.EconomyService.values(player).power
+if power < zone.power then
+return false, "Il faut " .. NumberFormat.short(zone.power) .. " de force ici. Va t'entraîner !"
+elseif not S.WorldService.near(player, mob.home, Mob.reach) then
+return false, "Approche-toi de la créature pour la frapper !"
+end
+local damage = math.min(mob.hp, MobService.damage(power, mob.max))
+mob.hp -= damage
+mob.hits[player] = (mob.hits[player] or 0) + damage
+mob.hitAt = os.time()
+S.StateService.effect(player, "MobHit", { mob = number, damage = math.max(1, math.floor(damage + 0.5)) })
+if mob.hp > mob.max * 1e-6 then
+paint(mob)
+return true
+end
+mobs[number] = nil -- retirée avant les récompenses : elle ne peut pas être battue deux fois
+mob.model:Destroy()
+for fighter, dealt in pairs(mob.hits) do
+local data = S.DataService.get(fighter)
+if data and dealt >= mob.max * 0.2 then
+reward(fighter, data, mob)
+end
+end
+task.delay(Mob.respawn, spawn, zone, mob.place)
+return true
+end
+function MobService.list()
+return mobs
+end
+function MobService.Init(services)
+S = services
+folder = Instance.new("Folder")
+folder.Name = "SkyFusionMobs"
+folder.Parent = Workspace
+S.SecurityService.handle("HitMob", { rate = 6, burst = 8, args = { S.SecurityService.Check.integer(1, 1e9) } }, function(player, _, number)
+return MobService.hit(player, number)
+end)
+end
+function MobService.Start()
+for _, zone in ipairs(Zones.List) do
+for place = 1, Mob.count do
+spawn(zone, place)
+end
+end
+while true do
+task.wait(2)
+local now = os.time()
+for _, mob in pairs(mobs) do
+if mob.hp < mob.max and now - mob.hitAt > HEAL_AFTER then
+mob.hp = mob.max
+mob.hits = {}
+paint(mob)
+end
+end
+end
+end
+function MobService.PlayerLeaving(player)
+for _, mob in pairs(mobs) do
+mob.hits[player] = nil
+end
+end
+return MobService
+
+end)
+
 -- ==================== Services/QuestService ====================
 define("Services/QuestService", function(script)
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -2769,14 +2858,13 @@ return false, "Il te faut " .. NumberFormat.short(needed) .. " de force."
 elseif not S.EconomyService.spend(player, cost) then
 return false, S.EconomyService.missing(data, cost)
 end
-local floorsBefore = Rebirths.floors(data.rebirths)
 data.money = math.floor(data.money * Rebirths.KeepMoneyRate)
 data.rebirths = target
 S.QuestService.track(player, "rebirths", 1)
-S.BaseService.updateFloors(player, true)
+S.BaseService.updateSize(player, true)
 S.EconomyService.recalculate(player)
 local text = S.RewardService.grant(player, Rebirths.reward(target))
-S.StateService.effect(player, "Rebirth", { rebirth = target, newFloor = Rebirths.floors(target) > floorsBefore, reward = text })
+S.StateService.effect(player, "Rebirth", { rebirth = target, reward = text })
 S.StateService.notifyAll(player.DisplayName .. " atteint le Rebirth " .. target .. " !", "event")
 return true, "Rebirth " .. target .. " ! Récompense : " .. text
 end
@@ -2788,7 +2876,7 @@ if tonumber(slot) > Rebirths.slots(amount) then
 data.slots[slot] = nil
 end
 end
-S.BaseService.updateFloors(player, true)
+S.BaseService.updateSize(player, true)
 S.BaseService.refreshAll(player)
 S.StateService.dirty(player, "slots")
 S.EconomyService.recalculate(player)
@@ -3375,9 +3463,10 @@ return false
 end
 local def = Creatures.ById[id]
 local model = CreatureFactory.build(id, variant, { scale = 1.3 })
-local angle, radius = rng:NextNumber(0, math.pi * 2), rng:NextNumber(30, 66)
+local angle, radius = rng:NextNumber(0, math.pi * 2), rng:NextNumber(52, 88)
 local position = Vector3.new(math.cos(angle) * radius, 0.7, math.sin(angle) * radius)
 model:PivotTo(CFrame.new(position) * CFrame.Angles(0, rng:NextNumber(0, math.pi * 2), 0))
+S.BaseService.roam(model, CFrame.new(position), Vector3.new(26, 0, 26))
 label(model, def, variant)
 local prompt = Instance.new("ProximityPrompt")
 prompt.ActionText = "Attraper"
@@ -3404,7 +3493,7 @@ end
 local model = prompt.Parent and prompt.Parent.Parent
 local item = model and active[model]
 local data = S.DataService.get(player)
-if not item or not data or not S.WorldService.near(player, model:GetPivot().Position, 22) then
+if not item or not data or not S.WorldService.near(player, model:GetPivot().Position, 34) then
 return
 elseif not S.CreatureService.hasRoom(data, 1) then
 S.StateService.notify(player, "Ton inventaire est plein.", "error")
@@ -3467,9 +3556,9 @@ for _, entry in ipairs(S.DataService.loaded()) do
 local root = rootOf(entry.player)
 if root then
 for _, machine in ipairs(machines) do
-local offset = root.CFrame.Position - machine.position
-if Vector2.new(offset.X, offset.Z).Magnitude <= Zones.MachineRadius and offset.Y > -3 and offset.Y < 14 then
 local config = machine.config
+local offset = root.CFrame.Position - machine.position
+if Vector2.new(offset.X, offset.Z).Magnitude <= config.radius and offset.Y > -3 and offset.Y < 14 then
 if S.EconomyService.values(entry.player).power < config.power then
 if os.clock() - (lastWarning[entry.player] or 0) > 6 then
 lastWarning[entry.player] = os.clock()
@@ -3487,9 +3576,20 @@ end
 end
 end
 end
+function WorldService.guardZones()
+for _, entry in ipairs(S.DataService.loaded()) do
+local player = entry.player
+local root = rootOf(player)
+local zone = root and Zones.at(root.CFrame.Position)
+if zone and S.EconomyService.values(player).power < zone.power then
+teleport(player, arrivals[zone.id])
+S.StateService.notify(player, "Niveau " .. zone.level .. " : il faut " .. NumberFormat.short(zone.power) .. " de force. Entraîne-toi encore !", "error")
+end
+end
+end
 local function harvest(player, _, model)
 local id = model:GetAttribute("CrystalId")
-local island = Zones.ById[model:GetAttribute("Island")]
+local zone = Zones.ById[model:GetAttribute("Island")]
 if not near(player, model:GetPivot().Position, Zones.Crystal.distance) then
 return
 end
@@ -3501,46 +3601,30 @@ S.StateService.notify(player, "Ce cristal repousse dans " .. (cooldowns[id] - no
 return
 end
 cooldowns[id] = now + Zones.Crystal.cooldown
-local mult = (island.crystalMult or 1) * S.EventService.mult("crystals")
+local mult = (zone.crystalMult or 1) * S.EventService.mult("crystals")
 local amount = math.floor(math.max(Zones.Crystal.min, S.EconomyService.values(player).income * Zones.Crystal.incomeSeconds) * mult)
 S.EconomyService.addMoney(player, amount)
 S.QuestService.track(player, "crystals", 1)
 S.StateService.effect(player, "Crystal", { id = id, amount = amount, cooldown = Zones.Crystal.cooldown })
 end
-local function openChest(player, data, islandId, part)
-local island = Zones.ById[islandId]
-if not island or not island.chestReward or not near(player, part.CFrame.Position, 18) then
+local function openChest(player, data, zoneId, part)
+local zone = Zones.ById[zoneId]
+if not zone or not zone.chestReward or not near(player, part.CFrame.Position, 18) then
 return
 end
-if S.EconomyService.values(player).power < island.power then
-S.StateService.notify(player, "Il faut " .. NumberFormat.short(island.power) .. " de force pour ce coffre.", "error")
+if S.EconomyService.values(player).power < zone.power then
+S.StateService.notify(player, "Il faut " .. NumberFormat.short(zone.power) .. " de force pour ce coffre.", "error")
 return
 end
 local now = os.time()
-local readyAt = data.chests[islandId] or 0
+local readyAt = data.chests[zoneId] or 0
 if readyAt > now then
 S.StateService.notify(player, "Ce coffre se remplit encore : " .. NumberFormat.time(readyAt - now) .. ".", "error")
 return
 end
-data.chests[islandId] = now + island.chestSeconds
+data.chests[zoneId] = now + zone.chestSeconds
 S.QuestService.track(player, "chests", 1)
-S.StateService.notify(player, "Coffre ouvert : " .. S.RewardService.grant(player, island.chestReward), "reward")
-end
-local function travel(player, islandId)
-local island = Zones.ById[islandId]
-local target = arrivals[islandId]
-if not island or not target then
-return false, "Destination inconnue."
-end
-local power = S.EconomyService.values(player).power
-if power < island.power then
-return false, island.name .. " demande " .. NumberFormat.short(island.power) .. " de force (tu en as " .. NumberFormat.short(power) .. ")."
-end
-if not teleport(player, target) then
-return false, "Ton personnage n'est pas prêt."
-end
-S.StateService.effect(player, "Travel", { name = island.name })
-return true
+S.StateService.notify(player, "Coffre ouvert : " .. S.RewardService.grant(player, zone.chestReward), "reward")
 end
 local function attach(character, limb, size, offset, color, shape)
 local part = Instance.new("Part")
@@ -3640,16 +3724,8 @@ local data = S.DataService.get(player)
 if not data or not S.SecurityService.allow(player, "prompt", 4, 8) then
 return
 end
-local portal = prompt:GetAttribute("Portal")
 local chest = prompt:GetAttribute("Chest")
-if portal then
-if near(player, prompt.Parent.CFrame.Position, 24) then
-local ok, message = travel(player, portal)
-if not ok then
-S.StateService.notify(player, message, "error")
-end
-end
-elseif chest then
+if chest then
 openChest(player, data, chest, prompt.Parent)
 elseif prompt:GetAttribute("Crystal") then
 harvest(player, data, prompt.Parent.Parent)
@@ -3667,13 +3743,9 @@ for _, part in ipairs(CollectionService:GetTagged("Arrival")) do
 arrivals[part:GetAttribute("Arrival")] = part.CFrame
 end
 ProximityPromptService.PromptTriggered:Connect(onPrompt)
-local Check = S.SecurityService.Check
 S.SecurityService.handle("GoHome", { rate = 0.3, burst = 2 }, function(player)
 local target = S.BaseService.spawnCFrame(player)
 return target ~= nil and teleport(player, target), nil
-end)
-S.SecurityService.handle("Travel", { rate = 0.5, burst = 2, args = { Check.text(20) } }, function(player, _, islandId)
-return travel(player, islandId)
 end)
 end
 function WorldService.PlayerLoaded(player)
@@ -3688,6 +3760,7 @@ function WorldService.Start()
 while true do
 local elapsed = task.wait(1)
 trainPlayers(math.min(elapsed or 1, 3))
+WorldService.guardZones()
 end
 end
 function WorldService.PlayerLeaving(player)
@@ -3695,1157 +3768,6 @@ crystalCooldowns[player] = nil
 lastWarning[player] = nil
 end
 return WorldService
-
-end)
-
--- ==================== World/BaseBuilder ====================
-define("World/BaseBuilder", function(script)
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local Shared = SkyFusionShared
-local Kit = require(script.Parent.Kit)
-local CreatureFactory = require(Shared.CreatureFactory)
-local Rebirths = require(Shared.Config.Rebirths)
-local BaseBuilder = {}
-local V3 = Vector3.new
-local CF = CFrame.new
-local ANG = CFrame.Angles
-local rad = math.rad
-BaseBuilder.Width = 58
-BaseBuilder.Depth = 44
-BaseBuilder.FloorHeight = 17
-local W, D, H = BaseBuilder.Width, BaseBuilder.Depth, BaseBuilder.FloorHeight
-local padSpots = { { -18, -8 }, { 0, -8 }, { 18, -8 }, { -18, 11 }, { 0, 11 }, { 18, 11 } }
-local function floorY(floor)
-return 1 + (floor - 1) * H
-end
-function BaseBuilder.slotCFrame(origin, slot)
-local floor = math.ceil(slot / 6)
-local spot = padSpots[(slot - 1) % 6 + 1]
-return origin * CF(spot[1], floorY(floor) + 1.35, spot[2])
-end
-local function buildPad(model, origin, slot)
-local cf = BaseBuilder.slotCFrame(origin, slot)
-local pad = Kit.disc(model, cf * CF(0, -0.68, 0), 10, 1.35, Kit.hex("6E6A78"), Enum.Material.Cobblestone, { name = "Pad_" .. slot, deco = "Platform" })
-pad:SetAttribute("Slot", slot)
-Kit.tag(pad, "CreaturePad")
-Kit.disc(model, cf * CF(0, -0.02, 0), 8.6, 0.12, Kit.hex("FF4B3E"), Enum.Material.SmoothPlastic, { name = "PadGlow_" .. slot, deco = "Trim", collide = false, shadow = false })
-Kit.disc(model, cf * CF(0, 0.03, 0), 7.6, 0.14, Kit.hex("6E6A78"), Enum.Material.Cobblestone, { name = "PadTop_" .. slot, deco = "Platform", collide = false, shadow = false })
-return pad
-end
-local function buildStairs(model, origin, floor)
-local side = if floor == 2 then 1 else -1
-local bottom, top = floorY(floor - 1), floorY(floor)
-local x = side * (W / 2 + 4.6)
-local startZ, endZ = -D / 2, D / 2 - 9
-local steps = 14
-local run = (endZ - startZ) / steps
-for i = 1, steps do
-local y = bottom + (top - bottom) * i / steps
-local z = startZ + run * (i - 0.5)
-Kit.block(model, origin * CF(x, y - 0.35, z), V3(8, 0.7, run + 0.3), Kit.hex("E0AE6C"), Enum.Material.WoodPlanks, { deco = "Stairs", collide = false })
-end
-local length = math.sqrt((endZ - startZ) ^ 2 + (top - bottom) ^ 2)
-local slope = math.atan2(top - bottom, endZ - startZ)
-Kit.block(model, origin * CF(x, (bottom + top) / 2 - 0.35, (startZ + endZ) / 2) * ANG(-slope, 0, 0), V3(8, 0.7, length + 0.6), Color3.new(1, 1, 1), nil, { name = "Ramp", alpha = 1, shadow = false })
-Kit.block(model, origin * CF(x, top - 0.5, (endZ + D / 2) / 2), V3(8.4, 1, D / 2 - endZ), Kit.hex("E0AE6C"), Enum.Material.WoodPlanks, { deco = "Stairs" })
-for _, offset in ipairs({ -4, 4 }) do
-Kit.block(model, origin * CF(x + offset, (bottom + top) / 2 + 2.6, (startZ + endZ) / 2) * ANG(-slope, 0, 0), V3(0.4, 0.4, length), Kit.hex("FF4B3E"), Enum.Material.SmoothPlastic, { deco = "Trim", shadow = false, collide = false })
-end
-for i = 0, 3 do
-local t = i / 3
-for _, offset in ipairs({ -4, 4 }) do
-Kit.block(model, origin * CF(x + offset, bottom + (top - bottom) * t + 1.4, startZ + (endZ - startZ) * t), V3(0.4, 2.8, 0.4), Kit.hex("9A5B32"), Enum.Material.Wood, { deco = "Wall", collide = false })
-end
-end
-Kit.block(model, origin * CF(x, top / 2 - 0.5, D / 2 - 2), V3(2, top - 1, 2), Kit.hex("9A5B32"), Enum.Material.Wood, { deco = "Wall" })
-end
-function BaseBuilder.buildFloor(parent, origin, floor)
-local model = Kit.model(parent, "Floor" .. floor)
-local y = floorY(floor)
-Kit.block(model, origin * CF(0, y - 0.6, 0), V3(W, 1.2, D), Kit.hex("D69C5A"), Enum.Material.WoodPlanks, { name = "Slab", deco = "Floor" })
-for _, side in ipairs({ -1, 1 }) do
-Kit.block(model, origin * CF(0, y - 0.5, side * (D / 2 + 0.2)), V3(W + 0.8, 0.6, 0.4), Kit.hex("FF4B3E"), Enum.Material.SmoothPlastic, { deco = "Trim", collide = false, shadow = false })
-Kit.block(model, origin * CF(side * (W / 2 + 0.2), y - 0.5, 0), V3(0.4, 0.6, D), Kit.hex("FF4B3E"), Enum.Material.SmoothPlastic, { deco = "Trim", collide = false, shadow = false })
-end
-local wall = Kit.hex("9A5B32")
-Kit.block(model, origin * CF(0, y + (H - 1.2) / 2, D / 2 - 0.7), V3(W, H - 1.2, 1.4), wall, Enum.Material.Wood, { deco = "Wall" })
-for _, x in ipairs({ -18, 0, 18 }) do
-Kit.block(model, origin * CF(x, y + 7.2, D / 2 - 1.6), V3(12.5, 11, 0.4), Kit.hex("D69C5A"), Enum.Material.WoodPlanks, { deco = "Floor", collide = false })
-Kit.block(model, origin * CF(x, y + 13, D / 2 - 1.65), V3(12.5, 0.5, 0.5), Kit.hex("FF4B3E"), Enum.Material.SmoothPlastic, { deco = "Trim", collide = false, shadow = false })
-end
-for _, side in ipairs({ -1, 1 }) do
-for _, z in ipairs({ -D / 2 + 1.3, 1, D / 2 - 1.3 }) do
-Kit.block(model, origin * CF(side * (W / 2 - 1.3), y + (H - 1.2) / 2, z), V3(2, H - 1.2, 2), wall, Enum.Material.Wood, { deco = "Wall" })
-end
-Kit.block(model, origin * CF(side * (W / 2 - 1), y + 1.5, -4.5), V3(0.7, 3, D - 14), wall, Enum.Material.Wood, { deco = "Wall" })
-Kit.block(model, origin * CF(side * (W / 2 - 1), y + 3.2, -4.5), V3(1, 0.4, D - 14), Kit.hex("FF4B3E"), Enum.Material.SmoothPlastic, { deco = "Trim", collide = false, shadow = false })
-Kit.block(model, origin * CF(side * (W / 2 - 1.3), y + H - 1.9, 0), V3(1.6, 1.4, D), wall, Enum.Material.Wood, { deco = "Wall" })
-local lamp = Kit.ball(model, origin * CF(side * 9, y + H - 3.4, D / 2 - 3), 1.8, Kit.hex("FFE2A0"), Enum.Material.Neon, { name = "Lamp", deco = "Light", collide = false, shadow = false })
-Kit.light(lamp, Kit.hex("FFE2A0"), 26, 1.1)
-end
-Kit.block(model, origin * CF(0, y + H - 1.9, -D / 2 + 1.3), V3(W, 1.4, 1.6), wall, Enum.Material.Wood, { deco = "Wall" })
-if floor >= 2 then
-Kit.block(model, origin * CF(0, y + 1.6, -D / 2 + 0.6), V3(W - 4, 3, 0.4), Kit.hex("FFE2A0"), Enum.Material.Glass, { alpha = 0.6 })
-Kit.block(model, origin * CF(0, y + 3.3, -D / 2 + 0.6), V3(W - 4, 0.4, 0.7), Kit.hex("FF4B3E"), Enum.Material.SmoothPlastic, { deco = "Trim", collide = false, shadow = false })
-buildStairs(model, origin, floor)
-end
-for i = 1, 6 do
-buildPad(model, origin, (floor - 1) * 6 + i)
-end
-return model
-end
-function BaseBuilder.build(parent, origin, index)
-local base = Kit.model(parent, "Base" .. index)
-base:SetAttribute("BaseIndex", index)
-base:SetAttribute("Origin", origin)
-Kit.tag(base, "PlayerBase")
-local outside = Kit.model(base, "Outside")
-Kit.block(outside, origin * CF(0, 0.2, -D / 2 - 9), V3(16, 0.4, 19), Kit.hex("D69C5A"), Enum.Material.WoodPlanks, { deco = "Floor" })
-for _, side in ipairs({ -1, 1 }) do
-Kit.block(outside, origin * CF(side * 14, 8.5, -D / 2 - 1.4), V3(1.4, 17, 1.4), Kit.hex("9A5B32"), Enum.Material.Wood, { deco = "Wall" })
-end
-local board = Kit.block(outside, origin * CF(0, 15.2, -D / 2 - 1.6), V3(31, 6.4, 1), Kit.hex("1B2050"), nil, { name = "OwnerSign" })
-Kit.block(outside, origin * CF(0, 18.7, -D / 2 - 1.6), V3(32, 0.6, 1.4), Kit.hex("FF4B3E"), Enum.Material.SmoothPlastic, { deco = "Trim", collide = false })
-Kit.block(outside, origin * CF(0, 11.7, -D / 2 - 1.6), V3(32, 0.6, 1.4), Kit.hex("FF4B3E"), Enum.Material.SmoothPlastic, { deco = "Trim", collide = false })
-local gui = Kit.sign(board, Enum.NormalId.Front, 30)
-Kit.label(gui, { name = "Owner", text = "Base libre", size = UDim2.fromScale(0.94, 0.5), position = UDim2.fromScale(0.03, 0.06) })
-Kit.label(gui, { name = "Income", text = "En attente d'un joueur", size = UDim2.fromScale(0.94, 0.32), position = UDim2.fromScale(0.03, 0.6), color = Color3.fromRGB(255, 211, 77) })
-local spot = origin * CF(21, 0, -D / 2 - 12)
-Kit.disc(outside, spot * CF(0, 0.4, 0), 15, 0.8, Kit.hex("9A5B32"), Enum.Material.WoodPlanks, { name = "CollectorStep", deco = "Stairs" })
-Kit.disc(outside, spot * CF(0, 0.8, 0), 12, 1.6, Kit.hex("6E6A78"), Enum.Material.Cobblestone, { name = "CollectorBase", deco = "Platform" })
-local pad = Kit.disc(outside, spot * CF(0, 1.9, 0), 9.4, 0.9, Color3.fromRGB(61, 220, 132), Enum.Material.Neon, { name = "Collector", touch = true })
-Kit.block(outside, spot * CF(0, 2.6, 6.2), V3(1.4, 5.2, 1.4), Kit.hex("9A5B32"), Enum.Material.Wood, { deco = "Wall" })
-local coin = spot * CF(0, 7, 6.2) * ANG(0, rad(90), 0)
-local coinParts = {
-Kit.part(outside, { name = "CollectorCoin", cf = coin, size = V3(0.9, 5.4, 5.4), shape = Enum.PartType.Cylinder, color = Kit.hex("E89B12"), collide = false }),
-Kit.part(outside, { name = "CollectorCoin", cf = coin, size = V3(1.1, 4.4, 4.4), shape = Enum.PartType.Cylinder, color = Kit.hex("FFCB2E"), collide = false }),
-}
-table.insert(coinParts, pad)
-for _, part in ipairs(coinParts) do
-local click = Instance.new("ClickDetector")
-click.MaxActivationDistance = 40
-click.Parent = part
-end
-Kit.tag(pad, "Collector")
-local tag = Kit.billboard(pad, 12, 4.8, 11, 110)
-Kit.label(tag, { name = "Title", text = "COLLECTEUR", size = UDim2.fromScale(1, 0.4) })
-Kit.label(tag, { name = "Amount", text = "$0", size = UDim2.fromScale(1, 0.58), position = UDim2.fromScale(0, 0.42), color = Color3.fromRGB(125, 255, 170) })
-Kit.disc(outside, origin * CF(-21, 0.9, -D / 2 - 11), 9, 1.8, Kit.hex("6E6A78"), Enum.Material.Cobblestone, { name = "StatueBase", deco = "Platform" })
-Kit.disc(outside, origin * CF(-21, 1.9, -D / 2 - 11), 7.6, 0.3, Kit.hex("FF4B3E"), Enum.Material.SmoothPlastic, { deco = "Trim", collide = false })
-BaseBuilder.buildFloor(base, origin, 1)
-BaseBuilder.updateSlots(base, 0)
-return base
-end
-function BaseBuilder.updateSlots(base, rebirths)
-local unlocked = Rebirths.slots(rebirths)
-local pads = {}
-for _, item in ipairs(base:GetDescendants()) do
-if item:IsA("BasePart") and item:GetAttribute("Slot") then
-table.insert(pads, item)
-end
-end
-for _, pad in ipairs(pads) do
-local slot = pad:GetAttribute("Slot")
-local locked = slot > unlocked
-pad:SetAttribute("Locked", locked)
-local glow = pad.Parent:FindFirstChild("PadGlow_" .. slot)
-if glow then
-glow.Transparency = if locked then 0.85 else 0
-end
-local tag = pad:FindFirstChild("Tag")
-if locked and not tag then
-tag = Kit.billboard(pad, 7, 3, 3.4, 60)
-Kit.label(tag, { name = "Lock", text = "Rebirth " .. Rebirths.slotRequirement(slot), color = Color3.fromRGB(255, 211, 77) })
-elseif not locked and tag then
-tag:Destroy()
-end
-end
-end
-local statues = {}
-function statues.star(model, cf, color)
-for i = 0, 4 do
-Kit.block(model, cf * CF(0, 6, 0) * ANG(0, 0, rad(72 * i)) * CF(0, 1.9, 0) * ANG(0, 0, rad(45)), V3(2.3, 2.3, 1.1), color, Enum.Material.Neon)
-end
-Kit.disc(model, cf * CF(0, 1.4, 0), 1, 3, Color3.new(1, 1, 1))
-end
-function statues.crystal(model, cf, color)
-for i, item in ipairs({ { 0, 9, 0, 2.4 }, { 1.6, 6, -18, 1.7 }, { -1.6, 6.6, 16, 1.8 }, { 0.4, 4.4, 8, 1.5 } }) do
-Kit.block(model, cf * CF(item[1], 0, if i == 4 then -1.6 else 0) * ANG(0, 0, rad(item[3])) * CF(0, item[2] / 2, 0) * ANG(0, rad(45), 0), V3(item[4], item[2], item[4]), color, if i % 2 == 0 then Enum.Material.Neon else Enum.Material.Glass, { alpha = 0.15 })
-end
-end
-function statues.obelisk(model, cf, color)
-Kit.block(model, cf * CF(0, 4.5, 0), V3(2.6, 9, 2.6), Color3.fromRGB(245, 245, 250), Enum.Material.Marble)
-Kit.block(model, cf * CF(0, 9.9, 0) * ANG(0, rad(45), 0), V3(1.9, 1.9, 1.9), color, Enum.Material.Neon)
-for i = 1, 3 do
-Kit.block(model, cf * CF(0, 2 + i * 1.9, 0), V3(2.75, 0.3, 2.75), color, Enum.Material.Neon)
-end
-end
-function statues.volcano(model, cf, color)
-for i = 0, 4 do
-Kit.disc(model, cf * CF(0, 0.7 + i * 1.3, 0), 7 - i * 1.15, 1.4, Color3.fromRGB(58, 40, 42):Lerp(Color3.fromRGB(96, 60, 54), i / 4), Enum.Material.Basalt)
-end
-local lava = Kit.disc(model, cf * CF(0, 6.8, 0), 2, 0.5, color, Enum.Material.Neon)
-Kit.particles(lava, { color = color, rate = 10, size = 0.8, speed = 7, life = 1.4, spread = 20, accel = V3(0, -6, 0) })
-end
-function statues.barrel(model, cf, color)
-for _, spot in ipairs({ { -1.7, 0, 0 }, { 1.7, 0, 0.4 }, { 0, 4, 0.2 } }) do
-local origin = cf * CF(spot[1], spot[2] + 2, spot[3])
-Kit.disc(model, origin, 3, 4, Color3.fromRGB(230, 200, 46), Enum.Material.Metal)
-Kit.disc(model, origin, 3.15, 0.6, color, Enum.Material.Neon)
-end
-end
-function statues.antenna(model, cf, color)
-Kit.disc(model, cf * CF(0, 4.5, 0), 0.9, 9, Color3.fromRGB(42, 50, 96), Enum.Material.Metal)
-for i = 1, 3 do
-Kit.ring(model, cf * CF(0, 2.6 + i * 2, 0), 3.2 - i * 0.7, 10, 0.3, color, Enum.Material.Neon)
-end
-Kit.ball(model, cf * CF(0, 9.6, 0), 1.6, color, Enum.Material.Neon)
-end
-function statues.trophy(model, cf, color)
-local gold = Color3.fromRGB(255, 200, 52)
-Kit.disc(model, cf * CF(0, 0.6, 0), 4, 1.2, gold, Enum.Material.Foil)
-Kit.disc(model, cf * CF(0, 2.4, 0), 1.2, 2.6, gold, Enum.Material.Foil)
-Kit.disc(model, cf * CF(0, 5.6, 0), 4.6, 4, gold, Enum.Material.Foil)
-Kit.disc(model, cf * CF(0, 7.7, 0), 5.2, 0.5, color, Enum.Material.Neon)
-for _, side in ipairs({ -1, 1 }) do
-Kit.ring(model, cf * CF(side * 2.7, 5.7, 0), 1.3, 8, 0.45, gold, Enum.Material.Foil, { upright = true })
-end
-end
-local particleStyles = {
-embers = { color = Color3.fromRGB(255, 120, 40), rate = 14, size = 0.5, speed = 4, life = 3, spread = 30 },
-snow = { color = Color3.fromRGB(235, 248, 255), rate = 18, size = 0.45, speed = 1, life = 5, spread = 60, accel = V3(0, -1.2, 0), sizeEnd = 0.3, high = true },
-stars = { color = Color3.fromRGB(200, 180, 255), rate = 12, size = 0.8, speed = 1, life = 4, spread = 180 },
-feathers = { color = Color3.fromRGB(255, 240, 200), rate = 9, size = 0.9, speed = 1, life = 5, spread = 80, accel = V3(0, -0.6, 0), high = true },
-toxic = { color = Color3.fromRGB(150, 255, 60), rate = 10, size = 1.1, speed = 2, life = 3, spread = 25, alpha = 0.4, texture = "rbxasset://textures/particles/smoke_main.dds" },
-cyber = { color = Color3.fromRGB(0, 240, 255), rate = 14, size = 0.4, speed = 6, life = 2.5, spread = 4 },
-}
-local categoryOf = { Floor = "floor", Wall = "wall", Stairs = "stairs", Platform = "platform", Trim = "trim", Light = "light" }
-function BaseBuilder.applyStyle(base, style)
-for _, part in ipairs(base:GetDescendants()) do
-local deco = part:GetAttribute("Deco")
-if deco and part:IsA("BasePart") then
-local value = style[categoryOf[deco]]
-part.Color = value[1]
-if value[2] then
-part.Material = value[2]
-end
-if deco == "Wall" or deco == "Floor" then
-part.Transparency = value[3] or 0
-end
-if deco == "Light" then
-local light = part:FindFirstChildOfClass("PointLight")
-if light then
-light.Color = value[1]
-end
-end
-end
-end
-local outside = base:FindFirstChild("Outside")
-local previous = outside:FindFirstChild("Statue")
-if previous then
-previous:Destroy()
-end
-local origin = base:GetAttribute("Origin")
-local spot = origin * CF(-21, 2.05, -D / 2 - 11)
-local color = style.trim[1]
-if type(style.statue) == "string" and string.sub(style.statue, 1, 9) == "creature:" then
-local model = CreatureFactory.build(string.sub(style.statue, 10), "Normal", { effects = false, scale = 1.45 })
-model.Name = "Statue"
-model:PivotTo(spot)
-model.Parent = outside
-elseif statues[style.statue] then
-local model = Kit.model(outside, "Statue")
-statues[style.statue](model, spot, color)
-end
-local field = outside:FindFirstChild("ParticleField")
-if field then
-field:Destroy()
-end
-local particle = particleStyles[style.particles]
-if particle then
-field = Kit.block(outside, origin * CF(0, if particle.high then 24 else 2, 0), V3(W, 0.2, D), Color3.new(1, 1, 1), nil, { name = "ParticleField", alpha = 1, collide = false, query = false, shadow = false })
-Kit.particles(field, particle).Name = "Ambient"
-end
-end
-return BaseBuilder
-
-end)
-
--- ==================== World/Kit ====================
-define("World/Kit", function(script)
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local LuckyBlockModel = require(SkyFusionShared.LuckyBlockModel)
-local Kit = {}
-local V3 = Vector3.new
-Kit.UP = CFrame.Angles(0, 0, math.rad(90))
-function Kit.hex(value)
-return Color3.fromHex(value)
-end
-function Kit.part(parent, props)
-local part = Instance.new(props.class or "Part")
-part.Name = props.name or "Decor"
-part.Size = props.size
-part.CFrame = props.cf
-part.Color = props.color or Color3.new(1, 1, 1)
-part.Material = props.material or Enum.Material.SmoothPlastic
-part.Transparency = props.alpha or 0
-part.Reflectance = props.reflect or 0
-part.Anchored = true
-part.CanCollide = props.collide ~= false
-part.CanTouch = props.touch == true
-part.CanQuery = props.query ~= false
-part.CastShadow = props.shadow ~= false
-part.TopSurface = Enum.SurfaceType.Smooth
-part.BottomSurface = Enum.SurfaceType.Smooth
-if props.shape then
-part.Shape = props.shape
-end
-if props.egg then
-local mesh = Instance.new("SpecialMesh")
-mesh.MeshType = Enum.MeshType.Sphere
-mesh.Parent = part
-end
-if props.deco then
-part:SetAttribute("Deco", props.deco)
-end
-part.Parent = parent
-return part
-end
-function Kit.block(parent, cf, size, color, material, extra)
-extra = extra or {}
-extra.cf, extra.size, extra.color, extra.material = cf, size, color, material
-return Kit.part(parent, extra)
-end
-function Kit.disc(parent, cf, diameter, height, color, material, extra)
-extra = extra or {}
-extra.cf, extra.size, extra.color, extra.material = cf * Kit.UP, V3(height, diameter, diameter), color, material
-extra.shape = Enum.PartType.Cylinder
-return Kit.part(parent, extra)
-end
-function Kit.ball(parent, cf, diameter, color, material, extra)
-extra = extra or {}
-extra.cf, extra.size, extra.color, extra.material = cf, V3(diameter, diameter, diameter), color, material
-extra.shape = Enum.PartType.Ball
-return Kit.part(parent, extra)
-end
-function Kit.egg(parent, cf, size, color, extra)
-extra = extra or {}
-extra.cf, extra.size, extra.color, extra.egg = cf, size, color, true
-return Kit.part(parent, extra)
-end
-function Kit.model(parent, name)
-local model = Instance.new("Model")
-model.Name = name
-model.ModelStreamingMode = Enum.ModelStreamingMode.Persistent -- toujours visible, même si StreamingEnabled est coché
-model.Parent = parent
-return model
-end
-function Kit.ring(parent, cf, radius, count, thickness, color, material, extra)
-extra = extra or {}
-local length = 2 * math.pi * radius / count * 1.12
-for i = 1, count do
-local angle = i / count * math.pi * 2
-local spin = if extra.upright then CFrame.Angles(0, 0, angle) * CFrame.new(0, radius, 0) else CFrame.Angles(0, angle, 0) * CFrame.new(0, 0, radius)
-local size = if extra.upright then V3(length, thickness, extra.depth or thickness) else V3(length, extra.depth or thickness, thickness)
-Kit.part(parent, { cf = cf * spin, size = size, color = if type(color) == "table" then color[i % #color + 1] else color, material = material, collide = extra.collide, shadow = extra.shadow, deco = extra.deco })
-end
-end
-function Kit.label(parent, props)
-local label = Instance.new("TextLabel")
-label.Name = props.name or "Label"
-label.BackgroundTransparency = 1
-label.Size = props.size or UDim2.fromScale(1, 1)
-label.Position = props.position or UDim2.fromScale(0, 0)
-label.FontFace = Font.new("rbxasset://fonts/families/LuckiestGuy.json")
-label.Text = props.text or ""
-label.TextColor3 = props.color or Color3.new(1, 1, 1)
-label.TextScaled = true
-label.TextWrapped = true
-local padding = Instance.new("UIPadding") -- cette police est dessinée un peu trop haut
-padding.PaddingTop = UDim.new(0.1, 0)
-padding.Parent = label
-if props.stroke ~= false then
-local stroke = Instance.new("UIStroke")
-stroke.Color = props.strokeColor or Color3.fromRGB(20, 24, 62)
-stroke.Thickness = props.stroke or 4
-stroke.Parent = label
-end
-label.Parent = parent
-return label
-end
-function Kit.sign(part, face, pixels)
-local gui = Instance.new("SurfaceGui")
-gui.Name = "Sign"
-gui.Face = face or Enum.NormalId.Front
-gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
-gui.PixelsPerStud = pixels or 40
-gui.LightInfluence = 0.2
-gui.MaxDistance = 260
-gui.Parent = part
-return gui
-end
-function Kit.billboard(part, width, height, offset, distance)
-local gui = Instance.new("BillboardGui")
-gui.Name = "Tag"
-gui.Size = UDim2.fromScale(width, height)
-gui.StudsOffsetWorldSpace = V3(0, offset, 0)
-gui.MaxDistance = distance or 120
-gui.LightInfluence = 0
-gui.Parent = part
-return gui
-end
-function Kit.prompt(part, action, object, hold, distance)
-local prompt = Instance.new("ProximityPrompt")
-prompt.ActionText = action
-prompt.ObjectText = object or ""
-prompt.HoldDuration = hold or 0
-prompt.MaxActivationDistance = distance or 12
-prompt.RequiresLineOfSight = false
-prompt.Parent = part
-return prompt
-end
-function Kit.particles(parent, props)
-local emitter = Instance.new("ParticleEmitter")
-emitter.Texture = props.texture or "rbxasset://textures/particles/sparkles_main.dds"
-emitter.Color = ColorSequence.new(props.color or Color3.new(1, 1, 1))
-emitter.Rate = props.rate or 5
-emitter.Lifetime = NumberRange.new((props.life or 2) * 0.6, props.life or 2)
-emitter.Speed = NumberRange.new((props.speed or 2) * 0.5, props.speed or 2)
-emitter.SpreadAngle = Vector2.new(props.spread or 25, props.spread or 25)
-emitter.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, props.size or 0.5), NumberSequenceKeypoint.new(1, props.sizeEnd or 0) })
-emitter.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, props.alpha or 0), NumberSequenceKeypoint.new(1, 1) })
-emitter.Acceleration = props.accel or Vector3.zero
-emitter.LightEmission = props.light or 0.8
-emitter.EmissionDirection = props.direction or Enum.NormalId.Top
-emitter.Parent = parent
-return emitter
-end
-function Kit.light(parent, color, range, brightness)
-local light = Instance.new("PointLight")
-light.Color = color
-light.Range = range or 16
-light.Brightness = brightness or 1
-light.Parent = parent
-return light
-end
-function Kit.tag(instance, tag)
-instance:AddTag(tag)
-end
-function Kit.luckyBlock(parent, cf, size, color, dark)
-local model = LuckyBlockModel(cf, size, color, dark)
-model.Parent = parent
-return model
-end
-return Kit
-
-end)
-
--- ==================== World/MapBuilder ====================
-define("World/MapBuilder", function(script)
-local Workspace = game:GetService("Workspace")
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local Shared = SkyFusionShared
-local Kit = require(script.Parent.Kit)
-local BaseBuilder = require(script.Parent.BaseBuilder)
-local CreatureFactory = require(Shared.CreatureFactory)
-local GameConfig = require(Shared.Config.GameConfig)
-local LuckyBlocks = require(Shared.Config.LuckyBlocks)
-local Rarities = require(Shared.Config.Rarities)
-local Zones = require(Shared.Config.Zones)
-local NumberFormat = require(Shared.Util.NumberFormat)
-local MapBuilder = {}
-local V3 = Vector3.new
-local CF = CFrame.new
-local ANG = CFrame.Angles
-local rad = math.rad
-local hex = Kit.hex
-local M = Enum.Material
-local INK = hex("1B2050")
-local WHITE = hex("F7FBFF")
-local SKY = hex("35B7FF")
-local PINK = hex("FF4F8B")
-local GOLD = hex("FFC93C")
-local MINT = hex("3DDC84")
-local VIOLET = hex("8A5CFF")
-local function at(angle, radius, y)
-return ANG(0, rad(angle), 0) * CF(0, y or 0, -radius) * ANG(0, rad(180), 0)
-end
-local BASE_RADIUS = 172
-local ISLAND_RADIUS = 262
-local function animated(parent, creatureId, cf, scale, variant)
-local model = CreatureFactory.build(creatureId, variant or "Normal", { scale = scale, effects = false })
-model:PivotTo(cf)
-model.Parent = parent
-Kit.tag(model, "AnimatedCreature")
-return model
-end
-local function tree(parent, cf, kind, scale, rng)
-local model = Kit.model(parent, "Arbre")
-if kind == "pine" then
-Kit.disc(model, cf * CF(0, 2.5 * scale, 0), 1.6 * scale, 5 * scale, hex("8A5A3B"), M.Wood)
-for i = 0, 3 do
-Kit.egg(model, cf * CF(0, (5.5 + i * 2.9) * scale, 0), V3(9 - i * 2, 4.6, 9 - i * 2) * scale, hex("2FA36B"):Lerp(hex("7BE0A0"), i / 3), { collide = false })
-end
-else
-local leaf = if kind == "pink" then hex("FF9CCB") elseif kind == "sky" then hex("8FD8FF") else hex("6FCF57")
-local light = leaf:Lerp(Color3.new(1, 1, 1), 0.35)
-Kit.disc(model, cf * CF(0, 4 * scale, 0), 1.9 * scale, 8 * scale, hex("9A6B43"), M.Wood)
-Kit.egg(model, cf * CF(0, 11 * scale, 0), V3(11, 9, 11) * scale, leaf, { collide = false })
-for i = 1, 3 do
-local angle = i / 3 * math.pi * 2 + rng:NextNumber()
-Kit.egg(model, cf * CF(math.cos(angle) * 4 * scale, (9.4 + i * 1.1) * scale, math.sin(angle) * 4 * scale), V3(7, 6, 7) * scale, if i == 2 then light else leaf, { collide = false })
-end
-end
-return model
-end
-local function rock(parent, cf, size, color, rng)
-Kit.block(parent, cf * ANG(rng:NextNumber() * 0.5, rng:NextNumber() * 6, rng:NextNumber() * 0.5), V3(size, size * 0.7, size * 0.85), color, M.Slate)
-end
-local function crystalCluster(parent, cf, color, scale, glow)
-local model = Kit.model(parent, "Cristal")
-for i, item in ipairs({ { 0, 7, 0, 1.9 }, { 1.3, 4.6, -22, 1.4 }, { -1.3, 5.2, 18, 1.5 }, { 0.2, 3.4, 6, 1.2 } }) do
-Kit.block(model, cf * CF(item[1] * scale, -0.4, (if i == 4 then -1.3 else 0) * scale) * ANG(0, 0, rad(item[3])) * CF(0, item[2] * scale / 2, 0) * ANG(0, rad(45), 0), V3(item[4], item[2], item[4]) * scale, if i % 2 == 0 then color:Lerp(Color3.new(1, 1, 1), 0.35) else color, if glow or i == 1 then M.Neon else M.Glass, { alpha = 0.1, collide = false })
-end
-return model
-end
-local function harvestCrystal(parent, cf, island, index, color)
-local model = crystalCluster(parent, cf, color, 1, true)
-model.Name = "CristalRecolte"
-local core = Kit.block(model, cf * CF(0, 2, 0), V3(4, 4, 4), color, nil, { name = "Core", alpha = 1, collide = false, shadow = false })
-model.PrimaryPart = core
-model:SetAttribute("CrystalId", island .. "_" .. index)
-model:SetAttribute("Island", island)
-Kit.tag(model, "Crystal")
-Kit.disc(model, cf * CF(0, 0.1, 0), 7, 0.5, color:Lerp(INK, 0.55))
-local prompt = Kit.prompt(core, "Récolter", "Cristal", 0.4, 10)
-prompt:SetAttribute("Crystal", island .. "_" .. index)
-end
-local function cloud(parent, position, scale, rng)
-for i = -1, 1 do
-Kit.egg(parent, CF(position + V3(i * 15 * scale, rng:NextNumber() * 4, rng:NextNumber() * 8)), V3(30 - math.abs(i) * 9, 13 - math.abs(i) * 3, 20) * scale, Color3.new(1, 1, 1), { collide = false, shadow = false, query = false, alpha = 0.06, material = M.SmoothPlastic })
-end
-end
-local function islandBody(parent, center, radius, top, soil, stone, rng)
-Kit.disc(parent, center * CF(0, -2, 0), radius * 2, 4, top, M.Grass, { name = "Sol" })
-Kit.disc(parent, center * CF(0, -8, 0), radius * 1.96, 8, soil, M.Ground)
-local y, r = -12, radius * 0.9
-for i = 1, 6 do
-local height = radius * (0.07 + 0.02 * i)
-Kit.disc(parent, center * CF(rng:NextNumber(-1, 1) * radius * 0.03, y - height / 2, rng:NextNumber(-1, 1) * radius * 0.03), r * 2, height, stone:Lerp(INK, i * 0.05), M.Slate)
-y -= height
-r *= 0.74
-end
-local count = math.floor(radius / 4.2)
-for i = 1, count do
-local angle = i / count * math.pi * 2 + rng:NextNumber() * 0.05
-local size = math.clamp(radius * 0.13, 8, 22) * rng:NextNumber(0.75, 1.25)
-local height = size * rng:NextNumber(0.9, 1.7)
-Kit.block(parent, center * CF(math.cos(angle) * radius * 0.965, -4.5 - height / 2, math.sin(angle) * radius * 0.965) * ANG(0, -angle + rng:NextNumber(-0.3, 0.3), 0), V3(size, height, size * 1.3), stone:Lerp(soil, rng:NextNumber() * 0.6), M.Slate)
-end
-end
-local function waterfall(parent, angle, radius, center)
-local origin = center * ANG(0, rad(angle), 0) * CF(0, 0, -radius) -- l'avant (-Z) pointe vers le vide
-local water, foam = hex("4FC3FF"), hex("E9F9FF")
-Kit.disc(parent, origin * CF(0, 0.15, 24), 26, 0.5, hex("B9C7DA"), M.Cobblestone)
-Kit.disc(parent, origin * CF(0, 0.3, 24), 23, 0.5, water, M.Neon, { alpha = 0.25, collide = false, shadow = false })
-Kit.block(parent, origin * CF(0, 0.32, 5), V3(10, 0.4, 22), water, M.Neon, { alpha = 0.25, collide = false, shadow = false })
-local fall = Kit.block(parent, origin * CF(0, -52, -6.5), V3(11, 105, 1.6), water, M.Neon, { alpha = 0.35, collide = false, shadow = false })
-Kit.block(parent, origin * CF(-2.4, -52, -7.5), V3(2, 105, 0.6), foam, M.Neon, { alpha = 0.45, collide = false, shadow = false })
-Kit.block(parent, origin * CF(2.9, -52, -7.5), V3(1.3, 105, 0.6), foam, M.Neon, { alpha = 0.45, collide = false, shadow = false })
-Kit.tag(fall, "Waterfall")
-local mist = Kit.block(parent, origin * CF(0, -104, -7), V3(14, 1, 6), foam, nil, { alpha = 1, collide = false, shadow = false })
-Kit.particles(mist, { texture = "rbxasset://textures/particles/smoke_main.dds", color = foam, rate = 12, size = 8, sizeEnd = 14, speed = 6, life = 3, spread = 50, alpha = 0.55, light = 0.4 })
-local spray = Kit.block(parent, origin * CF(0, 0.6, -6.5), V3(11, 0.4, 1), foam, nil, { alpha = 1, collide = false, shadow = false })
-Kit.particles(spray, { color = foam, rate = 16, size = 0.7, speed = 9, life = 1.6, spread = 25, accel = V3(0, -40, 0), direction = Enum.NormalId.Front })
-for _, side in ipairs({ -1, 1 }) do
-rock(parent, origin * CF(side * 8, 1, -2), 5, hex("9FB0C6"), Random.new(angle + side))
-end
-end
-local function bridge(parent, from, to)
-local delta = to - from
-local length = delta.Magnitude
-local cf = CFrame.lookAt(from, to)
-local count = math.floor(length / 4)
-for i = 0, count do
-local t = i / count
-local arch = math.sin(t * math.pi) * 5
-local origin = cf * CF(0, arch + 0.2, -length * t)
-local slope = math.cos(t * math.pi) * 5 * math.pi / length
-Kit.block(parent, origin * ANG(slope, 0, 0), V3(13, 0.9, 4.3), if i % 2 == 0 then hex("E9B873") else hex("D9A15C"), M.WoodPlanks)
-if i % 2 == 0 then
-for _, side in ipairs({ -1, 1 }) do
-Kit.block(parent, origin * CF(side * 6.3, 2, 0), V3(0.9, 4, 0.9), hex("8A5A3B"), M.Wood)
-Kit.ball(parent, origin * CF(side * 6.3, 4.4, 0), 1.5, hex("D64533"), M.Wood, { collide = false, shadow = false })
-end
-end
-end
-end
-local function lamp(parent, cf)
-Kit.disc(parent, cf * CF(0, 0.5, 0), 2.6, 1, hex("77707F"), M.Cobblestone)
-Kit.block(parent, cf * CF(0, 5, 0), V3(0.9, 9, 0.9), hex("7A4A2A"), M.Wood)
-Kit.block(parent, cf * CF(0, 12, 0), V3(4, 0.7, 4), hex("D64533"), M.WoodPlanks)
-local bulb = Kit.ball(parent, cf * CF(0, 10.4, 0), 2.6, hex("FFF1B8"), M.Neon, { shadow = false })
-Kit.light(bulb, hex("FFE9A8"), 22, 0.7)
-end
-local function buildingBase(parent, origin, width, depth)
-Kit.block(parent, origin * CF(0, 0.5, 0), V3(width, 1, depth), hex("C98E55"), M.WoodPlanks, { name = "Dalle" })
-Kit.block(parent, origin * CF(0, 0.3, 0), V3(width + 3, 0.6, depth + 3), hex("77707F"), M.Cobblestone)
-Kit.block(parent, origin * CF(0, 0.45, -depth / 2 - 4), V3(18, 0.5, 6), hex("E0AE6C"), M.WoodPlanks)
-end
-local function titleBoard(parent, cf, width, height, text, color, background)
-cf *= ANG(0, 0, rad(1.6))
-local board = Kit.block(parent, cf, V3(width, height, 1.4), background or color:Lerp(INK, 0.12), M.SmoothPlastic, { name = "Enseigne" })
-for _, side in ipairs({ -1, 1 }) do
-Kit.block(parent, cf * CF(0, side * height / 2, 0) * ANG(0, 0, rad(side * 0.5)), V3(width + 2.4, 1.3, 2), hex("7A4A2A"), M.Wood, { collide = false })
-Kit.block(parent, cf * CF(side * width / 2, 0, 0), V3(1.3, height + 2.2, 2.1), hex("7A4A2A"), M.Wood, { collide = false })
-end
-local gui = Kit.sign(board, Enum.NormalId.Front, 24)
-Kit.label(gui, { text = text, size = UDim2.fromScale(0.94, 0.78), position = UDim2.fromScale(0.03, 0.11) })
-return board
-end
-local function awning(parent, origin, width, y, z, colorA, colorB)
-local count = math.floor(width / 4)
-local step = width / count
-for i = 1, count do
-local x = -width / 2 + (i - 0.5) * step
-local color = if i % 2 == 0 then colorA else colorB
-Kit.block(parent, origin * CF(x, y, z) * ANG(rad(-22), 0, 0), V3(step, 0.8, 9), color, M.Fabric, { collide = false })
-Kit.disc(parent, origin * CF(x, y - 1.9, z - 4.15) * ANG(rad(90), 0, 0), step, 0.8, color, M.Fabric, { collide = false })
-end
-end
-local function luckyShop(parent, origin)
-local shop = Kit.model(parent, "BoutiqueLuckyBlocks")
-buildingBase(shop, origin, 74, 34)
-Kit.block(shop, origin * CF(0, 11, 16), V3(74, 20, 2), hex("E58A3C"), M.WoodPlanks)
-for _, side in ipairs({ -1, 1 }) do
-Kit.block(shop, origin * CF(side * 36, 11, 8), V3(2, 20, 16), hex("E58A3C"), M.WoodPlanks)
-Kit.block(shop, origin * CF(side * 36, 11, -15), V3(2.6, 20, 2.6), hex("7A4A2A"), M.Wood)
-end
-Kit.block(shop, origin * CF(0, 21.6, 1), V3(78, 1.6, 36), hex("B93226"), M.WoodPlanks)
-awning(shop, origin, 76, 20, -20, hex("E8392E"), hex("FFFFFF"))
-titleBoard(shop, origin * CF(0, 28, -15), 56, 10, "LUCKY BLOCKS", GOLD)
-local giant = Kit.luckyBlock(shop, origin * CF(0, 42, 4) * ANG(rad(18), rad(30), 0), 15, GOLD, hex("E27A00"))
-Kit.tag(giant, "Spinner")
-for i, block in ipairs(LuckyBlocks.List) do
-local rarity = Rarities.ById[block.id]
-local column = (i - 1) % 4
-local row = math.floor((i - 1) / 4)
-local spot = origin * CF(27 - column * 18, 1, 9 - row * 15)
-Kit.disc(shop, spot * CF(0, 0.9 + (1 - row) * 1, 0), 8.5, 1.8 + (1 - row) * 2, rarity.dark)
-Kit.disc(shop, spot * CF(0, 1.9 + (1 - row) * 2, 0), 7.4, 0.3, rarity.color, M.Neon, { collide = false })
-local cube = Kit.luckyBlock(shop, spot * CF(0, 5.4 + (1 - row) * 2, 0), 4.6, rarity.color, rarity.dark)
-Kit.tag(cube, "Spinner")
-Kit.light(cube.PrimaryPart, rarity.color, 12, 0.8)
-local tag = Kit.billboard(cube.PrimaryPart, 9, 3.4, 5, 70)
-Kit.label(tag, { text = rarity.name, size = UDim2.fromScale(1, 0.5), color = rarity.color:Lerp(Color3.new(1, 1, 1), 0.35) })
-Kit.label(tag, { text = NumberFormat.money(block.price), size = UDim2.fromScale(1, 0.46), position = UDim2.fromScale(0, 0.52), color = hex("7DFFAA") })
-local prompt = Kit.prompt(cube.PrimaryPart, "Ouvrir la boutique", block.name, 0, 9)
-prompt:SetAttribute("Panel", "Shop")
-prompt:SetAttribute("Tab", "Blocks")
-prompt:SetAttribute("Focus", block.id)
-end
-local market = origin * CF(-52, 0, -6)
-Kit.block(shop, market * CF(0, 0.4, 0), V3(20, 0.8, 18), hex("C98E55"), M.WoodPlanks)
-Kit.block(shop, market * CF(0, 2.6, -2), V3(16, 3.6, 4), hex("B9774A"), M.WoodPlanks)
-Kit.block(shop, market * CF(0, 4.6, -2), V3(17, 0.6, 5), hex("E9B873"), M.WoodPlanks)
-for _, side in ipairs({ -1, 1 }) do
-Kit.block(shop, market * CF(side * 8.6, 6.5, -3), V3(1, 12, 1), hex("7A4A2A"), M.Wood)
-Kit.block(shop, market * CF(side * 8.6, 6.5, 6), V3(1, 12, 1), hex("7A4A2A"), M.Wood)
-end
-awning(shop, market, 20, 12.5, 0, MINT, hex("FFFFFF"))
-titleBoard(shop, market * CF(0, 16, -3.5), 20, 5, "MARCHÉ", MINT)
-animated(shop, "sablinou", market * CF(0, 0.8, 3), 1.15)
-local counter = Kit.block(shop, market * CF(0, 3, -3), V3(6, 2, 3), WHITE, nil, { alpha = 1, collide = false, shadow = false })
-local prompt = Kit.prompt(counter, "Voir les créatures", "Marché", 0, 13)
-prompt:SetAttribute("Panel", "Shop")
-prompt:SetAttribute("Tab", "Market")
-return shop
-end
-local function machine(parent, origin, config, color)
-local model = Kit.model(parent, "Machine_" .. config.id)
-local radius = Zones.MachineRadius
-Kit.disc(model, origin * CF(0, 0.4, 0), radius * 2 + 3, 0.8, INK, M.Metal)
-local plate = Kit.disc(model, origin * CF(0, 0.85, 0), radius * 2, 0.4, color, M.Neon, { name = "Plate", alpha = 0.25 })
-Kit.disc(model, origin * CF(0, 1, 0), radius * 1.3, 0.3, INK:Lerp(color, 0.25), M.Metal)
-for i = 1, 4 do
-local pillar = origin * ANG(0, rad(45 + i * 90), 0) * CF(0, 0, -radius - 0.4)
-Kit.block(model, pillar * CF(0, 5, 0), V3(1.6, 10, 1.6), INK, M.Metal)
-Kit.ball(model, pillar * CF(0, 10.8, 0), 2.4, color, M.Neon, { shadow = false })
-end
-for i = 1, 2 do
-local ring = Kit.model(model, "Anneau")
-Kit.ring(ring, origin * CF(0, 2.5 + i * 4, 0), radius * (1.05 - i * 0.12), 16, 0.5, { color, WHITE }, M.Neon, { collide = false, shadow = false })
-ring:SetAttribute("SpinSpeed", if i == 1 then 0.8 else -1.2)
-ring.PrimaryPart = ring:FindFirstChildWhichIsA("BasePart")
-ring:SetAttribute("SpinCenter", origin * CF(0, 2.5 + i * 4, 0))
-Kit.tag(ring, "SpinRing")
-end
-model.PrimaryPart = plate
-model:SetAttribute("MachineId", config.id)
-Kit.tag(model, "TrainMachine")
-Kit.light(plate, color, 20, 1)
-local tag = Kit.billboard(plate, 15, 5.5, 15, 130)
-Kit.label(tag, { text = config.name, size = UDim2.fromScale(1, 0.44) })
-Kit.label(tag, { text = "+" .. NumberFormat.short(config.gain) .. " force/s", size = UDim2.fromScale(1, 0.3), position = UDim2.fromScale(0, 0.43), color = color:Lerp(Color3.new(1, 1, 1), 0.4) })
-Kit.label(tag, { text = if config.power > 0 then "Requis : " .. NumberFormat.short(config.power) .. " force" else "Reste dessus pour t'entraîner", size = UDim2.fromScale(1, 0.26), position = UDim2.fromScale(0, 0.74), color = GOLD })
-return model
-end
-local function powerShop(parent, origin)
-local shop = Kit.model(parent, "PowerShop")
-buildingBase(shop, origin, 50, 32)
-local metal = hex("3766C8")
-Kit.block(shop, origin * CF(0, 10, 15), V3(50, 18, 2), metal, M.DiamondPlate)
-for _, side in ipairs({ -1, 1 }) do
-Kit.block(shop, origin * CF(side * 24, 10, 6), V3(2, 18, 18), metal, M.DiamondPlate)
-for i = 0, 3 do
-Kit.block(shop, origin * CF(side * 25.1, 4 + i * 4, 6), V3(0.4, 0.7, 17), GOLD, M.SmoothPlastic, { collide = false, shadow = false })
-end
-local coil = origin * CF(side * 19, 1, -11)
-Kit.disc(shop, coil * CF(0, 4, 0), 2.2, 8, hex("C9D6F2"), M.Metal)
-for i = 1, 4 do
-Kit.ring(shop, coil * CF(0, i * 1.7, 0), 2.2, 10, 0.5, SKY, M.Neon, { collide = false, shadow = false })
-end
-Kit.ball(shop, coil * CF(0, 9.6, 0), 3.4, hex("9BE7FF"), M.Neon, { shadow = false })
-end
-Kit.block(shop, origin * CF(0, 19.6, 2), V3(54, 1.4, 30), hex("4A4658"), M.DiamondPlate)
-Kit.block(shop, origin * CF(0, 20.6, -12.6), V3(54, 1, 0.8), GOLD, M.SmoothPlastic, { collide = false })
-titleBoard(shop, origin * CF(0, 26, -12), 44, 9, "POWER SHOP", SKY)
-Kit.block(shop, origin * CF(0, 2.9, 1), V3(20, 3.8, 4), hex("9A5B32"), M.WoodPlanks)
-Kit.block(shop, origin * CF(0, 4.9, 1), V3(21, 0.5, 5), hex("E0AE6C"), M.Wood, { collide = false })
-animated(shop, "turbinet", origin * CF(0, 1.6, 7), 1.5)
-local counter = Kit.block(shop, origin * CF(0, 4, -1), V3(10, 3, 3), WHITE, nil, { alpha = 1, collide = false, shadow = false })
-local prompt = Kit.prompt(counter, "Améliorer", "Power Shop", 0, 15)
-prompt:SetAttribute("Panel", "Shop")
-prompt:SetAttribute("Tab", "Power")
-for i = -1, 1 do
-local screen = Kit.block(shop, origin * CF(i * 14, 12, 13.8), V3(11, 7, 0.5), hex("0C1030"))
-local gui = Kit.sign(screen, Enum.NormalId.Front, 30)
-Kit.label(gui, { text = ({ "REVENUS", "FORCE", "CHANCE" })[i + 2], size = UDim2.fromScale(0.9, 0.5), position = UDim2.fromScale(0.05, 0.25), color = ({ GOLD, SKY, MINT })[i + 2], stroke = false })
-end
-machine(parent, origin * CF(44, 0, -6), Zones.MachineById.anneau, MINT)
-machine(parent, origin * CF(-44, 0, -6), Zones.MachineById.gravite, VIOLET)
-return shop
-end
-local function codeShop(parent, origin)
-local shop = Kit.model(parent, "EspaceCodes")
-buildingBase(shop, origin, 42, 30)
-Kit.ring(shop, origin * CF(0, 7, 8), 15, 26, 3, { MINT, GOLD }, M.Brick, { upright = true, depth = 3 })
-Kit.block(shop, origin * CF(0, 8, 9), V3(24, 15, 1.4), INK)
-local screen = Kit.block(shop, origin * CF(0, 9, 8), V3(21, 11, 0.6), hex("0E3B34"))
-local gui = Kit.sign(screen, Enum.NormalId.Front, 30)
-Kit.label(gui, { text = "ENTRE TON CODE", size = UDim2.fromScale(0.9, 0.34), position = UDim2.fromScale(0.05, 0.12), color = hex("7DFFAA"), stroke = false })
-Kit.label(gui, { text = "* * * * * *", size = UDim2.fromScale(0.9, 0.34), position = UDim2.fromScale(0.05, 0.5), color = WHITE, stroke = false })
-for _, side in ipairs({ -1, 1 }) do
-local gift = origin * CF(side * 15, 1, -4)
-local color = if side < 0 then PINK else SKY
-Kit.block(shop, gift * CF(0, 2.5, 0), V3(5, 5, 5), color)
-Kit.block(shop, gift * CF(0, 2.5, 0), V3(5.2, 5.1, 1.1), GOLD)
-Kit.block(shop, gift * CF(0, 2.5, 0), V3(1.1, 5.1, 5.2), GOLD)
-Kit.block(shop, gift * CF(0, 5.3, 0), V3(5.6, 1, 5.6), color:Lerp(Color3.new(1, 1, 1), 0.2))
-Kit.egg(shop, gift * CF(0.9, 6.6, 0) * ANG(0, 0, rad(30)), V3(2, 1.2, 1), GOLD)
-Kit.egg(shop, gift * CF(-0.9, 6.6, 0) * ANG(0, 0, rad(-30)), V3(2, 1.2, 1), GOLD)
-end
-titleBoard(shop, origin * CF(0, 27, 8), 34, 8, "CODES", MINT)
-local console = Kit.block(shop, origin * CF(0, 2.6, 2), V3(9, 3.4, 3), hex("9A5B32"), M.WoodPlanks)
-Kit.block(shop, origin * CF(0, 4.6, 1.6) * ANG(rad(-20), 0, 0), V3(8.4, 0.4, 3.4), MINT, M.Neon, { collide = false })
-local prompt = Kit.prompt(console, "Entrer un code", "Terminal", 0, 15)
-prompt:SetAttribute("Panel", "Codes")
-animated(shop, "plumiche", origin * CF(8, 1, -1), 1)
-return shop
-end
-local function fusionLab(parent, origin)
-local lab = Kit.model(parent, "LaboratoireFusion")
-buildingBase(lab, origin, 56, 36)
-local glass = hex("D8F4FF")
-Kit.disc(lab, origin * CF(0, 1.6, 4), 20, 1.4, INK, M.Metal)
-Kit.disc(lab, origin * CF(0, 2.5, 4), 17, 0.5, PINK, M.Neon, { collide = false })
-local core = Kit.ball(lab, origin * CF(0, 9, 4), 7, hex("FF9CC4"), M.Neon, { name = "ReactorCore", shadow = false })
-Kit.ball(lab, origin * CF(0, 9, 4), 15, glass, M.Glass, { alpha = 0.72, shadow = false })
-Kit.light(core, PINK, 30, 1.6)
-Kit.particles(core, { color = hex("FFC2DA"), rate = 14, size = 0.7, speed = 5, life = 1.6, spread = 180 })
-for i = 1, 3 do
-local ring = Kit.model(lab, "AnneauReacteur")
-Kit.ring(ring, origin * CF(0, 9, 4) * ANG(rad(i * 60), 0, rad(30)), 9.4, 18, 0.5, { PINK, SKY, WHITE }, M.Neon, { collide = false, shadow = false })
-ring.PrimaryPart = ring:FindFirstChildWhichIsA("BasePart")
-ring:SetAttribute("SpinSpeed", 0.5 + i * 0.35)
-ring:SetAttribute("SpinCenter", origin * CF(0, 9, 4) * ANG(rad(i * 60), 0, rad(30)))
-Kit.tag(ring, "SpinRing")
-end
-for i, spot in ipairs({ { -20, 8, "gouttalo" }, { 20, 8, "lanternin" }, { -20, -9, "braisille" }, { 20, -9, "givrinou" } }) do
-local tube = origin * CF(spot[1], 1, spot[2])
-Kit.disc(lab, tube * CF(0, 0.8, 0), 9, 1.6, hex("3A3F78"), M.Metal)
-Kit.disc(lab, tube * CF(0, 7, 0), 7.6, 11, glass, M.Glass, { alpha = 0.7, shadow = false })
-Kit.disc(lab, tube * CF(0, 13.2, 0), 9, 1.6, hex("3A3F78"), M.Metal)
-Kit.disc(lab, tube * CF(0, 1.8, 0), 7, 0.3, if i % 2 == 0 then GOLD else SKY, M.Neon, { collide = false })
-animated(lab, spot[3], tube * CF(0, 2.6, 0), 0.95)
-local from, to = (tube * CF(0, 14, 0)).Position, (origin * CF(0, 16, 4)).Position
-Kit.block(lab, CFrame.lookAt(from:Lerp(to, 0.5), to), V3(1.4, 1.4, (to - from).Magnitude), hex("3A3F78"), M.Metal, { collide = false })
-end
-Kit.disc(lab, origin * CF(0, 17, 4), 8, 2.4, hex("3A3F78"), M.Metal)
-titleBoard(lab, origin * CF(0, 24, 4), 46, 8, "LABO DE FUSION", PINK)
-local console = Kit.block(lab, origin * CF(0, 2.8, -11), V3(8, 3.6, 2.6), hex("9A5B32"), M.WoodPlanks)
-Kit.block(lab, origin * CF(0, 4.8, -11.4) * ANG(rad(-22), 0, 0), V3(7.4, 0.4, 3), PINK, M.Neon, { collide = false })
-local prompt = Kit.prompt(console, "Fusionner", "Laboratoire", 0, 15)
-prompt:SetAttribute("Panel", "Fusion")
-return lab
-end
-local function rebirthShrine(parent, origin)
-local shrine = Kit.model(parent, "SanctuaireRebirth")
-for i = 0, 3 do
-Kit.disc(shrine, origin * CF(0, 0.6 + i * 1.2, 2), 50 - i * 9, 1.2, if i % 2 == 0 then hex("A78BD6") else hex("8A6CC0"), M.Brick)
-end
-Kit.block(shrine, origin * CF(0, 2.1, -20) * ANG(rad(-15.5), 0, 0) * ANG(0, rad(180), 0), V3(12, 0.8, 19), hex("A78BD6"), M.Brick)
-local portal = origin * CF(0, 16, 6)
-Kit.ring(shrine, portal, 10.5, 24, 2.2, { VIOLET, hex("C9A8FF") }, M.Marble, { upright = true, depth = 2.4 })
-Kit.disc(shrine, portal * ANG(rad(90), 0, 0), 19, 0.4, hex("B98CFF"), M.Neon, { alpha = 0.35, collide = false, shadow = false })
-local heart = Kit.ball(shrine, portal, 5, WHITE, M.Neon, { collide = false, shadow = false })
-Kit.light(heart, VIOLET, 40, 1.8)
-Kit.particles(heart, { color = hex("D9C4FF"), rate = 20, size = 0.9, speed = 8, life = 2, spread = 180 })
-for i = 1, 6 do
-local pillar = origin * ANG(0, rad(i * 60 + 30), 0) * CF(0, 0, -20) * CF(0, 0, 2)
-Kit.disc(shrine, pillar * CF(0, 9, 0), 2.6, 15, hex("8A6CC0"), M.Cobblestone)
-Kit.block(shrine, pillar * CF(0, 18, 0) * ANG(rad(45), 0, rad(45)), V3(2.4, 2.4, 2.4), VIOLET, M.Neon, { collide = false, shadow = false })
-end
-titleBoard(shrine, origin * CF(0, 32, 6), 34, 8, "REBIRTH", VIOLET)
-local altar = Kit.disc(shrine, origin * CF(0, 5.8, -3), 5, 2, GOLD, M.Foil)
-local prompt = Kit.prompt(altar, "Renaître", "Sanctuaire", 0, 16)
-prompt:SetAttribute("Panel", "Rebirth")
-return shrine
-end
-local function portal(parent, origin, island, color, isReturn)
-local model = Kit.model(parent, "Portail_" .. island.id)
-Kit.disc(model, origin * CF(0, 0.5, 0), 17, 1, INK:Lerp(color, 0.3))
-Kit.disc(model, origin * CF(0, 1.05, 0), 14, 0.2, color, M.Neon, { collide = false })
-local center = origin * CF(0, 10, 0)
-Kit.ring(model, center, 8, 20, 1.8, { color, color:Lerp(INK, 0.4) }, M.Slate, { upright = true, depth = 2 })
-local disc = Kit.disc(model, center * ANG(rad(90), 0, 0), 14.4, 0.5, color, M.Neon, { name = "Surface", alpha = 0.3, collide = false, shadow = false })
-Kit.light(disc, color, 24, 1.3)
-Kit.particles(disc, { color = color:Lerp(Color3.new(1, 1, 1), 0.3), rate = 12, size = 0.8, speed = 3, life = 1.8, spread = 180 })
-local tag = Kit.billboard(disc, 17, 6, 12.5, 220)
-Kit.label(tag, { text = if isReturn then "Retour à la place" else island.name, size = UDim2.fromScale(1, 0.55) })
-Kit.label(tag, { text = if isReturn or island.power == 0 then "Ouvert" else NumberFormat.short(island.power) .. " force", size = UDim2.fromScale(1, 0.4), position = UDim2.fromScale(0, 0.58), color = GOLD })
-local trigger = Kit.block(model, origin * CF(0, 4, 0), V3(6, 6, 4), color, nil, { alpha = 1, collide = false, shadow = false })
-local prompt = Kit.prompt(trigger, "Voyager", island.name, 0.25, 12)
-prompt:SetAttribute("Portal", island.id)
-return model
-end
-local function leaderboard(parent, origin, id, title, color)
-local model = Kit.model(parent, "Classement_" .. id)
-for _, side in ipairs({ -1, 1 }) do
-Kit.block(model, origin * CF(side * 13.6, 13, 0), V3(2.2, 26, 2.4), hex("7A4A2A"), M.Wood)
-Kit.ball(model, origin * CF(side * 13.6, 27, 0), 3.2, color, M.SmoothPlastic, { shadow = false })
-end
-Kit.block(model, origin * CF(0, 1, 0.4), V3(32, 2, 5), hex("77707F"), M.Cobblestone)
-local screen = Kit.block(model, origin * CF(0, 13.4, 0), V3(25.4, 22.6, 1.2), hex("131742"), nil, { name = "Screen" })
-screen:SetAttribute("Board", id)
-screen:SetAttribute("Title", title)
-Kit.tag(screen, "LeaderboardScreen")
-Kit.block(model, origin * CF(0, 25.6, 0), V3(27, 2, 2.6), color)
-return model
-end
-local function podium(parent)
-local model = Kit.model(parent, "Podium")
-Kit.disc(model, CF(0, 0.8, 0), 46, 1.6, hex("8E8794"), M.Cobblestone)
-Kit.disc(model, CF(0, 1.9, 0), 41, 0.6, hex("B93226"), M.Fabric)
-local medals = { { 0, 0, 7, hex("FFC93C") }, { -11.5, 2, 4.6, hex("C8D4E6") }, { 11.5, 2, 3.2, hex("D9884A") } }
-for rank, medal in ipairs(medals) do
-local stand = Kit.disc(model, CF(medal[1], 2 + medal[3] / 2, medal[2]), 9.4, medal[3], medal[4], M.Foil, { name = "Stand" .. rank })
-stand:SetAttribute("Rank", rank)
-stand:SetAttribute("TopY", 2 + medal[3])
-Kit.tag(stand, "PodiumStand")
-local plate = Kit.block(model, CF(medal[1], 2 + medal[3] / 2, medal[2] - 4.7), V3(5.4, 2.4, 0.5), INK, nil, { name = "Plate" })
-local gui = Kit.sign(plate, Enum.NormalId.Front, 50)
-Kit.label(gui, { name = "PlayerName", text = "N° " .. rank, color = GOLD, stroke = false, size = UDim2.fromScale(0.92, 0.8), position = UDim2.fromScale(0.04, 0.1) })
-end
-local top = CF(0, 40, 0)
-crystalCluster(model, top * CF(0, -4, 0), SKY, 2, true)
-for i, color in ipairs({ SKY, PINK }) do
-local ring = Kit.model(model, "Embleme")
-local center = top * ANG(rad(if i == 1 then 22 else -22), 0, rad(if i == 1 then 16 else -16))
-Kit.ring(ring, center, 13 + i * 2.5, 26, 1.1, { color, WHITE }, M.Neon, { collide = false, shadow = false })
-ring.PrimaryPart = ring:FindFirstChildWhichIsA("BasePart")
-ring:SetAttribute("SpinSpeed", if i == 1 then 0.5 else -0.7)
-ring:SetAttribute("SpinCenter", center)
-Kit.tag(ring, "SpinRing")
-end
-return model
-end
-local function chest(parent, origin, island, color)
-local model = Kit.model(parent, "Coffre")
-Kit.disc(model, origin * CF(0, 0.5, 0), 14, 1, INK:Lerp(color, 0.3))
-local body = Kit.block(model, origin * CF(0, 3, 0), V3(8, 4, 5.4), hex("B9774A"), M.WoodPlanks)
-Kit.part(model, { cf = origin * CF(0, 5, 0), size = V3(8, 5.4, 5.4), shape = Enum.PartType.Cylinder, color = hex("D9955C"), material = M.WoodPlanks })
-for _, x in ipairs({ -3, 0, 3 }) do
-Kit.block(model, origin * CF(x, 3.1, 0), V3(0.9, 4.2, 5.7), GOLD, M.Foil)
-end
-Kit.block(model, origin * CF(0, 4.6, -2.9), V3(1.9, 2.2, 0.6), color, M.Neon)
-local tag = Kit.billboard(body, 12, 3.4, 7.5, 110)
-Kit.label(tag, { text = "Coffre de l'île", color = GOLD })
-local prompt = Kit.prompt(body, "Ouvrir", "Coffre", 0.5, 12)
-prompt:SetAttribute("Chest", island.id)
-Kit.particles(body, { color = GOLD, rate = 5, size = 0.6, speed = 3, life = 1.5, spread = 60 })
-end
-local themes = {}
-function themes.volcan(parent, center, rng)
-for i = 0, 8 do
-Kit.disc(parent, center * CF(0, 4 + i * 6, 46), 74 - i * 7, 6.4, hex("4A3033"):Lerp(hex("2B1D1F"), i / 8), M.Basalt)
-end
-local lava = Kit.disc(parent, center * CF(0, 55.4, 46), 15, 1.2, hex("FF6A1F"), M.Neon)
-Kit.light(lava, hex("FF7A2E"), 60, 2)
-Kit.particles(lava, { color = hex("FF8A3D"), rate = 30, size = 2.4, speed = 26, life = 2.4, spread = 22, accel = V3(0, -18, 0) })
-Kit.particles(lava, { texture = "rbxasset://textures/particles/smoke_main.dds", color = hex("5A4650"), rate = 7, size = 9, sizeEnd = 20, speed = 11, life = 6, spread = 16, alpha = 0.5, light = 0 })
-for i = 1, 4 do
-local angle = rad(-60 + i * 24)
-for j = 0, 7 do
-local r = 7 + j * 3.9
-Kit.block(parent, center * CF(math.sin(angle) * r, 54 - j * 6, 46 - math.cos(angle) * r), V3(3.4, 7.4, 3.6), hex("FF6A1F"), M.Neon, { collide = false, shadow = false })
-end
-end
-for _ = 1, 14 do
-local angle = rng:NextNumber(0, 6.28)
-rock(parent, center * CF(math.cos(angle) * rng:NextNumber(60, 84), 1, math.sin(angle) * rng:NextNumber(60, 84)), rng:NextNumber(4, 9), hex("3A2A2C"), rng)
-end
-end
-function themes.glacier(parent, center, rng)
-for i = 1, 22 do
-local angle = i / 22 * math.pi * 1.25 + 0.95 * math.pi - 1.1
-local radius = rng:NextNumber(52, 80)
-local height = rng:NextNumber(16, 46)
-Kit.block(parent, center * CF(math.cos(angle) * radius, height * 0.3, -math.sin(angle) * radius) * ANG(rng:NextNumber(-0.25, 0.25), rng:NextNumber(0, 3), rng:NextNumber(-0.25, 0.25)), V3(height * 0.24, height, height * 0.24), hex("9ADCFF"):Lerp(hex("F2FBFF"), rng:NextNumber()), if i % 4 == 0 then M.Neon else M.Ice, { alpha = if i % 4 == 0 then 0.25 else 0.08 })
-end
-for _ = 1, 12 do
-local angle, radius = rng:NextNumber(0, 6.28), rng:NextNumber(38, 78)
-Kit.egg(parent, center * CF(math.cos(angle) * radius, 0.4, math.sin(angle) * radius), V3(rng:NextNumber(8, 16), 4, rng:NextNumber(8, 16)), WHITE)
-end
-end
-function themes.nebula(parent, center, rng)
-for i = 1, 3 do
-local ring = Kit.model(parent, "AnneauNebuleuse")
-local origin = center * CF(0, 42, 34) * ANG(rad(20 * i), 0, rad(34 * i))
-Kit.ring(ring, origin, 16 + i * 6, 30, 1.2, { VIOLET, PINK, SKY }, M.Neon, { collide = false, shadow = false })
-ring.PrimaryPart = ring:FindFirstChildWhichIsA("BasePart")
-ring:SetAttribute("SpinSpeed", 0.25 * i)
-ring:SetAttribute("SpinCenter", origin)
-Kit.tag(ring, "SpinRing")
-end
-local star = Kit.ball(parent, center * CF(0, 42, 34), 18, hex("B14DFF"), M.Neon, { shadow = false })
-Kit.light(star, VIOLET, 60, 2)
-Kit.particles(star, { color = hex("FFC2F0"), rate = 26, size = 1.6, speed = 10, life = 3, spread = 180 })
-for _ = 1, 16 do
-local angle, radius = rng:NextNumber(0, 6.28), rng:NextNumber(50, 104)
-rock(parent, center * CF(math.cos(angle) * radius, rng:NextNumber(18, 52), math.sin(angle) * radius), rng:NextNumber(4, 10), hex("4B3FA8"), rng)
-end
-end
-function themes.citadel(parent, center, _)
-local stone, dark = hex("DFF7F1"), hex("0F5359")
-for _, spot in ipairs({ { -42, 46, 44 }, { 42, 46, 44 }, { -64, 8, 32 }, { 64, 8, 32 }, { 0, 62, 62 } }) do
-local tower = center * CF(spot[1], 0, spot[2])
-Kit.disc(parent, tower * CF(0, spot[3] / 2, 0), 16, spot[3], stone, M.Marble)
-for i = 1, 3 do
-Kit.disc(parent, tower * CF(0, spot[3] * i / 4, 0), 17, 1.2, hex("26E2BE"), M.Neon, { collide = false, shadow = false })
-end
-Kit.disc(parent, tower * CF(0, spot[3] + 1.5, 0), 20, 3, dark, M.Marble)
-for i = 0, 4 do
-Kit.disc(parent, tower * CF(0, spot[3] + 4.5 + i * 3, 0), 15 - i * 3, 3, GOLD, M.Foil)
-end
-end
-for _, item in ipairs({ { 0, 54, 84 }, { -53, 27, 42 }, { 53, 27, 42 } }) do
-Kit.block(parent, center * CF(item[1], 9, item[2]) * ANG(0, if item[1] == 0 then 0 else rad(if item[1] < 0 then -60 else 60), 0), V3(item[3], 18, 4), stone, M.Marble)
-end
-animated(parent, "skyfusion_prime", center * CF(0, 6, 40), 3)
-Kit.disc(parent, center * CF(0, 3, 40), 24, 6, dark, M.Marble)
-end
-local islandLook = {
-volcan = { top = "5A3A36", soil = "3A2426", stone = "2B1D1F", color = "FF6A1F", machine = "magma" },
-glacier = { top = "E9F8FF", soil = "9CCBE8", stone = "6FA8D0", color = "5CC8FF", machine = "cryo" },
-nebula = { top = "5A48C0", soil = "3A2E86", stone = "241B5A", color = "D46BFF", machine = "orbite" },
-citadel = { top = "7BE0C4", soil = "2E8C80", stone = "0F5359", color = "26E2BE", machine = "origine" },
-}
-local function secondaryIsland(parent, island)
-local look = islandLook[island.id]
-local rng = Random.new(#island.id * 97)
-local model = Kit.model(parent, "Ile_" .. island.id)
-local toCenter = CFrame.lookAt(island.position, V3(0, island.position.Y, 0))
-local color = hex(look.color)
-islandBody(model, toCenter, 92, hex(look.top), hex(look.soil), hex(look.stone), rng)
-local ground = model:FindFirstChild("Sol")
-ground.Material = if island.id == "volcan" then M.Basalt elseif island.id == "glacier" then M.Snow else M.Grass
-Kit.disc(model, toCenter * CF(0, 0.15, -22), 62, 0.5, hex(look.stone):Lerp(Color3.new(1, 1, 1), 0.25), M.Cobblestone)
-themes[island.id](model, toCenter, rng)
-local hub = Zones.ById.hub
-portal(model, toCenter * CF(0, 0, -74) * ANG(0, rad(180), 0), hub, color, true)
-local arrival = Kit.block(model, toCenter * CF(0, 4, -56) * ANG(0, rad(180), 0), V3(6, 1, 6), color, nil, { name = "Arrival", alpha = 1, collide = false, shadow = false })
-arrival:SetAttribute("Arrival", island.id)
-Kit.tag(arrival, "Arrival")
-machine(model, toCenter * CF(24, 0, -20), Zones.MachineById[look.machine], color)
-chest(model, toCenter * CF(-26, 0, -20) , island, color)
-for i = 1, 5 do
-local angle = rad(-10 + i * 40 - 90)
-harvestCrystal(model, toCenter * CF(math.cos(angle) * 48, 0.2, math.sin(angle) * 40 - 6), island.id, i, color)
-end
-end
-local function hubIsland(parent)
-local rng = Random.new(2024)
-local ground = Kit.model(parent, "IleCentrale")
-islandBody(ground, CF(), ISLAND_RADIUS, hex("6CC644"), hex("B5794A"), hex("8C7BA8"), rng)
-Kit.disc(ground, CF(0, 0.15, 0), 152, 0.5, hex("8E8794"), M.Cobblestone)
-Kit.disc(ground, CF(0, 0.25, 0), 143, 0.5, hex("E3B97A"), M.Sand)
-Kit.disc(ground, CF(0, 0.35, 0), 84, 0.5, hex("C98E55"), M.WoodPlanks)
-Kit.ring(ground, CF(0, 0.5, 0), 43, 44, 2, { hex("8E8794"), hex("A79FAD"), hex("77707F") }, M.Cobblestone, { depth = 0.3, collide = false, shadow = false })
-for i = 0, 9 do
-local angle = i * 36
-local stop = if i % 2 == 0 then BASE_RADIUS - 30 else 138
-local length = stop - 68
-Kit.block(ground, at(angle, 68 + length / 2, 0.12), V3(16, 0.5, length), hex("E3B97A"), M.Sand)
-for _, side in ipairs({ -1, 1 }) do
-local z = 9 - length / 2 -- après le bord de la place
-while z < length / 2 do
-local size = rng:NextNumber(3.6, 7)
-Kit.block(ground, at(angle, 68 + length / 2, 0.2) * CF(side * (8.4 + rng:NextNumber(-0.3, 0.3)), 0, z + size / 2) * ANG(0, rad(rng:NextNumber(-7, 7)), 0), V3(rng:NextNumber(1.3, 2.1), rng:NextNumber(0.6, 1.3), size - 0.4), hex("8E8794"):Lerp(hex("B8AFA6"), rng:NextNumber()), M.Cobblestone, { collide = false, shadow = false })
-z += size
-end
-if i % 2 == 0 then
-lamp(ground, at(angle, 100) * CF(side * 12, 0, 0))
-end
-end
-end
-podium(parent)
-local boards = Kit.model(parent, "Classements")
-local portals = Kit.model(parent, "Portails")
-local boardList = { { "income", "Argent par seconde", MINT }, { "power", "Force", SKY }, { "fortune", "Fortune", GOLD }, { "rebirths", "Rebirths", VIOLET } }
-local boardAngles = { 18, 162, 198, 342 }
-for i, board in ipairs(boardList) do
-leaderboard(boards, at(boardAngles[i], 92), board[1], board[2], board[3])
-end
-local portalAngles = { 54, 126, 234, 306 }
-for i = 2, #Zones.Islands do
-local island = Zones.Islands[i]
-portal(portals, at(portalAngles[i - 1], 92), island, hex(islandLook[island.id].color), false)
-end
-local shops = Kit.model(parent, "Boutiques")
-luckyShop(shops, at(36, 172))
-powerShop(shops, at(108, 172))
-codeShop(shops, at(180, 168))
-fusionLab(shops, at(252, 172))
-rebirthShrine(shops, at(324, 172))
-local nature = Kit.model(parent, "Nature")
-for _, angle in ipairs({ 18, 162, 234, 306 }) do
-waterfall(nature, angle, ISLAND_RADIUS - 2, CF())
-end
-local kinds = { "round", "pink", "pine", "sky", "round", "pine" }
-local placed = 0
-local tries = 0
-while placed < 54 and tries < 800 do
-tries += 1
-local angle = rng:NextNumber(0, 360)
-local radius = rng:NextNumber(112, ISLAND_RADIUS - 16)
-local nearest = math.abs((angle + 18) % 36 - 18) -- écart avec le chemin le plus proche
-local sideways = math.sin(rad(nearest)) * radius
-local onBuilding = radius < 214 and sideways < 68 -- le marché dépasse de la boutique
-local onFall = false
-for _, fall in ipairs({ 18, 162, 234, 306 }) do
-local gap = math.abs((angle - fall + 180) % 360 - 180)
-onFall = onFall or (gap < 8 and radius > 205)
-end
-if sideways > 15 and not onBuilding and not onFall then
-placed += 1
-tree(nature, at(angle, radius, 0), kinds[placed % #kinds + 1], rng:NextNumber(0.85, 1.35), rng)
-end
-end
-for i = 1, 16 do
-local angle = i * 22.5 + 4
-crystalCluster(nature, at(angle, ISLAND_RADIUS - 9, 0), ({ SKY, PINK, VIOLET, MINT })[i % 4 + 1], rng:NextNumber(0.7, 1.3))
-end
-for i = 1, 46 do
-local angle = i / 46 * 360 + rng:NextNumber(0, 5)
-local radius = rng:NextNumber(222, 246)
-local spot = at(angle, radius, 0)
-if i % 3 == 0 then
-Kit.egg(nature, spot * CF(0, 1, 0), V3(7, 4.6, 6), hex("4FB85A"), { collide = false })
-Kit.egg(nature, spot * CF(3, 0.8, 1), V3(5, 3.4, 5), hex("7FDB74"), { collide = false })
-else
-local color = ({ PINK, GOLD, WHITE, VIOLET })[i % 4 + 1]
-for j = 1, 3 do
-local offset = spot * CF(j * 1.7 - 3.4, 0, (j % 2) * 1.6)
-Kit.disc(nature, offset * CF(0, 0.8, 0), 0.25, 1.6, hex("3FA35A"), nil, { collide = false, shadow = false })
-Kit.egg(nature, offset * CF(0, 1.8, 0), V3(1.5, 0.8, 1.5), color, { collide = false, shadow = false })
-end
-end
-end
-for i = 1, 8 do
-harvestCrystal(nature, at(({ 9, 27, 153, 171, 189, 207, 333, 351 })[i], 118, 0), "hub", i, SKY)
-end
-for i, angle in ipairs({ 90, 270 }) do
-local islet = Kit.model(parent, if i == 1 then "JardinDeCristaux" else "Belvedere")
-local center = at(angle, ISLAND_RADIUS + 92, 6)
-islandBody(islet, center, 40, if i == 1 then hex("A98BE8") else hex("6CC644"), hex("B5794A"), hex("8C7BA8"), rng)
-bridge(islet, at(angle, ISLAND_RADIUS - 4).Position, at(angle, ISLAND_RADIUS + 54, 6).Position)
-if i == 1 then
-for j = 1, 6 do
-harvestCrystal(islet, center * ANG(0, rad(j * 60), 0) * CF(0, 0, -24), "hub", 8 + j, if j % 2 == 0 then PINK else VIOLET)
-end
-crystalCluster(islet, center, VIOLET, 3.2, true)
-else
-for j = 1, 5 do
-tree(islet, center * ANG(0, rad(j * 72), 0) * CF(0, 0, -28), "pink", 1.1, rng)
-end
-animated(islet, "draconuee", center * CF(0, 2.4, 8), 2.4)
-Kit.disc(islet, center * CF(0, 1, 8), 18, 2.4, hex("8E8794"), M.Cobblestone)
-for j = 1, 2 do
-harvestCrystal(islet, center * CF(if j == 1 then -16 else 16, 0, -14), "hub", 14 + j, MINT)
-end
-end
-end
-local spawnPart = Instance.new("SpawnLocation")
-spawnPart.Name = "Spawn"
-spawnPart.Size = V3(12, 1, 12)
-spawnPart.CFrame = CF(0, 0.2, -46)
-spawnPart.Anchored = true
-spawnPart.Transparency = 1
-spawnPart.CanCollide = false
-spawnPart.Neutral = true
-spawnPart.Duration = 0
-spawnPart.Parent = parent
-local arrival = Kit.block(parent, CF(0, 4, -46), V3(6, 1, 6), SKY, nil, { name = "Arrival", alpha = 1, collide = false, shadow = false })
-arrival:SetAttribute("Arrival", "hub")
-Kit.tag(arrival, "Arrival")
-end
-function MapBuilder.build()
-local map = Instance.new("Folder")
-map.Name = "SkyFusionMap"
-hubIsland(map)
-local islands = Kit.model(map, "Iles")
-for i = 2, #Zones.Islands do
-secondaryIsland(islands, Zones.Islands[i])
-end
-local bases = Instance.new("Folder")
-bases.Name = "Bases"
-bases.Parent = map
-for i = 1, GameConfig.BaseCount do
-BaseBuilder.build(bases, at((i - 1) * 72, BASE_RADIUS), i)
-end
-local clouds = Kit.model(map, "Nuages")
-local rng = Random.new(77)
-for i = 1, 34 do
-local angle = i / 34 * math.pi * 2
-local radius = rng:NextNumber(330, 900)
-local position = V3(math.cos(angle) * radius, rng:NextNumber(-110, 120), math.sin(angle) * radius)
-local clear = math.abs(position.X) < ISLAND_RADIUS + 190 and math.abs(position.Z) < 90 -- îlots et ponts
-for index = 2, #Zones.Islands do
-clear = clear or (position - Zones.Islands[index].position).Magnitude < 210
-end
-if clear then
-position = V3(position.X, -190, position.Z) -- nuage déplacé sous les îles
-end
-cloud(clouds, position, rng:NextNumber(1, 2.6), rng)
-end
-map.Parent = Workspace
-return map
-end
-function MapBuilder.ensure()
-return Workspace:FindFirstChild("SkyFusionMap") or MapBuilder.build()
-end
-return MapBuilder
 
 end)
 

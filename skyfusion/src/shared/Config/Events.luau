@@ -1,8 +1,8 @@
 -- Événements temporaires : identiques sur tous les serveurs, calculés à partir de l'heure UTC.
 local Events = {}
 
-Events.PeriodSeconds = 1200 -- un événement toutes les 20 minutes
-Events.DurationSeconds = 300
+Events.PeriodSeconds = 3600 -- un événement par heure
+Events.DurationSeconds = 600
 
 Events.List = {
 	{ id = "gold", name = "Ruée vers l'or", desc = "Revenus x2", income = 2, color = Color3.fromRGB(255, 200, 44) },

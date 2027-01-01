@@ -1,4 +1,4 @@
--- Grandes animations plein écran : ouverture de Lucky Blocks, fusion, Rebirth, voyage.
+-- Grandes animations plein écran : ouverture de Lucky Blocks, fusion, Rebirth.
 local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("SkyFusion")
@@ -180,7 +180,7 @@ function Effects.openBlocks(blockId, results, options)
 end
 
 function Effects.fusion(data)
-	local layer, scene, close = stage(Color3.fromRGB(54, 14, 60))
+	local layer, scene, close = stage(Color3.fromRGB(64, 34, 20))
 	local title = Ui.title(scene, "Fusion en cours…", 34, { Size = UDim2.new(1, 0, 0, 44), Position = UDim2.fromOffset(0, 4), TextColor3 = Theme.white, TextXAlignment = Enum.TextXAlignment.Center })
 	local done = false
 	local orbiters = {}
@@ -243,7 +243,7 @@ function Effects.fusion(data)
 end
 
 function Effects.rebirth(data)
-	local layer, scene, close = stage(Color3.fromRGB(58, 36, 130))
+	local layer, scene, close = stage(Color3.fromRGB(74, 42, 24))
 	flash(layer, Theme.gold)
 	rays(scene, Theme.gold, 900)
 	local badge = Ui.tile(scene, "rebirth", Theme.violet, { Size = UDim2.fromOffset(150, 150), Position = UDim2.fromScale(0.5, 0.28), AnchorPoint = Vector2.new(0.5, 0.5), ZIndex = 3 })
@@ -253,29 +253,12 @@ function Effects.rebirth(data)
 		Ui.title(scene, text, size, { Size = UDim2.new(1, 0, 0, size + 10), Position = UDim2.fromOffset(0, y), TextColor3 = color, TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 4, TextWrapped = true })
 	end
 	line("REBIRTH " .. data.rebirth, 62, 262, Theme.white)
-	line(if data.newFloor then "Un nouvel étage apparaît sur ta base !" elseif data.rebirth <= 12 then "Une nouvelle place s'ouvre dans ta base !" else "Tes multiplicateurs augmentent encore !", 26, 344, Theme.gold)
+	line(if data.rebirth <= 12 then "Ta base s'agrandit, avec une place de plus !" else "Tes multiplicateurs augmentent encore !", 26, 344, Theme.gold)
 	line("Récompense : " .. data.reward, 22, 392, Theme.cloud)
 	Sounds.play("Reveal")
 	Sounds.play("Boom")
 	local actions = Ui.frame(scene, { Size = UDim2.fromOffset(240, 62), Position = UDim2.new(0.5, 0, 1, -110), AnchorPoint = Vector2.new(0.5, 0), ZIndex = 4 })
 	Ui.button(actions, { text = "Voir ma base", style = "gold", size = UDim2.fromOffset(240, 62), textSize = 25, onClick = close })
-end
-
--- Voile de nuages pendant un voyage.
-function Effects.travel(name)
-	local layer = Ui.frame(gui, { Name = "Travel", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Theme.cloud, BackgroundTransparency = 0, ZIndex = 90 })
-	Ui.title(layer, name, 46, { Size = UDim2.fromScale(1, 1), TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 91 })
-	Sounds.play("Whoosh")
-	task.delay(0.7, function()
-		for _, child in ipairs(layer:GetChildren()) do
-			if child:IsA("TextLabel") then
-				Ui.tween(child, 0.4, { TextTransparency = 1 })
-			end
-		end
-		Ui.tween(layer, 0.5, { BackgroundTransparency = 1 })
-		task.wait(0.55)
-		layer:Destroy()
-	end)
 end
 
 -- Grande annonce d'un admin.

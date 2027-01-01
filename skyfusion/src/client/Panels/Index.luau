@@ -36,7 +36,7 @@ return {
 	id = "Index",
 	title = "Index",
 	icon = "book",
-	color = Color3.fromHex("18B87A"),
+	color = Theme.mint,
 	build = function(body)
 		local filter, selected = "Common", nil
 		local paint
@@ -55,19 +55,19 @@ return {
 			end })
 		end
 
-		local total = Ui.title(body, "", 26, { Size = UDim2.fromOffset(480, 32), Position = UDim2.fromOffset(186, 0), TextColor3 = Theme.white })
+		local total = Ui.title(body, "", 26, { Size = UDim2.fromOffset(480, 32), Position = UDim2.fromOffset(186, 0) })
 		local scroll = Ui.scroll(body, { Name = "Grid", Size = UDim2.fromOffset(486, 388), Position = UDim2.fromOffset(182, 36) })
 		Ui.new("UIPadding", { Parent = scroll, PaddingTop = UDim.new(0, 5), PaddingLeft = UDim.new(0, 5), PaddingBottom = UDim.new(0, 8) })
 		Ui.grid(scroll, 108, 128, 9)
 
-		local footer = Ui.frame(body, { Name = "Collection", Size = UDim2.fromOffset(484, 82), Position = UDim2.fromOffset(184, 432), BackgroundColor3 = Theme.white, Corner = 18, Stroke = { Theme.line, 3 } })
+		local footer = Ui.frame(body, { Name = "Collection", Size = UDim2.fromOffset(484, 82), Position = UDim2.fromOffset(184, 432), BackgroundColor3 = Theme.card, Corner = 18, Stroke = { Theme.line, 3 } })
 		local setBar = Ui.bar(footer, { Size = UDim2.fromOffset(290, 26), Position = UDim2.fromOffset(14, 12), TextSize = 17 }, Theme.mint)
 		local rewardText = Ui.text(footer, "", 13, { Size = UDim2.fromOffset(296, 34), Position = UDim2.fromOffset(14, 43), TextWrapped = true })
 		local claim = Ui.button(footer, { text = "", style = "gold", size = UDim2.fromOffset(154, 56), position = UDim2.new(1, -12, 0.5, 0), anchor = Vector2.new(1, 0.5), textSize = 18, onClick = function()
 			Net.call("ClaimCollection", filter)
 		end })
 
-		local detail = Ui.frame(body, { Name = "Detail", Size = UDim2.fromOffset(270, 510), Position = UDim2.fromOffset(686, 3), BackgroundColor3 = Theme.white, Corner = 22, Stroke = { Theme.line, 3 } })
+		local detail = Ui.frame(body, { Name = "Detail", Size = UDim2.fromOffset(270, 510), Position = UDim2.fromOffset(686, 3), BackgroundColor3 = Theme.card, Corner = 22, Stroke = { Theme.line, 3 } })
 		local plate = Ui.frame(detail, { Size = UDim2.new(1, 0, 0, 210), Corner = 22, BackgroundColor3 = Theme.sky })
 		local name = Ui.title(detail, "", 25, { Size = UDim2.new(1, -12, 0, 34), Position = UDim2.fromOffset(6, 192), TextColor3 = Theme.white, TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 5 })
 		local rarityText = Ui.title(detail, "", 20, { Size = UDim2.new(1, -12, 0, 26), Position = UDim2.fromOffset(6, 230), TextXAlignment = Enum.TextXAlignment.Center })

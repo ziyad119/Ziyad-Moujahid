@@ -144,18 +144,34 @@ Notifier.show("Il te manque $1.2K pour cet achat.", "error")
 shot("accueil")
 
 -- ===== Tous les boutons de l'écran =====
+local places = { Fusion = true, Codes = true, Leaderboards = true } -- ouverts depuis leur bâtiment
+local function button(id)
+	local item = hud.Menu:FindFirstChild(id) or (hud:FindFirstChild("Side") and hud.Side:FindFirstChild(id))
+	return item and item.Hit
+end
 local function menu(id)
-	return (hud.Menu:FindFirstChild(id) or hud.Side[id]).Hit
+	if places[id] then
+		check("pas de bouton en trop : " .. id, button(id) == nil)
+		return id
+	end
+	return button(id)
+end
+local function toggle(target)
+	if type(target) == "string" then
+		App.toggle(target)
+	else
+		client.click(target)
+	end
 end
 check("bouton admin visible pour le propriétaire", visible(menu("Admin")))
 local ids = { "Shop", "Creatures", "Index", "Admin", "Fusion", "Rebirth", "Decoration", "Leaderboards", "Codes", "Missions", "Rewards", "Settings" }
 for _, id in ipairs(ids) do
-	client.click(menu(id))
+	toggle(menu(id))
 	wait(3)
 	local panel = gui:FindFirstChild("Panel_" .. id)
 	check("le bouton ouvre " .. id, App.current == id and panel ~= nil and panel.Visible)
 	healthy("ouverture de " .. id)
-	client.click(menu(id))
+	toggle(menu(id))
 	wait(1)
 	check("le bouton referme " .. id, App.current == nil)
 end
@@ -227,7 +243,7 @@ App.close()
 wait(1)
 
 -- ===== Créatures =====
-client.click(menu("Creatures"))
+toggle(menu("Creatures"))
 wait(2)
 local creatures = body("Creatures")
 press(creatures, "Placer les meilleures")
@@ -265,7 +281,7 @@ for uid in pairs(State.creatures) do
 		wait(3)
 	end
 end
-client.click(menu("Fusion"))
+toggle(menu("Fusion"))
 wait(2)
 local fusion = body("Fusion")
 -- Trois créatures identiques suffisent pour tester la réaction ordinaire.
@@ -307,7 +323,7 @@ wait(1)
 Economy.addTraining(player, 1e9)
 
 wait(2)
-client.click(menu("Rebirth"))
+toggle(menu("Rebirth"))
 wait(2)
 shot("rebirth")
 client.click(find(body("Rebirth"), "Lancer le Rebirth 1"))
@@ -328,7 +344,7 @@ for _, def in ipairs(env.require(game:GetService("ReplicatedStorage").SkyFusion.
 end
 Creature.give(player, id, "Normal", 1)
 wait(3)
-client.click(menu("Decoration"))
+toggle(menu("Decoration"))
 wait(3)
 shot("deco")
 local deco = body("Decoration")
@@ -348,7 +364,7 @@ App.close()
 wait(1)
 
 -- ===== Codes =====
-client.click(menu("Codes"))
+toggle(menu("Codes"))
 wait(2)
 local box = body("Codes"):FindFirstChild("CodeBox", true)
 box.Text = "mauvais"
@@ -366,7 +382,7 @@ App.close()
 wait(1)
 
 -- ===== Missions et récompenses =====
-client.click(menu("Missions"))
+toggle(menu("Missions"))
 wait(2)
 shot("missions")
 press(body("Missions"), "Succès")
@@ -376,7 +392,7 @@ check("succès récupéré", client.last == "ClaimAchievement" and client.answer
 press(body("Missions"), "De la semaine")
 press(body("Missions"), "Du jour")
 App.close()
-client.click(menu("Rewards"))
+toggle(menu("Rewards"))
 wait(2)
 press(body("Rewards"), "Temps de jeu")
 shot("temps")
@@ -386,7 +402,7 @@ App.close()
 wait(1)
 
 -- ===== Index =====
-client.click(menu("Index"))
+toggle(menu("Index"))
 wait(2)
 shot("index")
 press(body("Index"), "Brainrots")
@@ -404,7 +420,7 @@ wait(1)
 -- ===== Codes à rareté dans la boutique =====
 local Codes = env.require(services.CodeService)
 local PromoCodes = env.require(game:GetService("ReplicatedStorage").SkyFusion.Config.PromoCodes)
-client.click(menu("Shop"))
+toggle(menu("Shop"))
 wait(1)
 press(body("Shop"), "Codes")
 local shopBox = body("Shop"):FindFirstChild("CodeBox", true)
@@ -417,7 +433,7 @@ App.close()
 wait(1)
 
 -- ===== Panneau admin =====
-client.click(menu("Admin"))
+toggle(menu("Admin"))
 wait(3)
 local panel = body("Admin")
 press(panel, "Joueur101")
@@ -477,9 +493,41 @@ wait(190)
 check("barre du boss retirée", not hud.Boss.Visible and not hud.Fight.Visible)
 healthy("boss")
 
--- ===== Classements, paramètres, voyage =====
+-- ===== Créatures sauvages =====
+local Mob = env.require(services.MobService)
+local Zones = env.require(game:GetService("ReplicatedStorage").SkyFusion.Config.Zones)
+local wildNumber, wildMob
+for number, mob in pairs(Mob.list()) do
+	if mob.zone.id == "plaine" then
+		wildNumber, wildMob = number, mob
+		break
+	end
+end
+player.Character.HumanoidRootPart.CFrame = roblox.CFrame.new(wildMob.home)
+wait(2)
+check("niveau affiché", hud.Zone.Visible)
+local wildHp = wildMob.hp
+env.signalOf(game:GetService("ProximityPromptService"), "PromptTriggered"):Fire(wildMob.model:FindFirstChildWhichIsA("ProximityPrompt", true), player)
+wait(1)
+check("la créature perd de la vie", client.last == "HitMob" and (wildMob.hp < wildHp or Mob.list()[wildNumber] == nil))
+local Animator = env.require(Client.Lib.CreatureAnimator)
+local roam = { center = roblox.CFrame.new(100, 0, 50), size = roblox.Vector3.new(40, 0, 20), seed = 12, offset = 0.3 }
+local walked, far = 0, 0
+local previous = Animator.stroll(roam, 2, 0).Position
+for second = 1, 600 do
+	local here = Animator.stroll(roam, 2, second / 2).Position
+	walked += (here - previous).Magnitude
+	far = math.max(far, math.abs(here.X - 100) - 20, math.abs(here.Z - 50) - 10, (here - previous).Magnitude - 12)
+	previous = here
+end
+check("la créature marche vraiment", walked > 200, walked)
+check("elle reste dans sa zone, sans sauter", far < 0.01, far)
+shot("combat")
+healthy("combat")
+
+-- ===== Classements, paramètres, retour à la base =====
 wait(200)
-client.click(menu("Leaderboards"))
+toggle(menu("Leaderboards"))
 wait(3)
 check("classement rempli", #State.boards.income >= 1)
 shot("classements")
@@ -487,7 +535,7 @@ for _, name in ipairs({ "Force", "Fortune", "Rebirths", "Revenus" }) do
 	press(body("Leaderboards"), name)
 end
 healthy("classements")
-client.click(menu("Settings"))
+toggle(menu("Settings"))
 wait(2)
 shot("parametres")
 for _, item in ipairs(body("Settings"):GetDescendants()) do
@@ -502,13 +550,10 @@ end
 healthy("paramètres")
 App.close()
 wait(1)
-press(hud.Quick, "Îles")
-shot("iles")
-press(body("Travel"), "Voyager")
-check("voyage", client.last == "Travel" and client.answer.ok, client.answer.message)
+check("plus de bouton Îles", find(hud.Quick, "Îles") == nil)
 press(hud.Quick, "Ma base")
 check("retour à la base", client.last == "GoHome" and client.answer.ok, client.answer.message)
-healthy("voyage")
+healthy("retour à la base")
 
 -- ===== Bornes de la carte =====
 local prompts = 0

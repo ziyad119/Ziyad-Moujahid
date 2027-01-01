@@ -1,6 +1,6 @@
 --[[
 	WorldService : tout ce qui se passe dans le monde.
-	Machines de puissance, cristaux, coffres, portails, téléportations, apparence et vitesse du personnage.
+	Machines de puissance, cristaux, coffres, portes des niveaux, apparence et vitesse du personnage.
 	Les positions sont toujours lues côté serveur.
 ]]
 local CollectionService = game:GetService("CollectionService")
@@ -52,9 +52,9 @@ local function trainPlayers(seconds)
 		local root = rootOf(entry.player)
 		if root then
 			for _, machine in ipairs(machines) do
+				local config = machine.config
 				local offset = root.CFrame.Position - machine.position
-				if Vector2.new(offset.X, offset.Z).Magnitude <= Zones.MachineRadius and offset.Y > -3 and offset.Y < 14 then
-					local config = machine.config
+				if Vector2.new(offset.X, offset.Z).Magnitude <= config.radius and offset.Y > -3 and offset.Y < 14 then
 					if S.EconomyService.values(entry.player).power < config.power then
 						if os.clock() - (lastWarning[entry.player] or 0) > 6 then
 							lastWarning[entry.player] = os.clock()
@@ -73,10 +73,23 @@ local function trainPlayers(seconds)
 	end
 end
 
--- ===== Cristaux, coffres, portails =====
+-- Un joueur pas encore assez fort est ramené devant la porte du niveau.
+function WorldService.guardZones()
+	for _, entry in ipairs(S.DataService.loaded()) do
+		local player = entry.player
+		local root = rootOf(player)
+		local zone = root and Zones.at(root.CFrame.Position)
+		if zone and S.EconomyService.values(player).power < zone.power then
+			teleport(player, arrivals[zone.id])
+			S.StateService.notify(player, "Niveau " .. zone.level .. " : il faut " .. NumberFormat.short(zone.power) .. " de force. Entraîne-toi encore !", "error")
+		end
+	end
+end
+
+-- ===== Cristaux et coffres =====
 local function harvest(player, _, model)
 	local id = model:GetAttribute("CrystalId")
-	local island = Zones.ById[model:GetAttribute("Island")]
+	local zone = Zones.ById[model:GetAttribute("Island")]
 	if not near(player, model:GetPivot().Position, Zones.Crystal.distance) then
 		return
 	end
@@ -88,48 +101,31 @@ local function harvest(player, _, model)
 		return
 	end
 	cooldowns[id] = now + Zones.Crystal.cooldown
-	local mult = (island.crystalMult or 1) * S.EventService.mult("crystals")
+	local mult = (zone.crystalMult or 1) * S.EventService.mult("crystals")
 	local amount = math.floor(math.max(Zones.Crystal.min, S.EconomyService.values(player).income * Zones.Crystal.incomeSeconds) * mult)
 	S.EconomyService.addMoney(player, amount)
 	S.QuestService.track(player, "crystals", 1)
 	S.StateService.effect(player, "Crystal", { id = id, amount = amount, cooldown = Zones.Crystal.cooldown })
 end
 
-local function openChest(player, data, islandId, part)
-	local island = Zones.ById[islandId]
-	if not island or not island.chestReward or not near(player, part.CFrame.Position, 18) then
+local function openChest(player, data, zoneId, part)
+	local zone = Zones.ById[zoneId]
+	if not zone or not zone.chestReward or not near(player, part.CFrame.Position, 18) then
 		return
 	end
-	if S.EconomyService.values(player).power < island.power then
-		S.StateService.notify(player, "Il faut " .. NumberFormat.short(island.power) .. " de force pour ce coffre.", "error")
+	if S.EconomyService.values(player).power < zone.power then
+		S.StateService.notify(player, "Il faut " .. NumberFormat.short(zone.power) .. " de force pour ce coffre.", "error")
 		return
 	end
 	local now = os.time()
-	local readyAt = data.chests[islandId] or 0
+	local readyAt = data.chests[zoneId] or 0
 	if readyAt > now then
 		S.StateService.notify(player, "Ce coffre se remplit encore : " .. NumberFormat.time(readyAt - now) .. ".", "error")
 		return
 	end
-	data.chests[islandId] = now + island.chestSeconds
+	data.chests[zoneId] = now + zone.chestSeconds
 	S.QuestService.track(player, "chests", 1)
-	S.StateService.notify(player, "Coffre ouvert : " .. S.RewardService.grant(player, island.chestReward), "reward")
-end
-
-local function travel(player, islandId)
-	local island = Zones.ById[islandId]
-	local target = arrivals[islandId]
-	if not island or not target then
-		return false, "Destination inconnue."
-	end
-	local power = S.EconomyService.values(player).power
-	if power < island.power then
-		return false, island.name .. " demande " .. NumberFormat.short(island.power) .. " de force (tu en as " .. NumberFormat.short(power) .. ")."
-	end
-	if not teleport(player, target) then
-		return false, "Ton personnage n'est pas prêt."
-	end
-	S.StateService.effect(player, "Travel", { name = island.name })
-	return true
+	S.StateService.notify(player, "Coffre ouvert : " .. S.RewardService.grant(player, zone.chestReward), "reward")
 end
 
 -- ===== Personnage =====
@@ -238,16 +234,8 @@ local function onPrompt(prompt, player)
 	if not data or not S.SecurityService.allow(player, "prompt", 4, 8) then
 		return
 	end
-	local portal = prompt:GetAttribute("Portal")
 	local chest = prompt:GetAttribute("Chest")
-	if portal then
-		if near(player, prompt.Parent.CFrame.Position, 24) then
-			local ok, message = travel(player, portal)
-			if not ok then
-				S.StateService.notify(player, message, "error")
-			end
-		end
-	elseif chest then
+	if chest then
 		openChest(player, data, chest, prompt.Parent)
 	elseif prompt:GetAttribute("Crystal") then
 		harvest(player, data, prompt.Parent.Parent)
@@ -266,13 +254,9 @@ function WorldService.Init(services)
 		arrivals[part:GetAttribute("Arrival")] = part.CFrame
 	end
 	ProximityPromptService.PromptTriggered:Connect(onPrompt)
-	local Check = S.SecurityService.Check
 	S.SecurityService.handle("GoHome", { rate = 0.3, burst = 2 }, function(player)
 		local target = S.BaseService.spawnCFrame(player)
 		return target ~= nil and teleport(player, target), nil
-	end)
-	S.SecurityService.handle("Travel", { rate = 0.5, burst = 2, args = { Check.text(20) } }, function(player, _, islandId)
-		return travel(player, islandId)
 	end)
 end
 
@@ -289,6 +273,7 @@ function WorldService.Start()
 	while true do
 		local elapsed = task.wait(1)
 		trainPlayers(math.min(elapsed or 1, 3))
+		WorldService.guardZones()
 	end
 end
 

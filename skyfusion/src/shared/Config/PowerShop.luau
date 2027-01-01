@@ -35,8 +35,8 @@ PowerShop.List = {
 	{ id = "head1", kind = "equipment", slot = "head", name = "Halo d'apprenti", icon = "halo", price = 15_000, power = 90, percent = 5, color = Color3.fromRGB(255, 226, 120), desc = "Un anneau de lumière au-dessus de la tête." },
 	{ id = "head2", kind = "equipment", slot = "head", name = "Couronne du ciel", icon = "crown", price = 300_000_000, power = 250_000, percent = 30, rebirth = 4, color = Color3.fromRGB(255, 200, 44), desc = "Réservée aux grands propriétaires." },
 
-	{ id = "autoCollect", kind = "permanent", name = "Collecteur automatique", icon = "magnet", price = 150_000, desc = "Vide la réserve du collecteur toutes les 30 secondes." },
-	{ id = "bigReserve", kind = "permanent", name = "Réserve XXL", icon = "chest", price = 1_200_000, desc = "Double la capacité de la réserve." },
+	{ id = "autoCollect", kind = "permanent", name = "Aimant à pièces", icon = "magnet", price = 150_000, desc = "+15 % de SkyCoins par seconde." },
+	{ id = "bigReserve", kind = "permanent", name = "Coffre-fort", icon = "chest", price = 1_200_000, desc = "Compte 8 h d'absence au lieu de 4 h." },
 	{ id = "offline", kind = "permanent", name = "Veilleuse", icon = "moon", price = 8_000_000, rebirth = 1, desc = "Double les gains quand tu es hors ligne." },
 	{ id = "boots", kind = "permanent", name = "Bottes-comètes", icon = "boot", price = 35_000, desc = "+40 % de vitesse de déplacement." },
 	{ id = "coach", kind = "permanent", name = "Coach cosmique", icon = "power", price = 20_000_000, rebirth = 2, desc = "Double la force gagnée sur les machines." },

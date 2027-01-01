@@ -13,9 +13,9 @@ end
 
 Decorations.Categories = {
 	{ id = "floor", name = "Sols" },
-	{ id = "wall", name = "Murs" },
-	{ id = "stairs", name = "Escaliers" },
-	{ id = "platform", name = "Plateformes" },
+	{ id = "wall", name = "Poteaux" },
+	{ id = "stairs", name = "Allée" },
+	{ id = "platform", name = "Bordures" },
 	{ id = "trim", name = "Couleurs" },
 	{ id = "light", name = "Lumières" },
 	{ id = "statue", name = "Statues" },
@@ -120,9 +120,9 @@ Decorations.Options = {
 		{ id = "stairs_light", name = "Lumière", price = 6_000_000, value = { rgb("FFF3B0"), M.Neon } },
 	},
 	platform = {
-		{ id = "platform_gold", name = "Socles dorés", price = 150_000, value = { rgb("FFC93C"), M.Foil } },
-		{ id = "platform_ice", name = "Socles de glace", price = 150_000, value = { rgb("8FDCFF"), M.Ice } },
-		{ id = "platform_void", name = "Socles du vide", price = 9_000_000, value = { rgb("0A0814"), M.SmoothPlastic } },
+		{ id = "platform_gold", name = "Bordures dorées", price = 150_000, value = { rgb("FFC93C"), M.Foil } },
+		{ id = "platform_ice", name = "Bordures de glace", price = 150_000, value = { rgb("8FDCFF"), M.Ice } },
+		{ id = "platform_void", name = "Bordures du vide", price = 9_000_000, value = { rgb("0A0814"), M.SmoothPlastic } },
 	},
 	trim = {
 		{ id = "trim_red", name = "Rouge vif", price = 8_000, value = { rgb("FF3B4E"), M.Neon } },

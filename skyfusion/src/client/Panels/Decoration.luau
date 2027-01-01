@@ -50,7 +50,7 @@ return {
 		end
 
 		local function themeCard(order, theme)
-			local card = Ui.frame(scroll, { Name = theme.id, LayoutOrder = order, BackgroundColor3 = Theme.white, Corner = 20 })
+			local card = Ui.frame(scroll, { Name = theme.id, LayoutOrder = order, BackgroundColor3 = Theme.card, Corner = 20 })
 			local stroke = Ui.new("UIStroke", { Parent = card, Color = Theme.line, Thickness = 3 })
 			miniature(card, theme, 12, 23)
 			Ui.title(card, theme.name, 15.5, { Size = UDim2.fromOffset(224, 24), Position = UDim2.fromOffset(134, 10) })
@@ -82,7 +82,7 @@ return {
 
 		local function optionCard(order, category, option)
 			local id = if option then option.id else "theme"
-			local card = Ui.frame(scroll, { Name = id, LayoutOrder = order, BackgroundColor3 = Theme.white, Corner = 20 })
+			local card = Ui.frame(scroll, { Name = id, LayoutOrder = order, BackgroundColor3 = Theme.card, Corner = 20 })
 			local stroke = Ui.new("UIStroke", { Parent = card, Color = Theme.line, Thickness = 3 })
 			local color = Theme.sky
 			if option and type(option.value) == "table" then

@@ -21,14 +21,13 @@ local function rebirth(player, data, expected)
 	elseif not S.EconomyService.spend(player, cost) then
 		return false, S.EconomyService.missing(data, cost)
 	end
-	local floorsBefore = Rebirths.floors(data.rebirths)
 	data.money = math.floor(data.money * Rebirths.KeepMoneyRate)
 	data.rebirths = target
 	S.QuestService.track(player, "rebirths", 1)
-	S.BaseService.updateFloors(player, true)
+	S.BaseService.updateSize(player, true)
 	S.EconomyService.recalculate(player)
 	local text = S.RewardService.grant(player, Rebirths.reward(target))
-	S.StateService.effect(player, "Rebirth", { rebirth = target, newFloor = Rebirths.floors(target) > floorsBefore, reward = text })
+	S.StateService.effect(player, "Rebirth", { rebirth = target, reward = text })
 	S.StateService.notifyAll(player.DisplayName .. " atteint le Rebirth " .. target .. " !", "event")
 	return true, "Rebirth " .. target .. " ! Récompense : " .. text
 end
@@ -42,7 +41,7 @@ function RebirthService.set(player, amount)
 			data.slots[slot] = nil
 		end
 	end
-	S.BaseService.updateFloors(player, true)
+	S.BaseService.updateSize(player, true)
 	S.BaseService.refreshAll(player)
 	S.StateService.dirty(player, "slots")
 	S.EconomyService.recalculate(player)

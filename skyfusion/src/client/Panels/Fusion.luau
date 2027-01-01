@@ -70,7 +70,7 @@ return {
 			onPick = toggle,
 		})
 
-		local right = Ui.frame(lab, { Name = "Result", Size = UDim2.fromOffset(452, 458), Position = UDim2.fromOffset(508, 0), BackgroundColor3 = Theme.white, Corner = 22, Stroke = { Theme.line, 2 } })
+		local right = Ui.frame(lab, { Name = "Result", Size = UDim2.fromOffset(452, 458), Position = UDim2.fromOffset(508, 0), BackgroundColor3 = Theme.card, Corner = 22, Stroke = { Theme.line, 2 } })
 		local row = Ui.frame(right, { Size = UDim2.fromOffset(428, 124), Position = UDim2.fromOffset(12, 12) })
 		Ui.grid(row, 101, 122, 8)
 		local cards = {}

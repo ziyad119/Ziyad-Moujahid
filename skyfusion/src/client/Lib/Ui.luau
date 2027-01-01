@@ -19,7 +19,7 @@ local shortcuts = {
 	Stroke = function(object, value)
 		local stroke = Instance.new("UIStroke")
 		stroke.Color = value[1]
-		stroke.Thickness = if value.text then value[2] or 2 else math.max(3, value[2] or 3)
+		stroke.Thickness = if value.text then value[2] or 2 else value[2] or 2
 		stroke.Transparency = value[3] or 0
 		stroke.ApplyStrokeMode = if value.text then Enum.ApplyStrokeMode.Contextual else Enum.ApplyStrokeMode.Border
 		stroke.Parent = object
@@ -215,7 +215,7 @@ function Ui.button(parent, options)
 		LayoutOrder = options.order or 0,
 		BackgroundColor3 = style[2],
 		Corner = radius,
-		Stroke = { Theme.ink, 3 },
+		Stroke = { Theme.ink, 2 },
 		ZIndex = options.z or 1,
 	})
 	local face = Ui.new("TextButton", {
@@ -227,7 +227,6 @@ function Ui.button(parent, options)
 		Text = "",
 		Corner = radius,
 	})
-	local shine = Ui.frame(face, { Size = UDim2.fromScale(1, 0.46), BackgroundColor3 = Theme.white, BackgroundTransparency = 0.8, Corner = radius })
 	local label, outline
 	local content = Ui.frame(face, { Size = UDim2.fromScale(1, 1) })
 	if options.icon then
@@ -255,17 +254,17 @@ function Ui.button(parent, options)
 		end
 	end
 
-	local button = { root = root, face = face, label = label, enabled = true }
+	local button = { root = root, face = face, label = label, enabled = true, color = style[1] }
 	local function press(offset)
 		Ui.tween(face, 0.07, { Position = UDim2.fromOffset(0, offset) })
 	end
 	face.MouseEnter:Connect(function()
 		if button.enabled then
-			Ui.tween(shine, 0.15, { BackgroundTransparency = 0.6 })
+			face.BackgroundColor3 = button.color:Lerp(Theme.white, 0.16)
 		end
 	end)
 	face.MouseLeave:Connect(function()
-		Ui.tween(shine, 0.15, { BackgroundTransparency = 0.8 })
+		face.BackgroundColor3 = button.color
 		press(0)
 	end)
 	face.MouseButton1Down:Connect(function()
@@ -296,6 +295,7 @@ function Ui.button(parent, options)
 		local new = Theme.button[name]
 		root.BackgroundColor3 = new[2]
 		face.BackgroundColor3 = new[1]
+		button.color = new[1]
 		if label then
 			label.TextColor3 = new[3]
 			outline.Thickness = if new[3] == Theme.white then outline:GetAttribute("Full") else 0
@@ -356,7 +356,7 @@ end
 function Ui.bar(parent, props, color)
 	props.BackgroundColor3 = props.BackgroundColor3 or Theme.track
 	props.Corner = 12
-	props.Stroke = { Theme.ink, 3 }
+	props.Stroke = { Theme.ink, 2 }
 	local textSize = props.TextSize or 15
 	props.TextSize = nil
 	color = color or Theme.mint
@@ -378,7 +378,7 @@ function Ui.chip(parent, text, color, props)
 	props.BackgroundColor3 = color
 	props.BackgroundTransparency = 0
 	props.Corner = 14
-	props.Stroke = { Theme.ink, 3 }
+	props.Stroke = { Theme.ink, 2 }
 	props.FontFace = Theme.strong
 	props.TextColor3 = props.TextColor3 or (if luminance > 0.55 then Theme.ink else Theme.white)
 	props.TextXAlignment = Enum.TextXAlignment.Center
@@ -396,7 +396,7 @@ end
 function Ui.tile(parent, icon, color, props)
 	props.BackgroundColor3 = color
 	props.Corner = props.Corner or UDim.new(0.14, 0)
-	props.Stroke = { Theme.ink, 3 }
+	props.Stroke = { Theme.ink, 2 }
 	local tile = Ui.frame(parent, props)
 	Ui.icon(tile, icon, { Size = UDim2.fromScale(0.78, 0.78), Position = UDim2.fromScale(0.5, 0.5), AnchorPoint = Vector2.new(0.5, 0.5), shade = color:Lerp(Theme.ink, 0.45) })
 	return tile

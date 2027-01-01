@@ -1,6 +1,6 @@
 --[[
 	Missions, succès, récompenses de connexion, de temps de jeu et de collection.
-	Statistiques suivies : blocksOpened, fusions, levelUps, crystals, machineSeconds, upgrades, earned, playSeconds, rebirths, chests, placed
+	Statistiques suivies : blocksOpened, fusions, levelUps, crystals, machineSeconds, upgrades, earned, mobs, playSeconds, rebirths, chests, placed
 	Récompenses : voir RewardService.grant
 ]]
 local Quests = {}
@@ -13,7 +13,8 @@ Quests.Daily = {
 	{ id = "d_fusion", stat = "fusions", goal = 3, text = "Faire 3 fusions", reward = { { type = "block", id = "Rare", amount = 2 } } },
 	{ id = "d_level", stat = "levelUps", goal = 10, text = "Améliorer des créatures 10 fois", reward = { { type = "income", seconds = 240, min = 800 } } },
 	{ id = "d_crystal", stat = "crystals", goal = 20, text = "Récolter 20 cristaux", reward = { { type = "block", id = "Epic", amount = 1 } } },
-	{ id = "d_machine", stat = "machineSeconds", goal = 180, text = "T'entraîner 3 minutes sur une machine", reward = { { type = "boost", kind = "power", mult = 2, seconds = 600 } } },
+	{ id = "d_machine", stat = "machineSeconds", goal = 180, text = "T'entraîner 3 minutes", reward = { { type = "boost", kind = "power", mult = 2, seconds = 600 } } },
+	{ id = "d_mobs", stat = "mobs", goal = 15, text = "Battre 15 créatures sauvages", reward = { { type = "block", id = "Rare", amount = 2 } } },
 	{ id = "d_upgrade", stat = "upgrades", goal = 5, text = "Acheter 5 améliorations", reward = { { type = "income", seconds = 300, min = 1_000 } } },
 	{ id = "d_play", stat = "playSeconds", goal = 1_200, text = "Jouer 20 minutes", reward = { { type = "boost", kind = "income", mult = 2, seconds = 600 } } },
 }
@@ -34,6 +35,7 @@ Quests.Achievements = {
 	{ id = "a_rebirth", stat = "rebirths", name = "Renaissance", text = "Rebirths effectués", goals = { 1, 3, 7, 12, 25 } },
 	{ id = "a_crystal", stat = "crystals", name = "Mineur céleste", text = "Cristaux récoltés", goals = { 25, 250, 1_000, 5_000 } },
 	{ id = "a_level", stat = "levelUps", name = "Dresseur", text = "Niveaux gagnés par tes créatures", goals = { 20, 200, 1_000 } },
+	{ id = "a_mobs", stat = "mobs", name = "Chasseur", text = "Créatures sauvages battues", goals = { 10, 100, 1_000, 5_000 } },
 	{ id = "a_play", stat = "playSeconds", name = "Habitant des nuages", text = "Temps de jeu (secondes)", goals = { 3_600, 18_000, 86_400, 360_000 } },
 }
 Quests.AchievementRewards = {

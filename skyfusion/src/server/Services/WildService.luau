@@ -59,9 +59,10 @@ function WildService.spawn(id, variant)
 	end
 	local def = Creatures.ById[id]
 	local model = CreatureFactory.build(id, variant, { scale = 1.3 })
-	local angle, radius = rng:NextNumber(0, math.pi * 2), rng:NextNumber(30, 66)
+	local angle, radius = rng:NextNumber(0, math.pi * 2), rng:NextNumber(52, 88)
 	local position = Vector3.new(math.cos(angle) * radius, 0.7, math.sin(angle) * radius)
 	model:PivotTo(CFrame.new(position) * CFrame.Angles(0, rng:NextNumber(0, math.pi * 2), 0))
+	S.BaseService.roam(model, CFrame.new(position), Vector3.new(26, 0, 26))
 	label(model, def, variant)
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.ActionText = "Attraper"
@@ -89,7 +90,7 @@ local function onPrompt(prompt, player)
 	local model = prompt.Parent and prompt.Parent.Parent
 	local item = model and active[model]
 	local data = S.DataService.get(player)
-	if not item or not data or not S.WorldService.near(player, model:GetPivot().Position, 22) then
+	if not item or not data or not S.WorldService.near(player, model:GetPivot().Position, 34) then
 		return
 	elseif not S.CreatureService.hasRoom(data, 1) then
 		S.StateService.notify(player, "Ton inventaire est plein.", "error")

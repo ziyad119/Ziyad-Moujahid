@@ -10,15 +10,15 @@ local Net = require(script.Parent.Net)
 local Theme = Ui.Theme
 
 return function(page)
-	local left = Ui.frame(page, { Size = UDim2.fromOffset(430, 440), Position = UDim2.fromOffset(4, 6), BackgroundColor3 = Theme.gold, Corner = 24, Stroke = { Theme.line, 3 } })
-	Ui.icon(left, "ticket", { Size = UDim2.fromOffset(150, 150), Position = UDim2.new(0.5, 0, 0, -4), AnchorPoint = Vector2.new(0.5, 0), Rotation = -10, accent = Theme.pink })
-	Ui.title(left, "T'as un code ?", 36, { Size = UDim2.new(1, 0, 0, 44), Position = UDim2.fromOffset(0, 142), TextColor3 = Theme.white, TextXAlignment = Enum.TextXAlignment.Center })
+	local left = Ui.frame(page, { Size = UDim2.fromOffset(400, 446), Position = UDim2.fromOffset(4, 4), BackgroundColor3 = Theme.card, Corner = 20, Stroke = { Theme.line, 2 } })
+	Ui.icon(left, "gift", { Size = UDim2.fromOffset(104, 104), Position = UDim2.new(0.5, 0, 0, 20), AnchorPoint = Vector2.new(0.5, 0), main = Theme.pink, shade = Theme.pinkDark, accent = Theme.gold })
+	Ui.title(left, "Tu as un code ?", 30, { Size = UDim2.new(1, 0, 0, 40), Position = UDim2.fromOffset(0, 138), TextXAlignment = Enum.TextXAlignment.Center })
 	local box = Ui.new("TextBox", {
-		Parent = left, Name = "CodeBox", Size = UDim2.fromOffset(390, 66), Position = UDim2.new(0.5, 0, 0, 198), AnchorPoint = Vector2.new(0.5, 0),
-		BackgroundColor3 = Theme.white, Text = "", PlaceholderText = "ÉCRIS-LE ICI", PlaceholderColor3 = Theme.grayDark, TextColor3 = Theme.ink,
-		FontFace = Theme.title, TextSize = 27, ClearTextOnFocus = false, Corner = 18, Stroke = { Theme.ink, 4 },
+		Parent = left, Name = "CodeBox", Size = UDim2.fromOffset(352, 64), Position = UDim2.new(0.5, 0, 0, 198), AnchorPoint = Vector2.new(0.5, 0),
+		BackgroundColor3 = Theme.white, Text = "", PlaceholderText = "Écris-le ici", PlaceholderColor3 = Theme.grayDark, TextColor3 = Theme.ink,
+		FontFace = Theme.title, TextSize = 27, ClearTextOnFocus = false, Corner = 14, Stroke = { Theme.line, 3 },
 	})
-	local message = Ui.text(left, "1 code = 1 fois", 18, { Size = UDim2.new(1, -30, 0, 60), Position = UDim2.fromOffset(15, 272), TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Center })
+	local message = Ui.text(left, "Chaque code marche une seule fois.", 18, { Size = UDim2.new(1, -30, 0, 60), Position = UDim2.fromOffset(15, 272), TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Center })
 	local function submit()
 		local text = string.sub(box.Text, 1, 30)
 		if text == "" then
@@ -36,22 +36,26 @@ return function(page)
 			end
 		end
 	end
-	Ui.button(left, { text = "Valider", style = "mint", size = UDim2.fromOffset(390, 76), position = UDim2.new(0.5, 0, 0, 344), anchor = Vector2.new(0.5, 0), textSize = 36, onClick = submit })
+	Ui.button(left, { text = "Valider", style = "mint", size = UDim2.fromOffset(352, 68), position = UDim2.new(0.5, 0, 0, 352), anchor = Vector2.new(0.5, 0), textSize = 30, onClick = submit })
 	box.FocusLost:Connect(function(enter)
 		if enter then
 			submit()
 		end
 	end)
 
-	local list = Ui.frame(page, { Name = "Rarities", Size = UDim2.fromOffset(500, 446), Position = UDim2.fromOffset(454, 6) })
-	Ui.list(list, 9)
+	local sheet = Ui.frame(page, { Size = UDim2.fromOffset(530, 446), Position = UDim2.fromOffset(422, 4), BackgroundColor3 = Theme.card, Corner = 20, Stroke = { Theme.line, 2 } })
+	Ui.title(sheet, "Ce que les codes donnent", 23, { Size = UDim2.fromOffset(480, 30), Position = UDim2.fromOffset(20, 12) })
+	local list = Ui.frame(sheet, { Name = "Rarities", Size = UDim2.fromOffset(490, 388), Position = UDim2.fromOffset(20, 48) })
+	Ui.list(list, 0)
 	local texts = {}
 	for i = #PromoCodes.List, 1, -1 do -- la plus rare en haut
 		local entry = PromoCodes.List[i]
 		local rarity = Rarities.ById[entry.id]
-		local row = Ui.frame(list, { Size = UDim2.new(1, 0, 0, 47), LayoutOrder = -i, BackgroundColor3 = rarity.color, Corner = 14, Stroke = { Theme.line, 3 } })
-		Ui.title(row, rarity.name, 24, { Size = UDim2.fromOffset(150, 47), Position = UDim2.fromOffset(12, 2), TextColor3 = Theme.white })
-		texts[i] = Ui.title(row, "", 15, { Size = UDim2.fromOffset(328, 47), Position = UDim2.fromOffset(164, 1), TextColor3 = Theme.white, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Right })
+		local row = Ui.frame(list, { Size = UDim2.new(1, 0, 0, 48), LayoutOrder = -i })
+		Ui.frame(row, { Size = UDim2.new(1, 0, 0, 2), BackgroundColor3 = Theme.paper })
+		Ui.frame(row, { Size = UDim2.fromOffset(20, 20), Position = UDim2.fromOffset(2, 14), BackgroundColor3 = rarity.color, Corner = 8, Stroke = { Theme.ink, 2 } })
+		Ui.text(row, rarity.name, 20, { Size = UDim2.fromOffset(130, 48), Position = UDim2.fromOffset(34, 0) })
+		texts[i] = Ui.text(row, "", 15, { Size = UDim2.fromOffset(326, 48), Position = UDim2.fromOffset(164, 0), TextColor3 = Theme.inkSoft, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Right })
 	end
 	return {
 		refresh = function()

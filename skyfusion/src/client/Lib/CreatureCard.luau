@@ -14,7 +14,7 @@ local CreatureCard = {}
 
 -- Crée une carte vide ; card.set(item, { placed, selected }) la remplit.
 function CreatureCard.new(parent, order, onClick)
-	local root = Ui.frame(parent, { Name = "CreatureCard", LayoutOrder = order, BackgroundColor3 = Theme.white, Corner = 16, Visible = false })
+	local root = Ui.frame(parent, { Name = "CreatureCard", LayoutOrder = order, BackgroundColor3 = Theme.card, Corner = 16, Visible = false })
 	local stroke = Ui.new("UIStroke", { Parent = root, Thickness = 3, Color = Theme.ink, ApplyStrokeMode = Enum.ApplyStrokeMode.Border })
 	-- Bande foncée en bas pour le nom, comme une carte à collectionner.
 	local plate = Ui.frame(root, { Size = UDim2.new(1, 0, 0, 42), Position = UDim2.fromScale(0, 1), AnchorPoint = Vector2.new(0, 1), BackgroundColor3 = Theme.ink, Corner = 16 })

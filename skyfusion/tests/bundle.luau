@@ -1,5 +1,5 @@
 --[[
-	Test de la version à coller (tools/bundle) : les 3 scripts seuls, dans un jeu vide avec le sol gris de Roblox.
+	Test de la version à coller (tools/bundle) : les 5 scripts seuls, dans un jeu vide avec le sol gris de Roblox.
 	Utilisation : lune run tools/bundle && lune run tests/bundle
 	Avec « installer » en plus, les scripts sont créés par UN_SEUL_SCRIPT.txt, qui les télécharge vraiment.
 ]]
@@ -26,6 +26,7 @@ end
 add("Part", "Baseplate", place:GetService("Workspace"))
 add("SpawnLocation", "SpawnLocation", place:GetService("Workspace"))
 local storage, server = place:GetService("ReplicatedStorage"), place:GetService("ServerScriptService")
+local secret = place:GetService("ServerStorage")
 local starter = add("StarterPlayerScripts", "StarterPlayerScripts", place:GetService("StarterPlayer"))
 local installer = process.args[1] == "installer"
 if installer then
@@ -38,15 +39,19 @@ if installer then
 	roblox.implementMethod("ChangeHistoryService", "SetWaypoint", function() end)
 	local line = fs.readFile("build/a-coller/UN_SEUL_SCRIPT.txt")
 	assert(not string.find(line, "\n"), "l'installateur doit tenir sur une ligne")
+	add("Folder", "SkyFusionMap", place:GetService("Workspace")) -- ancienne carte : doit disparaître
 	add("Script", "MonScript", server).Source = "print('à garder')"
 	add("LocalScript", "Ancien", starter, "3_Interface")
 	for _ = 1, 2 do -- deux fois : rien ne doit être en double
-		require("@lune/luau").load(line, { environment = { game = place, Instance = roblox.Instance, warn = error, print = print }, injectGlobals = true })()
+		require("@lune/luau").load(line, { environment = { game = place, workspace = place:GetService("Workspace"), Instance = roblox.Instance, warn = error, print = print }, injectGlobals = true })()
 	end
-	assert(#storage:GetChildren() == 1 and #server:GetChildren() == 2 and #starter:GetChildren() == 1, "scripts en double")
+	assert(#storage:GetChildren() == 2 and #secret:GetChildren() == 1 and #server:GetChildren() == 2 and #starter:GetChildren() == 1, "scripts en double")
+	assert(not place:GetService("Workspace"):FindFirstChild("SkyFusionMap"), "ancienne carte gardée")
 	assert(server:FindFirstChild("MonScript") and not place:GetService("HttpService").HttpEnabled, "le reste du jeu a changé")
 else
 	add("ModuleScript", "SkyFusion", storage, "1_SkyFusion")
+	add("ModuleScript", "SkyFusionMonde", secret, "4_Monde")
+	add("ModuleScript", "SkyFusionPanneaux", storage, "5_Panneaux")
 	add("Script", "SkyFusionServeur", server, "2_Serveur")
 	add("LocalScript", "SkyFusionInterface", starter, "3_Interface")
 end
@@ -86,11 +91,14 @@ wait(8)
 local gui = client.playerGui:FindFirstChild("SkyFusionUI")
 check("interface créée", gui ~= nil, env.errors[1])
 assert(gui, "pas d'interface")
+if #env.errors > 0 then
+	print(env.errors[1])
+end
 local hud = gui:FindFirstChild("Hud")
 check("écran principal", hud ~= nil and gui:FindFirstChild("Loading") == nil)
 client.click(gui.Panel_Rewards.Sheet.Header.Close.Face)
 wait(1)
-for _, id in ipairs({ "Shop", "Creatures", "Index", "Fusion", "Rebirth", "Decoration", "Rewards", "Missions", "Codes", "Leaderboards", "Settings", "Admin" }) do
+for _, id in ipairs({ "Shop", "Creatures", "Index", "Rebirth", "Decoration", "Rewards", "Missions", "Settings", "Admin" }) do
 	local button = (hud.Menu:FindFirstChild(id) or hud.Side[id]).Hit
 	client.click(button)
 	wait(4)

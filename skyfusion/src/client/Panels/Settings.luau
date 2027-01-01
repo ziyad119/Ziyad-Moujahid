@@ -22,18 +22,18 @@ return {
 	id = "Settings",
 	title = "Réglages",
 	icon = "gear",
-	color = Color3.fromHex("4A5A8C"),
+	color = Theme.grayDark,
 	build = function(body)
 		local list = Ui.frame(body, { Size = UDim2.fromOffset(952, 470), Position = UDim2.fromOffset(4, 4) })
 		Ui.list(list, 14)
 		local switches = {}
 		for i, option in ipairs(options) do
-			local card = Ui.frame(list, { LayoutOrder = i, Size = UDim2.new(1, 0, 0, 80), BackgroundColor3 = Theme.white, Corner = 20, Stroke = { Theme.line, 2 } })
-			Ui.tile(card, option.icon, Color3.fromHex("4A5A8C"), { Size = UDim2.fromOffset(54, 54), Position = UDim2.fromOffset(14, 13) })
+			local card = Ui.frame(list, { LayoutOrder = i, Size = UDim2.new(1, 0, 0, 80), BackgroundColor3 = Theme.card, Corner = 20, Stroke = { Theme.line, 2 } })
+			Ui.tile(card, option.icon, Theme.grayDark, { Size = UDim2.fromOffset(54, 54), Position = UDim2.fromOffset(14, 13) })
 			Ui.title(card, option.name, 21, { Size = UDim2.fromOffset(600, 28), Position = UDim2.fromOffset(84, 12) })
 			Ui.text(card, option.text, 16, { Size = UDim2.fromOffset(640, 24), Position = UDim2.fromOffset(84, 42), TextColor3 = Theme.inkSoft })
 			local track = Ui.frame(card, { Size = UDim2.fromOffset(100, 48), Position = UDim2.new(1, -18, 0.5, 0), AnchorPoint = Vector2.new(1, 0.5), BackgroundColor3 = Theme.gray, Corner = UDim.new(1, 0), Stroke = { Theme.ink, 3 } })
-			local knob = Ui.frame(track, { Size = UDim2.fromOffset(40, 40), Position = UDim2.fromOffset(4, 4), BackgroundColor3 = Theme.white, Corner = UDim.new(1, 0), Stroke = { Theme.ink, 3 } })
+			local knob = Ui.frame(track, { Size = UDim2.fromOffset(40, 40), Position = UDim2.fromOffset(4, 4), BackgroundColor3 = Theme.card, Corner = UDim.new(1, 0), Stroke = { Theme.ink, 3 } })
 			Ui.hit(card, function()
 				Net.call("SetSetting", option.id, not State.settings[option.id])
 			end)

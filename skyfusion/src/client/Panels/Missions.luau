@@ -19,14 +19,14 @@ return {
 	color = Theme.violet,
 	build = function(body)
 		local current = "daily"
-		local timer = Ui.title(body, "", 19, { Size = UDim2.fromOffset(330, 48), Position = UDim2.new(1, 0, 0, 0), AnchorPoint = Vector2.new(1, 0), TextXAlignment = Enum.TextXAlignment.Right, TextColor3 = Theme.white })
+		local timer = Ui.title(body, "", 19, { Size = UDim2.fromOffset(330, 48), Position = UDim2.new(1, 0, 0, 0), AnchorPoint = Vector2.new(1, 0), TextXAlignment = Enum.TextXAlignment.Right })
 		local scroll = Ui.scroll(body, { Size = UDim2.fromOffset(960, 456), Position = UDim2.fromOffset(0, 60) })
 		Ui.new("UIPadding", { Parent = scroll, PaddingTop = UDim.new(0, 5), PaddingLeft = UDim.new(0, 5), PaddingBottom = UDim.new(0, 8) })
 		Ui.list(scroll, 10)
 		local rows = {}
 
 		local function row(order, key, icon, name, reward, onClaim)
-			local card = Ui.frame(scroll, { Name = key, Size = UDim2.new(1, -14, 0, 92), LayoutOrder = order, BackgroundColor3 = Theme.white, Corner = 20, Stroke = { Theme.line, 2 } })
+			local card = Ui.frame(scroll, { Name = key, Size = UDim2.new(1, -14, 0, 92), LayoutOrder = order, BackgroundColor3 = Theme.card, Corner = 20, Stroke = { Theme.line, 2 } })
 			Ui.tile(card, icon, Theme.violet, { Size = UDim2.fromOffset(64, 64), Position = UDim2.fromOffset(14, 14) })
 			Ui.title(card, name, 20, { Size = UDim2.fromOffset(600, 26), Position = UDim2.fromOffset(94, 10) })
 			local rewardLabel = Ui.text(card, reward, 15, { Size = UDim2.fromOffset(620, 20), Position = UDim2.fromOffset(94, 36), TextColor3 = Theme.inkSoft })

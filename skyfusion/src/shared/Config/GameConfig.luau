@@ -11,15 +11,12 @@ return {
 	MaxMoney = 1e60,
 	IncomeTick = 1, -- secondes
 
-	-- Réserve du collecteur : bonus qui s'accumule en plus des revenus normaux.
-	ReserveRate = 0.25, -- part des revenus ajoutée à la réserve
-	ReserveCapSeconds = 900, -- capacité, en secondes de revenus
+	-- Gains hors ligne, versés directement dans le compte au retour.
 	OfflineRate = 0.2,
 	OfflineCapSeconds = 4 * 3600,
 
 	-- Créatures
 	MaxInventory = 250,
-	SlotsPerFloor = 6,
 	MaxSlots = 18,
 	MaxCreatureLevel = 50,
 	LevelIncomeBonus = 0.15, -- +15 % par niveau
@@ -40,5 +37,5 @@ return {
 	MarketSeconds = 300,
 	MarketSize = 6,
 
-	BaseWalkSpeed = 20,
+	BaseWalkSpeed = 26,
 }

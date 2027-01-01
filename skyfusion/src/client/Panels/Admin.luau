@@ -32,7 +32,7 @@ end
 
 local function field(parent, name, placeholder, x, y, width, text)
 	return Ui.new("TextBox", {
-		Parent = parent, Name = name, Size = UDim2.fromOffset(width, 44), Position = UDim2.fromOffset(x, y), BackgroundColor3 = Theme.white,
+		Parent = parent, Name = name, Size = UDim2.fromOffset(width, 44), Position = UDim2.fromOffset(x, y), BackgroundColor3 = Theme.card,
 		Text = text or "", PlaceholderText = placeholder, PlaceholderColor3 = Theme.grayDark, TextColor3 = Theme.ink, FontFace = Theme.body, TextSize = 19,
 		ClearTextOnFocus = false, Corner = 14, Stroke = { Theme.ink, 3 },
 	})
@@ -103,7 +103,7 @@ return {
 		local who = Ui.title(sheet, "", 25, { Size = UDim2.fromOffset(300, 34), Position = UDim2.fromOffset(16, 5), TextColor3 = Theme.gold })
 		local resume = Ui.title(sheet, "", 17, { Size = UDim2.fromOffset(690, 24), Position = UDim2.fromOffset(16, 37), TextColor3 = Theme.white })
 		local function line(y, title)
-			local row = Ui.frame(players, { Size = UDim2.fromOffset(720, 62), Position = UDim2.fromOffset(0, y), BackgroundColor3 = Theme.white, Corner = 16, Stroke = { Theme.line, 3 } })
+			local row = Ui.frame(players, { Size = UDim2.fromOffset(720, 62), Position = UDim2.fromOffset(0, y), BackgroundColor3 = Theme.card, Corner = 16, Stroke = { Theme.line, 3 } })
 			Ui.title(row, title, 19, { Size = UDim2.fromOffset(110, 62), Position = UDim2.fromOffset(14, 1) })
 			return row
 		end
@@ -176,7 +176,7 @@ return {
 		for _, rarity in ipairs(Rarities.List) do
 			table.insert(filters, { id = rarity.id, name = rarity.name })
 		end
-		local card = Ui.frame(spawner, { Name = "Chosen", Size = UDim2.fromOffset(290, 446), Position = UDim2.fromOffset(430, 2), BackgroundColor3 = Theme.white, Corner = 20, Stroke = { Theme.line, 3 } })
+		local card = Ui.frame(spawner, { Name = "Chosen", Size = UDim2.fromOffset(290, 446), Position = UDim2.fromOffset(430, 2), BackgroundColor3 = Theme.card, Corner = 20, Stroke = { Theme.line, 3 } })
 		local plate = Ui.frame(card, { Size = UDim2.new(1, 0, 0, 138), BackgroundColor3 = Theme.sky, Corner = 20 })
 		local chosenName = Ui.title(card, "", 21, { Size = UDim2.new(1, -10, 0, 28), Position = UDim2.fromOffset(5, 122), TextColor3 = Theme.white, TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 5 })
 		local chips = Ui.frame(card, { Size = UDim2.fromOffset(266, 144), Position = UDim2.fromOffset(12, 158) })
@@ -241,7 +241,7 @@ return {
 			filterButton.setText(filters[filterIndex].name)
 			paintList()
 		end })
-		local wild = Ui.title(spawner, "", 20, { Size = UDim2.fromOffset(414, 40), Position = UDim2.fromOffset(2, 62), TextColor3 = Theme.white })
+		local wild = Ui.title(spawner, "", 20, { Size = UDim2.fromOffset(414, 40), Position = UDim2.fromOffset(2, 62) })
 
 		-- ===== Admin Abuse =====
 		local abuse = page("abuse", true)
@@ -296,11 +296,11 @@ return {
 		local rarityBar = Ui.frame(codes, { Size = UDim2.fromOffset(952, 46) })
 		Ui.list(rarityBar, 8, true)
 		local rarityButtons, codeRows = {}, {}
-		local codeInfo = Ui.title(codes, "", 18, { Size = UDim2.fromOffset(948, 26), Position = UDim2.fromOffset(2, 54), TextColor3 = Theme.white })
+		local codeInfo = Ui.title(codes, "", 18, { Size = UDim2.fromOffset(948, 26), Position = UDim2.fromOffset(2, 54) })
 		local codeGrid = Ui.frame(codes, { Name = "List", Size = UDim2.fromOffset(948, 290), Position = UDim2.fromOffset(2, 90) })
 		Ui.grid(codeGrid, 466, 62, 12)
 		for i = 1, 8 do
-			local cell = Ui.frame(codeGrid, { Name = "Code" .. i, LayoutOrder = i, BackgroundColor3 = Theme.white, Corner = 14, Stroke = { Theme.line, 3 } })
+			local cell = Ui.frame(codeGrid, { Name = "Code" .. i, LayoutOrder = i, BackgroundColor3 = Theme.card, Corner = 14, Stroke = { Theme.line, 3 } })
 			local label = Ui.text(cell, "", 15, { Size = UDim2.fromOffset(104, 62), Position = UDim2.fromOffset(12, 0), TextColor3 = Theme.inkSoft })
 			-- Champ de texte : on peut sélectionner le code et le copier.
 			local text = Ui.new("TextBox", { Parent = cell, Name = "Code", Size = UDim2.fromOffset(336, 46), Position = UDim2.fromOffset(120, 8), BackgroundColor3 = Theme.paper, Text = "", TextEditable = false, ClearTextOnFocus = false, FontFace = Theme.title, TextSize = 23, TextColor3 = Theme.ink, Corner = 10 })
