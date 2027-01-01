@@ -231,9 +231,7 @@ local function resetBase(index)
 	base:SetAttribute("OwnerId", nil)
 end
 
-local function onCollectorTouched(index, hit)
-	local character = hit.Parent
-	local player = character and Players:GetPlayerFromCharacter(character)
+local function collect(index, player, clicked)
 	if not player or owners[index] ~= player then
 		return
 	end
@@ -245,6 +243,8 @@ local function onCollectorTouched(index, hit)
 	local amount = S.EconomyService.collectReserve(player)
 	if amount > 0 then
 		S.StateService.effect(player, "Collected", { amount = amount })
+	elseif clicked then
+		S.StateService.notify(player, "Le collecteur est vide. Il se remplit tout seul !", "info")
 	end
 end
 
@@ -256,8 +256,15 @@ function BaseService.Init(services)
 		bases[index] = base
 		resetBase(index)
 		base.Outside.Collector.Touched:Connect(function(hit)
-			onCollectorTouched(index, hit)
+			collect(index, hit.Parent and Players:GetPlayerFromCharacter(hit.Parent), false)
 		end)
+		for _, click in ipairs(base.Outside:GetDescendants()) do
+			if click:IsA("ClickDetector") then
+				click.MouseClick:Connect(function(player)
+					collect(index, player, true)
+				end)
+			end
+		end
 	end
 	S.StateService.register("base", function(player)
 		return { index = playerBase[player] }

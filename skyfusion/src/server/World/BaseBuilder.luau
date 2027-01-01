@@ -135,11 +135,25 @@ function BaseBuilder.build(parent, origin, index)
 	Kit.label(gui, { name = "Owner", text = "Base libre", size = UDim2.fromScale(0.94, 0.5), position = UDim2.fromScale(0.03, 0.06) })
 	Kit.label(gui, { name = "Income", text = "En attente d'un joueur", size = UDim2.fromScale(0.94, 0.32), position = UDim2.fromScale(0.03, 0.6), color = Color3.fromRGB(255, 211, 77) })
 
-	local collector = Kit.disc(outside, origin * CF(21, 0.45, -D / 2 - 11), 11, 0.9, Kit.hex("6E6A78"), Enum.Material.Cobblestone, { name = "CollectorBase", deco = "Platform" })
-	local pad = Kit.disc(outside, origin * CF(21, 1, -D / 2 - 11), 8.6, 0.3, Color3.fromRGB(61, 220, 132), Enum.Material.Neon, { name = "Collector", touch = true })
+	-- Collecteur : une machine bien visible sur deux marches. On peut marcher dessus ou cliquer dessus.
+	local spot = origin * CF(21, 0, -D / 2 - 12)
+	Kit.disc(outside, spot * CF(0, 0.4, 0), 15, 0.8, Kit.hex("9A5B32"), Enum.Material.WoodPlanks, { name = "CollectorStep", deco = "Stairs" })
+	Kit.disc(outside, spot * CF(0, 0.8, 0), 12, 1.6, Kit.hex("6E6A78"), Enum.Material.Cobblestone, { name = "CollectorBase", deco = "Platform" })
+	local pad = Kit.disc(outside, spot * CF(0, 1.9, 0), 9.4, 0.9, Color3.fromRGB(61, 220, 132), Enum.Material.Neon, { name = "Collector", touch = true })
+	Kit.block(outside, spot * CF(0, 2.6, 6.2), V3(1.4, 5.2, 1.4), Kit.hex("9A5B32"), Enum.Material.Wood, { deco = "Wall" })
+	local coin = spot * CF(0, 7, 6.2) * ANG(0, rad(90), 0)
+	local coinParts = {
+		Kit.part(outside, { name = "CollectorCoin", cf = coin, size = V3(0.9, 5.4, 5.4), shape = Enum.PartType.Cylinder, color = Kit.hex("E89B12"), collide = false }),
+		Kit.part(outside, { name = "CollectorCoin", cf = coin, size = V3(1.1, 4.4, 4.4), shape = Enum.PartType.Cylinder, color = Kit.hex("FFCB2E"), collide = false }),
+	}
+	table.insert(coinParts, pad)
+	for _, part in ipairs(coinParts) do
+		local click = Instance.new("ClickDetector")
+		click.MaxActivationDistance = 40
+		click.Parent = part
+	end
 	Kit.tag(pad, "Collector")
-	collector.CanTouch = false
-	local tag = Kit.billboard(pad, 11, 4.4, 6.5, 90)
+	local tag = Kit.billboard(pad, 12, 4.8, 11, 110)
 	Kit.label(tag, { name = "Title", text = "COLLECTEUR", size = UDim2.fromScale(1, 0.4) })
 	Kit.label(tag, { name = "Amount", text = "$0", size = UDim2.fromScale(1, 0.58), position = UDim2.fromScale(0, 0.42), color = Color3.fromRGB(125, 255, 170) })
 

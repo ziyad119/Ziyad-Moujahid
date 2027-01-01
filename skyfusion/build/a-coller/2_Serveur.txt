@@ -802,9 +802,7 @@ signLabel(base, "Income").Text = "En attente d'un joueur"
 base.Outside.Collector.Tag.Amount.Text = "$0"
 base:SetAttribute("OwnerId", nil)
 end
-local function onCollectorTouched(index, hit)
-local character = hit.Parent
-local player = character and Players:GetPlayerFromCharacter(character)
+local function collect(index, player, clicked)
 if not player or owners[index] ~= player then
 return
 end
@@ -816,6 +814,8 @@ collectorDebounce[player] = now
 local amount = S.EconomyService.collectReserve(player)
 if amount > 0 then
 S.StateService.effect(player, "Collected", { amount = amount })
+elseif clicked then
+S.StateService.notify(player, "Le collecteur est vide. Il se remplit tout seul !", "info")
 end
 end
 function BaseService.Init(services)
@@ -826,8 +826,15 @@ local base = folder:WaitForChild("Base" .. index)
 bases[index] = base
 resetBase(index)
 base.Outside.Collector.Touched:Connect(function(hit)
-onCollectorTouched(index, hit)
+collect(index, hit.Parent and Players:GetPlayerFromCharacter(hit.Parent), false)
 end)
+for _, click in ipairs(base.Outside:GetDescendants()) do
+if click:IsA("ClickDetector") then
+click.MouseClick:Connect(function(player)
+collect(index, player, true)
+end)
+end
+end
 end
 S.StateService.register("base", function(player)
 return { index = playerBase[player] }
@@ -3803,11 +3810,24 @@ Kit.block(outside, origin * CF(0, 11.7, -D / 2 - 1.6), V3(32, 0.6, 1.4), Kit.hex
 local gui = Kit.sign(board, Enum.NormalId.Front, 30)
 Kit.label(gui, { name = "Owner", text = "Base libre", size = UDim2.fromScale(0.94, 0.5), position = UDim2.fromScale(0.03, 0.06) })
 Kit.label(gui, { name = "Income", text = "En attente d'un joueur", size = UDim2.fromScale(0.94, 0.32), position = UDim2.fromScale(0.03, 0.6), color = Color3.fromRGB(255, 211, 77) })
-local collector = Kit.disc(outside, origin * CF(21, 0.45, -D / 2 - 11), 11, 0.9, Kit.hex("6E6A78"), Enum.Material.Cobblestone, { name = "CollectorBase", deco = "Platform" })
-local pad = Kit.disc(outside, origin * CF(21, 1, -D / 2 - 11), 8.6, 0.3, Color3.fromRGB(61, 220, 132), Enum.Material.Neon, { name = "Collector", touch = true })
+local spot = origin * CF(21, 0, -D / 2 - 12)
+Kit.disc(outside, spot * CF(0, 0.4, 0), 15, 0.8, Kit.hex("9A5B32"), Enum.Material.WoodPlanks, { name = "CollectorStep", deco = "Stairs" })
+Kit.disc(outside, spot * CF(0, 0.8, 0), 12, 1.6, Kit.hex("6E6A78"), Enum.Material.Cobblestone, { name = "CollectorBase", deco = "Platform" })
+local pad = Kit.disc(outside, spot * CF(0, 1.9, 0), 9.4, 0.9, Color3.fromRGB(61, 220, 132), Enum.Material.Neon, { name = "Collector", touch = true })
+Kit.block(outside, spot * CF(0, 2.6, 6.2), V3(1.4, 5.2, 1.4), Kit.hex("9A5B32"), Enum.Material.Wood, { deco = "Wall" })
+local coin = spot * CF(0, 7, 6.2) * ANG(0, rad(90), 0)
+local coinParts = {
+Kit.part(outside, { name = "CollectorCoin", cf = coin, size = V3(0.9, 5.4, 5.4), shape = Enum.PartType.Cylinder, color = Kit.hex("E89B12"), collide = false }),
+Kit.part(outside, { name = "CollectorCoin", cf = coin, size = V3(1.1, 4.4, 4.4), shape = Enum.PartType.Cylinder, color = Kit.hex("FFCB2E"), collide = false }),
+}
+table.insert(coinParts, pad)
+for _, part in ipairs(coinParts) do
+local click = Instance.new("ClickDetector")
+click.MaxActivationDistance = 40
+click.Parent = part
+end
 Kit.tag(pad, "Collector")
-collector.CanTouch = false
-local tag = Kit.billboard(pad, 11, 4.4, 6.5, 90)
+local tag = Kit.billboard(pad, 12, 4.8, 11, 110)
 Kit.label(tag, { name = "Title", text = "COLLECTEUR", size = UDim2.fromScale(1, 0.4) })
 Kit.label(tag, { name = "Amount", text = "$0", size = UDim2.fromScale(1, 0.58), position = UDim2.fromScale(0, 0.42), color = Color3.fromRGB(125, 255, 170) })
 Kit.disc(outside, origin * CF(-21, 0.9, -D / 2 - 11), 9, 1.8, Kit.hex("6E6A78"), Enum.Material.Cobblestone, { name = "StatueBase", deco = "Platform" })

@@ -91,6 +91,18 @@ check("revenu de départ 10/s (hors événement)", math.abs(Formulas.creatureInc
 env.signalOf(baseA.Outside.Collector, "Touched"):Fire(a.Character.HumanoidRootPart)
 wait(0.5)
 check("collecteur vidé", da.reserve < 10, da.reserve)
+local pad = baseA.Outside.Collector
+check("collecteur bien au-dessus du sol", pad.CFrame.Position.Y + pad.Size.X / 2 > 2, pad.CFrame.Position.Y)
+wait(2)
+da.reserve = 500
+before = da.money
+env.signalOf(pad:FindFirstChildOfClass("ClickDetector"), "MouseClick"):Fire(a)
+wait(0.5)
+check("clic sur le collecteur", da.reserve < 100 and da.money >= before + 500, da.reserve)
+da.reserve = 500
+env.signalOf(baseA.Outside.CollectorCoin:FindFirstChildOfClass("ClickDetector"), "MouseClick"):Fire(b)
+wait(0.5)
+check("un clic de B ne vide pas le collecteur de A", da.reserve >= 500, da.reserve)
 
 section("État envoyé au client")
 local state = ask(a, "GetState")

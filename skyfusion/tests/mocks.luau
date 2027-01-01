@@ -51,6 +51,7 @@ function mocks.install(game)
 	signal("Player", "CharacterAdded")
 	signal("ProximityPromptService", "PromptTriggered")
 	signal("BasePart", "Touched")
+	signal("ClickDetector", "MouseClick")
 	signal("BasePart", "TouchEnded")
 
 	-- Joueurs
