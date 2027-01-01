@@ -1,9 +1,9 @@
 -- Installateur : à coller dans la barre de commande de Studio (pas dans un script).
 -- Il télécharge les 5 textes de build/a-coller et crée les 5 scripts. tools/bundle en fait une seule ligne.
-local url = "https://raw.githubusercontent.com/ziyad119/Ziyad-Moujahid/9b3fa3ab10bcbf9b5cd97f7251a4ef268b54b5a9/skyfusion/build/a-coller/"
+local url = "https://raw.githubusercontent.com/ziyad119/Ziyad-Moujahid/f5fc57d893dfdd7e28d2ba463c3653b28b2cdc25/skyfusion/build/a-coller/"
 local http = game:GetService("HttpService")
 local storage, secret, server, player = game:GetService("ReplicatedStorage"), game:GetService("ServerStorage"), game:GetService("ServerScriptService"), game:GetService("StarterPlayer").StarterPlayerScripts
-local list = { { "1_SkyFusion", 99855, "ModuleScript", "SkyFusion", storage }, { "2_Serveur", 182862, "Script", "SkyFusionServeur", server }, { "3_Interface", 193604, "LocalScript", "SkyFusionInterface", player }, { "4_Monde", 0, "ModuleScript", "SkyFusionMonde", secret }, { "5_Panneaux", 0, "ModuleScript", "SkyFusionPanneaux", storage } }
+local list = { { "1_SkyFusion", 104839, "ModuleScript", "SkyFusion", storage }, { "2_Serveur", 125996, "Script", "SkyFusionServeur", server }, { "3_Interface", 108268, "LocalScript", "SkyFusionInterface", player }, { "4_Monde", 77680, "ModuleScript", "SkyFusionMonde", secret }, { "5_Panneaux", 90513, "ModuleScript", "SkyFusionPanneaux", storage } }
 local before = http.HttpEnabled
 pcall(function() http.HttpEnabled = true end)
 local ok, problem = pcall(function()
