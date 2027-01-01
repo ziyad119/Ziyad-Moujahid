@@ -1,0 +1,496 @@
+--[[
+	Test complet du serveur : exécute le vrai Main.server.luau du fichier .rbxl.
+	Utilisation : lune run tests/server
+]]
+local task = require("@lune/task")
+local env = require("./env")
+local mocks = require("./mocks")
+
+local function run()
+local game = env.load("build/SKYFUSION.rbxl")
+mocks.install(game)
+mocks.speed = 40
+local warnings = {}
+env.onWarn = function(...)
+	table.insert(warnings, table.concat({ ... }, " "))
+end
+
+local server = game:GetService("ServerScriptService"):FindFirstChild("SkyFusionServer")
+local shared = game:GetService("ReplicatedStorage"):FindFirstChild("SkyFusion")
+local services = server.Services
+local checks, failures = 0, 0
+local function check(name, condition, detail)
+	checks += 1
+	if not condition then
+		failures += 1
+		print("  ÉCHEC  " .. name .. (if detail ~= nil then "  -> " .. tostring(detail) else ""))
+	end
+end
+local function section(name)
+	print("# " .. name)
+end
+local function wait(seconds)
+	task.wait(seconds / mocks.speed)
+end
+
+env.run(server:FindFirstChild("Main"))
+local Data = env.require(services.DataService)
+local Economy = env.require(services.EconomyService)
+local Creature = env.require(services.CreatureService)
+local Base = env.require(services.BaseService)
+local Quest = env.require(services.QuestService)
+local Leaderboard = env.require(services.LeaderboardService)
+local Luck = env.require(services.LuckService)
+local Config = shared.Config
+local Creatures = env.require(Config.Creatures)
+local Variants = env.require(Config.Variants)
+local Rarities = env.require(Config.Rarities)
+local LuckyBlocks = env.require(Config.LuckyBlocks)
+local PowerShop = env.require(Config.PowerShop)
+local Rebirths = env.require(Config.Rebirths)
+local Zones = env.require(Config.Zones)
+local Quests = env.require(Config.Quests)
+local Decorations = env.require(Config.Decorations)
+local Formulas = env.require(shared.Util.Formulas)
+local RewardText = env.require(shared.Util.RewardText)
+
+-- Une demande après une pause, pour ne pas toucher la limite de fréquence.
+local function ask(player, name, ...)
+	wait(2.5)
+	return mocks.request(player, name, ...)
+end
+local function countOf(list)
+	local total = 0
+	for _ in pairs(list) do
+		total += 1
+	end
+	return total
+end
+
+section("Arrivée du premier joueur")
+local a = mocks.join(101)
+wait(3)
+local da = Data.get(a)
+check("données chargées", da ~= nil)
+check("créature de départ offerte", countOf(da.creatures) == 1 and da.slots["1"] ~= nil)
+check("base 1 attribuée", select(2, Base.baseOf(a)) == 1)
+local baseA = Base.baseOf(a)
+check("nom du propriétaire", baseA.Outside.OwnerSign.Sign.Owner.Text == "Base de Joueur101")
+check("créature visible", baseA:FindFirstChild("Creatures") and baseA.Creatures:FindFirstChild("Slot1") ~= nil)
+check("6 places ouvertes", Rebirths.slots(0) == 6)
+check("pas de 2e étage", baseA:FindFirstChild("Floor2") == nil)
+check("leaderstats", a:FindFirstChild("leaderstats") ~= nil)
+check("position de départ à la base", (a.Character.HumanoidRootPart.CFrame.Position - Base.spawnCFrame(a).Position).Magnitude < 1)
+local before = da.money
+wait(10)
+check("revenus automatiques", da.money > before + 50, da.money - before)
+check("réserve du collecteur", da.reserve > 10, da.reserve)
+check("revenu de départ 10/s (hors événement)", math.abs(Formulas.creatureIncome({ id = "nuagin", variant = "Normal", level = 1 }) - 10) < 1)
+env.signalOf(baseA.Outside.Collector, "Touched"):Fire(a.Character.HumanoidRootPart)
+wait(0.5)
+check("collecteur vidé", da.reserve < 10, da.reserve)
+
+section("État envoyé au client")
+local state = ask(a, "GetState")
+check("instantané complet", state.ok and state.result.stats and state.result.creatures and state.result.quests and state.result.decor and state.result.shop and state.result.settings and state.result.base.index == 1)
+
+section("Lucky Blocks")
+da.money = 1e6
+local open = ask(a, "OpenBlock", "Common", 3)
+check("ouverture de 3 blocs", open.ok and #open.result.results == 3, open.message)
+check("argent débité", da.money < 1e6 - 750 + 5000)
+check("créatures ajoutées", countOf(da.creatures) == 4, countOf(da.creatures))
+check("bloc bloqué par le Rebirth", not ask(a, "OpenBlock", "Legendary", 1).ok)
+da.blocks.Legendary = 1
+open = ask(a, "OpenBlock", "Legendary", 1)
+check("bloc offert utilisable sans Rebirth", open.ok and da.blocks.Legendary == nil, open.message)
+da.money = 0
+wait(0.1)
+check("refus sans argent", not ask(a, "OpenBlock", "Epic", 1).ok)
+for _, bad in ipairs({ { "Common", 4 }, { "Common", 0 }, { "Common", -1 }, { "Common", 1.5 }, { "Common", 0 / 0 }, { "Common", math.huge }, { "Nope", 1 }, { 5, 1 }, { "Common" }, { "Common", 1, "extra" } }) do
+	check("argument refusé " .. tostring(bad[1]) .. " " .. tostring(bad[2]), not ask(a, "OpenBlock", table.unpack(bad)).ok)
+end
+
+section("Placement, niveaux, vente")
+local uid = Creature.give(a, "aurorion", "Golden", 1)
+check("placement", ask(a, "PlaceCreature", uid, 2).ok and da.slots["2"] == uid)
+check("modèle posé", baseA.Creatures:FindFirstChild("Slot2"):GetAttribute("Variant") == "Golden")
+check("place verrouillée", not ask(a, "PlaceCreature", uid, 7).ok)
+local first = da.slots["1"]
+check("échange de places", ask(a, "PlaceCreature", uid, 1).ok and da.slots["1"] == uid and da.slots["2"] == first)
+check("uid inconnu", not ask(a, "PlaceCreature", "inconnu", 1).ok)
+da.money = 1e7
+local result = ask(a, "LevelUp", uid, 10)
+check("niveau +10", da.creatures[uid].level == 11, result.message)
+check("retirer", ask(a, "UnplaceCreature", uid).ok and da.slots["1"] == nil)
+check("meilleures placées", ask(a, "PlaceBest").ok)
+local placed, seen = 0, {}
+for _, id in pairs(da.slots) do
+	placed += 1
+	check("pas de doublon", not seen[id])
+	seen[id] = true
+end
+check("toutes placées", placed == math.min(6, countOf(da.creatures)), placed)
+check("verrouiller", ask(a, "LockCreature", uid, true).ok)
+check("vente refusée si verrouillée", not ask(a, "SellCreatures", { uid }).ok)
+ask(a, "LockCreature", uid, false)
+check("liste en double refusée", not ask(a, "SellCreatures", { uid, uid }).ok)
+local count = countOf(da.creatures)
+check("vente", ask(a, "SellCreatures", { uid }).ok and countOf(da.creatures) == count - 1 and da.creatures[uid] == nil)
+for _, slot in pairs(da.slots) do
+	check("place cohérente", da.creatures[slot] ~= nil)
+end
+local all = {}
+for id in pairs(da.creatures) do
+	table.insert(all, id)
+end
+check("garde une créature", not ask(a, "SellCreatures", all).ok)
+
+section("Revente jamais rentable")
+for _, block in ipairs(LuckyBlocks.List) do
+	local expected = 0
+	local variantMult = 0
+	for _, entry in ipairs(Formulas.variantOdds(LuckyBlocks.MaxLuck)) do
+		variantMult += entry.chance / 100 * Variants.ById[entry.variant].mult
+	end
+	local sum = 0
+	for _, entry in ipairs(Formulas.blockOdds(block, LuckyBlocks.MaxLuck)) do
+		sum += entry.chance
+		local pool, average = Creatures.ByRarity[entry.rarity], 0
+		for _, creature in ipairs(pool) do
+			average += creature.income / #pool
+		end
+		expected += entry.chance / 100 * average * variantMult * Rarities.ById[entry.rarity].sell
+	end
+	check("somme des chances " .. block.id, math.abs(sum - 100) < 1e-6)
+	check("revente " .. block.id .. " < 80 % du prix", expected < block.price * 0.8, expected / block.price)
+end
+
+section("Probabilités tirées = probabilités affichées")
+local tally, draws = {}, 60000
+for _ = 1, draws do
+	local roll = Luck.rollBlock(LuckyBlocks.ById.Epic, 1)
+	tally[roll.rarity] = (tally[roll.rarity] or 0) + 1
+end
+for rarity, chance in pairs(LuckyBlocks.ById.Epic.odds) do
+	local got = (tally[rarity] or 0) / draws * 100
+	check("Epic -> " .. rarity, math.abs(got - chance) < math.max(0.25, chance * 0.05), got)
+end
+
+section("Power Shop et marché")
+da.money = 1e13
+for _, item in ipairs(PowerShop.List) do
+	local answer = ask(a, "BuyItem", item.id)
+	if item.rebirth then
+		check(item.id .. " demande un Rebirth", not answer.ok)
+	else
+		check("achat " .. item.id, answer.ok, answer.message)
+	end
+end
+check("achat unique", not ask(a, "BuyItem", "turbine").ok)
+check("équipement porté", a.Character:FindFirstChild("SkyFusionGear") ~= nil)
+check("bottes", math.abs(a.Character.Humanoid.WalkSpeed - 28) < 0.01, a.Character.Humanoid.WalkSpeed)
+check("retirer un équipement", ask(a, "ToggleEquip", "gloves2").ok and da.equipment.hands == nil)
+check("équipement non possédé", not ask(a, "ToggleEquip", "wings3").ok)
+local market = ask(a, "GetMarket")
+check("marché", market.ok and #market.result.stock == 6)
+local buy = ask(a, "BuyMarket", market.result.epoch, 1)
+if not buy.ok then -- le marché a pu changer pendant le test
+	market = ask(a, "GetMarket")
+	buy = ask(a, "BuyMarket", market.result.epoch, 1)
+end
+check("achat au marché", buy.ok and buy.result.stock[1].sold, buy.message)
+check("une seule fois", not ask(a, "BuyMarket", market.result.epoch, 1).ok)
+
+section("Fusion")
+local function giveMany(id, n)
+	local list = {}
+	for i = 1, n do
+		list[i] = Creature.give(a, id, "Normal", 3)
+	end
+	return list
+end
+da.money = 1e12
+local four = giveMany("pouflon", 4)
+local preview = ask(a, "PreviewFusion", four)
+check("aperçu", preview.ok and preview.result.outcomes[1].rarity == "Rare" and preview.result.outcomes[1].chance >= 75, preview.message)
+local sum = 0
+for _, outcome in ipairs(preview.result.outcomes) do
+	sum += outcome.chance
+end
+check("total 100 %", math.abs(sum - 100) < 1e-6)
+count = countOf(da.creatures)
+local fused = ask(a, "Fuse", four)
+check("fusion", fused.ok and countOf(da.creatures) == count - 3, fused.message)
+check("ingrédients consommés", da.creatures[four[1]] == nil)
+check("recharge active", not ask(a, "Fuse", giveMany("pouflon", 2)).ok)
+check("raretés différentes refusées", not ask(a, "PreviewFusion", { giveMany("pouflon", 1)[1], giveMany("braisille", 1)[1] }).ok)
+da.fusionReadyAt = 0
+local secret = { giveMany("gouttalo", 1)[1], giveMany("lanternin", 1)[1] }
+preview = ask(a, "PreviewFusion", secret)
+check("recette secrète non révélée", preview.ok and preview.result.outcomes[1].secret and preview.result.outcomes[1].creature == nil)
+fused = ask(a, "Fuse", secret)
+check("recette secrète", fused.ok and fused.result.result.id == "vaporion" and fused.result.discovered, fused.message)
+da.fusionReadyAt = 0
+check("fusion avec créature volée impossible", not ask(a, "Fuse", { secret[1], secret[2] }).ok)
+
+section("Rebirths et étages")
+local requirement = ask(a, "Rebirth", 1)
+check("force insuffisante ou accepté", requirement.ok == (da.rebirths == 1))
+for target = da.rebirths + 1, 13 do
+	da.money = Rebirths.cost(target) * 2
+	da.trainPower = Rebirths.powerRequired(target) * 2
+	Economy.recalculate(a)
+	local kept = countOf(da.creatures)
+	local answer = ask(a, "Rebirth", target)
+	check("Rebirth " .. target, answer.ok and da.rebirths == target, answer.message)
+	check("créatures conservées", countOf(da.creatures) >= kept)
+	check("étages au Rebirth " .. target, (baseA:FindFirstChild("Floor2") ~= nil) == (target >= 1) and (baseA:FindFirstChild("Floor3") ~= nil) == (target >= 7))
+	if target == 1 then
+		check("10 % de l'argent conservé", da.money < Rebirths.cost(1) * 0.2, da.money)
+		check("même numéro refusé", not ask(a, "Rebirth", 1).ok)
+	end
+end
+check("18 places maximum", Rebirths.slots(13) == 18 and baseA:FindFirstChild("Floor4") == nil)
+for _ = 1, 18 do
+	Creature.give(a, "solarion", "Normal", 1)
+end
+ask(a, "PlaceBest")
+check("18 créatures placées", countOf(da.slots) == 18, countOf(da.slots))
+check("18 modèles", #baseA.Creatures:GetChildren() == 18, #baseA.Creatures:GetChildren())
+
+section("Décoration")
+da.money = 1e15
+check("thème verrouillé", not ask(a, "SetTheme", "og_" .. Creatures.ByRarity.OG[1].id).ok)
+Creature.give(a, Creatures.ByRarity.OG[1].id, "Normal", 1)
+check("thème OG débloqué par la créature", ask(a, "SetTheme", "og_" .. Creatures.ByRarity.OG[1].id).ok)
+for _, category in ipairs(Decorations.Categories) do
+	for _, option in ipairs(Decorations.Options[category.id]) do
+		local answer = ask(a, "SetDecor", category.id, option.id)
+		check("option " .. option.id, answer.ok and da.decor[category.id] == option.id, answer.message)
+	end
+	check("retour au thème " .. category.id, ask(a, "SetDecor", category.id, "theme").ok and da.decor[category.id] == nil)
+end
+check("mauvaise catégorie", not ask(a, "SetDecor", "floor", "statue_star").ok)
+for _, theme in ipairs(Decorations.Themes) do
+	da.themes[theme.id] = true
+	check("thème " .. theme.id, ask(a, "SetTheme", theme.id).ok)
+end
+
+section("Codes")
+for _, code in ipairs({ "SKYFUSION", "release", " WELCOME ", "FIRSTREBIRTH", "LUCKYDAY", "OGSECRET" }) do
+	local answer = ask(a, "RedeemCode", code)
+	check("code " .. code, answer.ok, answer.message)
+	check("code réutilisé " .. code, not ask(a, "RedeemCode", code).ok)
+end
+check("code inconnu", not ask(a, "RedeemCode", "GRATUIT").ok)
+
+section("Missions, connexion, temps de jeu, collection")
+check("3 missions du jour", countOf(da.quests.daily) == 3 and countOf(da.quests.weekly) == 3)
+for id, entry in pairs(table.clone(da.quests.daily)) do
+	check("mission non finie", entry.progress >= 1 or not ask(a, "ClaimQuest", id).ok)
+	entry.progress = 1e9
+	local answer = ask(a, "ClaimQuest", id)
+	check("mission " .. id, answer.ok, answer.message)
+	check("mission déjà prise", not ask(a, "ClaimQuest", id).ok)
+end
+check("connexion", ask(a, "ClaimLogin").ok)
+check("connexion une fois par jour", not ask(a, "ClaimLogin").ok)
+check("succès", ask(a, "ClaimAchievement", "a_rebirth").ok)
+da.playtime.seconds = 400
+check("temps de jeu", ask(a, "ClaimPlaytime", 1).ok and not ask(a, "ClaimPlaytime", 1).ok)
+check("collection incomplète", not ask(a, "ClaimCollection", "Divine").ok)
+for _, creature in ipairs(Creatures.ByRarity.Common) do
+	da.index[creature.id] = { Normal = true }
+end
+local multBefore = Economy.values(a).incomeMult
+check("collection complète", ask(a, "ClaimCollection", "Common").ok and da.indexClaimed.Common)
+check("bonus permanent", Economy.values(a).incomeMult > multBefore or Economy.values(a).incomeMult > 1)
+for _, list in ipairs({ Quests.Login, Quests.AchievementRewards, { Rebirths.DefaultReward } }) do
+	for _, rewards in ipairs(list) do
+		check("texte de récompense", #RewardText.list(rewards, 10) > 0)
+	end
+end
+
+section("Monde : machines, cristaux, coffres, portails")
+local tags = game:GetService("CollectionService")
+local root = a.Character.HumanoidRootPart
+local promptService = game:GetService("ProximityPromptService")
+local function prompts(attribute)
+	local list = {}
+	for _, object in game:GetService("Workspace"):GetDescendants() do
+		if object:IsA("ProximityPrompt") and object:GetAttribute(attribute) ~= nil then
+			table.insert(list, object)
+		end
+	end
+	return list
+end
+local trainable = tags:GetTagged("TrainMachine")
+check("6 machines", #trainable == 6, #trainable)
+for _, model in ipairs(trainable) do
+	local machine = Zones.MachineById[model:GetAttribute("MachineId")]
+	da.trainPower = math.max(da.trainPower, machine.power)
+	Economy.recalculate(a)
+	root.CFrame = env.globals.CFrame.new(model.PrimaryPart.CFrame.Position + env.globals.Vector3.new(0, 4, 0))
+	wait(3)
+	local training = da.trainPower
+	local seconds = da.stats.machineSeconds
+	wait(4)
+	check("entraînement " .. machine.id, da.trainPower > training and da.stats.machineSeconds > seconds)
+end
+local chests = prompts("Chest")
+check("4 coffres", #chests == 4, #chests)
+for _, prompt in ipairs(chests) do
+	local id = prompt:GetAttribute("Chest")
+	root.CFrame = env.globals.CFrame.new(prompt.Parent.CFrame.Position + env.globals.Vector3.new(0, 0, 500))
+	env.signalOf(promptService, "PromptTriggered"):Fire(prompt, a)
+	wait(0.5)
+	check("coffre trop loin " .. id, da.chests[id] == nil)
+	root.CFrame = env.globals.CFrame.new(prompt.Parent.CFrame.Position + env.globals.Vector3.new(0, 2, 5))
+	local stat = da.stats.chests
+	env.signalOf(promptService, "PromptTriggered"):Fire(prompt, a)
+	env.signalOf(promptService, "PromptTriggered"):Fire(prompt, a)
+	wait(1)
+	check("coffre " .. id, da.chests[id] ~= nil and da.stats.chests == stat + 1)
+end
+local crystals = prompts("Crystal")
+check("cristaux présents", #crystals >= 10, #crystals)
+root.CFrame = env.globals.CFrame.new(crystals[1].Parent.CFrame.Position)
+local harvested = da.stats.crystals
+env.signalOf(promptService, "PromptTriggered"):Fire(crystals[1], a)
+env.signalOf(promptService, "PromptTriggered"):Fire(crystals[1], a)
+wait(1)
+check("cristal récolté une fois", da.stats.crystals == harvested + 1, da.stats.crystals - harvested)
+local portals = prompts("Portal")
+check("portails", #portals >= 8, #portals)
+for _, island in ipairs(Zones.Islands) do
+	check("voyage " .. island.id, ask(a, "Travel", island.id).ok)
+	check("arrivée " .. island.id, (root.CFrame.Position - island.position).Magnitude < 260, (root.CFrame.Position - island.position).Magnitude)
+end
+check("retour à la base", ask(a, "GoHome").ok)
+check("tous les panneaux", #prompts("Panel") >= 4, #prompts("Panel"))
+
+section("Deuxième joueur et isolation")
+local b = mocks.join(102)
+wait(3)
+local db = Data.get(b)
+check("base 2", select(2, Base.baseOf(b)) == 2)
+local mine = next(da.creatures)
+check("B ne peut pas placer la créature de A", not ask(b, "PlaceCreature", mine, 1).ok)
+check("B ne peut pas vendre la créature de A", not ask(b, "SellCreatures", { mine }).ok)
+check("B ne peut pas voyager sans force", not ask(b, "Travel", "volcan").ok)
+da.reserve = 5000
+env.signalOf(baseA.Outside.Collector, "Touched"):Fire(b.Character.HumanoidRootPart)
+wait(0.5)
+check("B ne peut pas vider le collecteur de A", da.reserve >= 5000)
+check("action inconnue", not mocks.request(b, "GiveMoney", 1e9).ok)
+local refused = 0
+for _ = 1, 80 do
+	if not mocks.request(b, "GetState").ok then
+		refused += 1
+	end
+end
+check("limite de fréquence", refused > 60, refused)
+check("abus : déconnexion", mocks.kicked[#mocks.kicked] and mocks.kicked[#mocks.kicked].player == b)
+
+section("Serveur complet")
+local others = {}
+for i = 103, 105 do
+	table.insert(others, mocks.join(i))
+end
+wait(3)
+check("5 bases occupées", select(2, Base.baseOf(others[3])) == 5)
+local extra = mocks.join(106)
+wait(2)
+check("6e joueur refusé", mocks.kicked[#mocks.kicked].player == extra and Data.get(extra) == nil)
+mocks.leave(extra)
+
+section("Sauvegarde et rechargement")
+local snapshotMoney, rebirthsA, creaturesA = da.money, da.rebirths, countOf(da.creatures)
+mocks.leave(a)
+wait(4)
+check("base libérée", baseA:GetAttribute("OwnerId") == nil and baseA:FindFirstChild("Floor2") == nil and baseA:FindFirstChild("Creatures") == nil)
+local saved = mocks.stores.SkyFusion_Players_v1.player_101
+check("profil écrit et verrou libéré", saved ~= nil and saved.session == nil)
+a = mocks.join(101)
+wait(4)
+da = Data.get(a)
+check("argent retrouvé", da.money >= snapshotMoney, da.money)
+check("Rebirths retrouvés", da.rebirths == rebirthsA)
+check("créatures retrouvées", countOf(da.creatures) == creaturesA, countOf(da.creatures))
+check("code toujours utilisé", not ask(a, "RedeemCode", "SKYFUSION").ok)
+check("créature de départ non redonnée", countOf(da.creatures) == creaturesA)
+check("étages reconstruits", Base.baseOf(a):FindFirstChild("Floor3") ~= nil)
+
+section("Gains hors ligne")
+local reserve = da.reserve
+mocks.leave(a)
+wait(3)
+mocks.timeOffset += 3600
+a = mocks.join(101)
+wait(4)
+da = Data.get(a)
+check("réserve remplie pendant l'absence", da.reserve > reserve and da.reserve > 1000, da.reserve)
+
+section("Verrou de session et pannes")
+mocks.stores.SkyFusion_Players_v1.player_200 = { data = { money = 77 }, session = { job = "autre-serveur", time = mocks.os.time() + 600 } }
+mocks.leave(others[1])
+wait(2)
+local locked = mocks.join(200)
+wait(20)
+check("profil verrouillé non chargé", Data.get(locked) == nil)
+wait(40)
+check("joueur prévenu", mocks.kicked[#mocks.kicked].player == locked)
+check("données de l'autre serveur intactes", mocks.stores.SkyFusion_Players_v1.player_200.data.money == 77)
+mocks.leave(locked)
+mocks.stores.SkyFusion_Players_v1.player_201 = { data = { money = 5, creatures = { x = { id = "nexistepas" }, y = { id = "nuagin", variant = "???", level = 999 } }, slots = { ["1"] = "x", ["2"] = "y", ["3"] = "y" } } }
+local damaged = mocks.join(201)
+wait(4)
+local dd = Data.get(damaged)
+check("profil abîmé réparé", dd ~= nil and dd.creatures.x == nil and dd.creatures.y.level == 50 and dd.creatures.y.variant == "Normal" and countOf(dd.slots) <= 2)
+mocks.leave(damaged)
+wait(2)
+mocks.failStores = true
+local unlucky = mocks.join(202)
+wait(40)
+check("panne : joueur déconnecté, rien d'écrasé", Data.get(unlucky) == nil and mocks.stores.SkyFusion_Players_v1.player_202 == nil)
+mocks.failStores = false
+mocks.leave(unlucky)
+
+section("Classements")
+wait(260)
+for _, board in ipairs({ "income", "power", "fortune", "rebirths" }) do
+	local content = mocks.stores["SkyFusion_Top_" .. board .. "_v1"]
+	check("classement " .. board, content ~= nil and countOf(content) >= 1)
+end
+local boards = ask(a, "GetLeaderboards")
+check("liste triée avec noms", boards.ok and boards.result.power[1].name == "Joueur101", boards.ok and boards.result.power[1] and boards.result.power[1].name)
+local value = 1.234e33
+check("encodage réversible", math.abs(Leaderboard.decode(Leaderboard.encode(value)) / value - 1) < 1e-6)
+
+section("Arrêt du serveur")
+mocks.onClose()
+check("tous les profils libérés", #Data.loaded() == 0)
+for key, entry in pairs(mocks.stores.SkyFusion_Players_v1) do
+	check("verrou libéré " .. key, entry.session == nil or key == "player_200")
+end
+
+local unexpected = {}
+for _, text in ipairs(warnings) do
+	if not string.find(text, "panne %(test%)") then
+		table.insert(unexpected, text)
+	end
+end
+check("aucun avertissement inattendu", #unexpected == 0, unexpected[1])
+check("aucune erreur de script", #env.errors == 0, env.errors[1])
+print(string.format("%d vérifications, %d échec(s)", checks, failures))
+return failures
+end
+
+local ok, result = xpcall(run, function(err)
+	return tostring(err) .. "\n" .. debug.traceback()
+end)
+if not ok then
+	print(result)
+end
+require("@lune/process").exit(if ok and result == 0 then 0 else 1)

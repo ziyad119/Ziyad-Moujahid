@@ -1,0 +1,61 @@
+{
+  "name": "SKYFUSION",
+  "tree": {
+    "$className": "DataModel",
+    "ReplicatedStorage": {
+      "SkyFusion": { "$path": "src/shared" }
+    },
+    "ServerScriptService": {
+      "SkyFusionServer": { "$path": "src/server" }
+    },
+    "ServerStorage": {
+      "CreatureTemplates": { "$className": "Folder" }
+    },
+    "StarterGui": {
+      "$properties": { "ScreenOrientation": "LandscapeSensor" },
+      "SkyFusionUI": {
+        "$className": "ScreenGui",
+        "$properties": {
+          "ResetOnSpawn": false,
+          "IgnoreGuiInset": true,
+          "ZIndexBehavior": "Sibling",
+          "DisplayOrder": 10
+        },
+        "Client": { "$path": "src/client" }
+      }
+    },
+    "StarterPlayer": {
+      "$properties": { "CameraMaxZoomDistance": 90 }
+    },
+    "Lighting": {
+      "$properties": {
+        "Ambient": [0.42, 0.46, 0.6],
+        "OutdoorAmbient": [0.5, 0.55, 0.68],
+        "Brightness": 2.6,
+        "ClockTime": 13.4,
+        "GeographicLatitude": 28,
+        "GlobalShadows": true,
+        "ExposureCompensation": 0.1
+      },
+      "Atmosphere": {
+        "$className": "Atmosphere",
+        "$properties": { "Density": 0.27, "Offset": 0.2, "Color": [0.78, 0.9, 1], "Decay": [0.55, 0.68, 0.95], "Glare": 0.15, "Haze": 1.2 }
+      },
+      "Bloom": {
+        "$className": "BloomEffect",
+        "$properties": { "Intensity": 0.55, "Size": 26, "Threshold": 1.35 }
+      },
+      "Couleurs": {
+        "$className": "ColorCorrectionEffect",
+        "$properties": { "Brightness": 0.02, "Contrast": 0.08, "Saturation": 0.18 }
+      },
+      "Rayons": {
+        "$className": "SunRaysEffect",
+        "$properties": { "Intensity": 0.06, "Spread": 0.8 }
+      }
+    },
+    "Workspace": {
+      "$properties": { "FallenPartsDestroyHeight": -400, "StreamingEnabled": false, "Gravity": 196.2 }
+    }
+  }
+}
