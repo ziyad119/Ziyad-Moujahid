@@ -136,3 +136,9 @@ function Node.FindFirstAncestorOfClass()
 	return gui
 end
 ]==], "require(root.UIController)\n")
+
+-- L'installateur tient sur une ligne : la barre de commande de Studio n'en accepte souvent qu'une.
+local installer = string.gsub("\n" .. fs.readFile("tools/installer.luau"), "\n%-%-[^\n]*", "")
+installer = string.gsub(string.gsub(installer, "%s+", " "), "^ ", "")
+fs.writeFile(OUT .. "/UN_SEUL_SCRIPT.txt", installer)
+print("UN_SEUL_SCRIPT", #installer .. " caractères")

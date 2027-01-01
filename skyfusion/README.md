@@ -8,7 +8,11 @@ Jeu Roblox original : simulator, tycoon, collection de créatures, fusion, Lucky
 2. Appuie sur **Play** (F5). Tu reçois une base et une créature.
 3. Pour tester la sauvegarde : **File > Publish to Roblox**, puis **Game Settings > Security > Enable Studio Access to API Services**. Sans cela, tout marche dans Studio mais rien n'est sauvegardé.
 
-### Ou colle seulement les scripts
+### Ou colle une seule ligne
+
+Ouvre un jeu Baseplate, puis la barre de commande (Ctrl+9). Colle la ligne de `build/a-coller/UN_SEUL_SCRIPT.txt` et appuie sur Entrée : elle télécharge les 3 scripts d'ici et les range au bon endroit. Le dépôt doit être public à ce moment-là. Elle installe une version fixe : après une modification, pousse les fichiers, puis mets à jour l'adresse et les tailles dans `tools/installer.luau`.
+
+### Ou colle les 3 scripts
 
 Dans un jeu vide (modèle Baseplate), crée ces 3 scripts, efface ce qu'ils contiennent et colle le texte du fichier. La carte se construit toute seule en appuyant sur Play.
 

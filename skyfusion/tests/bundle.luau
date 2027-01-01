@@ -1,6 +1,7 @@
 --[[
 	Test de la version à coller (tools/bundle) : les 3 scripts seuls, dans un jeu vide avec le sol gris de Roblox.
 	Utilisation : lune run tools/bundle && lune run tests/bundle
+	Avec « installer » en plus, les scripts sont créés par UN_SEUL_SCRIPT.txt, qui les télécharge vraiment.
 ]]
 local fs = require("@lune/fs")
 local roblox = require("@lune/roblox")
@@ -24,9 +25,31 @@ local function add(class, name, parent, file)
 end
 add("Part", "Baseplate", place:GetService("Workspace"))
 add("SpawnLocation", "SpawnLocation", place:GetService("Workspace"))
-add("ModuleScript", "SkyFusion", place:GetService("ReplicatedStorage"), "1_SkyFusion")
-add("Script", "Serveur", place:GetService("ServerScriptService"), "2_Serveur")
-add("LocalScript", "Interface", add("StarterPlayerScripts", "StarterPlayerScripts", place:GetService("StarterPlayer")), "3_Interface")
+local storage, server = place:GetService("ReplicatedStorage"), place:GetService("ServerScriptService")
+local starter = add("StarterPlayerScripts", "StarterPlayerScripts", place:GetService("StarterPlayer"))
+local installer = process.args[1] == "installer"
+if installer then
+	roblox.implementMethod("HttpService", "GetAsync", function(self, url)
+		assert(self.HttpEnabled, "HttpEnabled est faux")
+		local answer = process.exec("curl", { "-sf", "--max-time", "20", url })
+		assert(answer.ok, "téléchargement impossible : " .. url)
+		return answer.stdout
+	end)
+	roblox.implementMethod("ChangeHistoryService", "SetWaypoint", function() end)
+	local line = fs.readFile("build/a-coller/UN_SEUL_SCRIPT.txt")
+	assert(not string.find(line, "\n"), "l'installateur doit tenir sur une ligne")
+	add("Script", "MonScript", server).Source = "print('à garder')"
+	add("LocalScript", "Ancien", starter, "3_Interface")
+	for _ = 1, 2 do -- deux fois : rien ne doit être en double
+		require("@lune/luau").load(line, { environment = { game = place, Instance = roblox.Instance, warn = error, print = print }, injectGlobals = true })()
+	end
+	assert(#storage:GetChildren() == 1 and #server:GetChildren() == 2 and #starter:GetChildren() == 1, "scripts en double")
+	assert(server:FindFirstChild("MonScript") and not place:GetService("HttpService").HttpEnabled, "le reste du jeu a changé")
+else
+	add("ModuleScript", "SkyFusion", storage, "1_SkyFusion")
+	add("Script", "SkyFusionServeur", server, "2_Serveur")
+	add("LocalScript", "SkyFusionInterface", starter, "3_Interface")
+end
 fs.writeFile(PLACE, roblox.serializePlace(place))
 local game = env.load(PLACE)
 fs.removeFile(PLACE)
@@ -49,7 +72,7 @@ local function wait(seconds)
 end
 
 local Workspace = game:GetService("Workspace")
-env.run(game:GetService("ServerScriptService").Serveur)
+env.run(game:GetService("ServerScriptService").SkyFusionServeur)
 check("carte construite", Workspace:FindFirstChild("SkyFusionMap") ~= nil)
 check("sol gris retiré", Workspace:FindFirstChild("Baseplate") == nil and Workspace:FindFirstChild("SpawnLocation") == nil)
 check("lumière réglée", game:GetService("Lighting"):FindFirstChildOfClass("Atmosphere") ~= nil)
@@ -57,7 +80,7 @@ local player = mocks.join(101)
 client.install(game, player)
 wait(3)
 task.spawn(env.guard(function()
-	env.run(game:GetService("StarterPlayer").StarterPlayerScripts.Interface)
+	env.run(game:GetService("StarterPlayer").StarterPlayerScripts.SkyFusionInterface)
 end))
 wait(8)
 local gui = client.playerGui:FindFirstChild("SkyFusionUI")
